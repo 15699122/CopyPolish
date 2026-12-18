@@ -33,13 +33,15 @@ e2e = ["e2e-wdio"]
 profile-stages = []
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-wdio = { version = "1", optional = true }
-tauri-plugin-wdio-webdriver = { version = "1", optional = true }
-tauri-plugin-webdriver = { version = "=0.2.4", optional = true }
+tauri = { version = "2.13.1", features = [] }
+# 暂用 2.0.0-next.1 以兼容 tauri 2.13.1 的 gtk 0.19（仅 e2e-wdio feature 启用，
+# 不进入生产二进制）；待 2.0.0 正式版发布后切回稳定版。
+tauri-plugin-wdio = { version = "2.0.0-next.1", optional = true }
+tauri-plugin-wdio-webdriver = { version = "2.0.0-next.1", optional = true }
+tauri-plugin-webdriver = { version = "=0.2.5", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
