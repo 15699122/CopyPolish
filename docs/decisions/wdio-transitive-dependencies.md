@@ -1,7 +1,7 @@
 # E2E 传递依赖修复记录
 
-> **状态**：部分 Accepted（2026-10-12 复核，见 §8）。`deepmerge-ts`、`serialize-javascript`、`smol-toml`、`undici`、`brace-expansion`、`ip-address` 已通过 override 修复；
-> `@puppeteer/browsers`/`extract-zip`、`basic-ftp`、`braces` 仍受上游依赖链阻塞，保留限期风险接受与后续评估。
+> **状态**：部分 Accepted（2026-12-18 复核，见 §10）。`deepmerge-ts`、`serialize-javascript`、`smol-toml`、`undici`、`brace-expansion`、`ip-address`、`cross-spawn` 已修复；
+> `@puppeteer/browsers`/`extract-zip`、`basic-ftp` 及跨 major 中危传递依赖（`css-what`、`glob`、`minimatch`）仍受 WebdriverIO 9 上游依赖链阻塞，保留限期风险接受与后续评估。
 
 ## 1. 当前依赖链
 
@@ -197,3 +197,12 @@ GHSA-7pqw-9j4j-h8q3 到 [e2e-audit-policy.json](e2e-audit-policy.json)，
 - `python3 scripts/generate_licenses.py --check` 与 `python3 scripts/generate_sbom.py --check` 通过（419 Rust / 291 npm；SBOM 组件数随锁文件更新）。
 
 剩余接受项与复核期限不变：`extract-zip` 两项与 `basic-ftp` 仍为 2026-11-30 前复核；上游发布修复版后按同 major 优先修复的原则处理。
+
+## 10. 2026-12-18 维护复核（安全回迁与风险续期）
+
+本次复核核查了远端 Dependabot 告警与 `e2e-audit-policy.json` 中已到期的 `2026-11-30` 风险接受项：
+
+- **直接修复**：`cross-spawn` 由 `7.0.6` 升级至 `7.1.2`（消除 Windows 命令/参数注入高危告警 `GHSA-w3gc-668g-rf8f`、`GHSA-m6qr-m48x-3xhh`），同步在同 major 内刷新 `ws`（消除 `GHSA-37g9-w4hg-h9qr` High）与 `semver`（消除 `GHSA-rfgr-cjwv-66j6` Moderate）。
+- **`extract-zip`（`GHSA-jmr9-qjv8-65gv`、`GHSA-7pqw-9j4j-h8q3`，High）**：核查 npm registry 确认 `extract-zip` 最新版仍为 `2.0.1`（无 patched version）。上游 `@puppeteer/browsers@3.3.3` 已移除 `extract-zip`，且 `@wdio/utils@10.2.0` 已依赖 `@puppeteer/browsers@^3.2.1`；但本项目仍停留在 WebdriverIO 9 工具链，跨 major 升至 WebdriverIO 10 需整套 provider 回归，因此续期 `review_after` 至 **2027-03-31**。
+- **`basic-ftp`（`GHSA-c475-qrg2-pj4r` High、`GHSA-5pm8-86m8-9m6r` / `GHSA-r4jh-29pc-gfqr` Moderate）**：上游 `get-uri@8.0.2` 已放宽至 `basic-ftp@^6.2.4`，但本项目 `@puppeteer/browsers@2.13.2 → proxy-agent@6.5.0 → pac-proxy-agent@7.2.0` 仍约束 `get-uri@^6.0.1`（解析为 `get-uri@6.0.5 → basic-ftp@5.3.1`），同 major 内无法拉起 `get-uri 8.0.2`，因此续期并同步登记 `review_after` 至 **2027-03-31**。
+- **跨 major 中危传递依赖（透明登记于 `e2e-audit-policy.json`）**：`css-what@6.2.2`（`GHSA-2xp8-p559-r942`、`GHSA-4x64-245j-54h4`、`GHSA-9j36-46c5-8qff`，修复版 `8.1.0`）、`glob@8.1.0`/`10.5.0`（`GHSA-3g3m-2fjr-6pw4`、`GHSA-c6wh-w8c3-cv3g`，修复版 `13.0.7`/`14.0.6`）、`minimatch@3.1.5`/`5.1.9`/`9.0.9`（`GHSA-c859-jr93-m5j4`、`GHSA-g3hv-75wg-m249`，修复版 `11.0.1`/`11.0.8`）均需跨 major 变更，按 `docs/upgrade-runbook.md` §8.1 不采用跨 major override，留待 WebdriverIO 10 升级窗口统一处理（`review_after: 2027-03-31`）。
