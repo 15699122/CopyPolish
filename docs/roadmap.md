@@ -182,6 +182,13 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 - **已关闭**：#115、#114、#119（`dev` 已修复或不受影响）、#116（`dev` 已升到 vite 8.3.5）；
 - **仍受阻**：#99、#100（`release.yml` 差异需要 `workflows` 权限）。#118 证明 `ci.yml` 的 Actions 升级可正常合并，限制实际集中在 `release.yml`，因此 dev → master 推广仍需维护者处理。
 
+### 执行结果补充（2026-12-18 第四轮：Open Issues / PRs / Security 集中治理）
+
+- **Issue #78 与 Actions 升级**：`ci.yml`（1 处）与 `release.yml`（3 处）补齐 `cache-workspaces: src-tauri`，并同步整合 #133（`setup-rust-toolchain` 2.0.1）与 #138（`setup-node` 7.2.0）；
+- **安全回迁与常规依赖整合**：向 `dev` 集成分支回迁 #139（`e2e/cross-spawn` 7.1.2）、#137（`src-tauri/cookie` 0.18.4）、#140（`frontend/vite` 8.4.4），并整合 #125–#132、#136 与 #135（`opencc-fmmseg` 0.13.1，取代 #122 并移除 `zstd*`/`jobserver`），同步刷新 `docs/licenses.md`；
+- **风险登记复核**：`e2e-audit-policy.json` 中 `extract-zip` 与 `basic-ftp` 续期至 `2027-03-31`（同步记录 `css-what` / `glob` / `minimatch` 跨 major 情况于 [decisions/wdio-transitive-dependencies.md](decisions/wdio-transitive-dependencies.md) §10）；[decisions/glib-0.18-soundness-risk.md](decisions/glib-0.18-soundness-risk.md) 记录上游 `tauri 2.13.1` 已脱离 `glib 0.18.5`，续期至 `2027-02-28` 待专项升级；
+- **后续事项**：汇总 PR 合入 `dev` 后统一关闭已被整合/覆盖的旧 PR（#122–#140）；合并后按 [validation/windows.md](validation/windows.md) Q5 复核 `opencc-fmmseg 0.13.1` 的 Windows 双向简繁转换。
+
 ### 上一轮（2026-09-30）评估结论要点
 
 - **#86（GUI 中文布局）存在两处必须修复的问题**：设置分类化后，现有 GUI E2E 未同步分类切换，导致 `selection-and-persistence`、`restart-settings`、`gui-visual-artifacts` 等 spec 访问未挂载控件；且设置底栏「恢复默认」在非规则分类仍调用规则恢复回调，语义误导。

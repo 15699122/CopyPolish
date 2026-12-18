@@ -15,7 +15,7 @@
 | 修复版本 | `glib 0.20.0`（GTK 0.18 系列无法升级到该版本） |
 | 范围 | 仅 Linux GUI 生产资产（`.deb`/`.rpm`/AppImage）；Windows 资产不链接 GTK |
 | owner | CopyPolish maintainers |
-| 复核期限 | 2026-12-31（或 Tauri/Wry GTK 栈提供 0.20 兼容升级时提前处置） |
+| 复核期限 | 2027-02-28（上游 `tauri 2.13.1` 已提供 `gtk ^0.19` / `glib ^0.22` 兼容路径，排入后续 Tauri 2.13 专项升级窗口） |
 
 ## 问题描述
 
@@ -41,3 +41,13 @@
 - 保持 `cargo audit` 的 warning 计数透明登记（不使用 ignore 列表隐藏）。
 - 当 Tauri 依赖栈提供 `glib 0.20+` 兼容路径，或 2026-12-31 复核到期时，
   必须重新评估并更新本文件。
+
+## 2026-12-18 复核更新
+
+- **上游进展**：crates.io 核查确认 `tauri 2.13.1`（联动 `tao 0.38.0` / `wry 0.58.2`）
+  已将 Linux GTK 栈升级至 `gtk ^0.19.0` → `glib ^0.22`，上游已具备脱离 `glib 0.18.5`
+  的兼容修复路径。
+- **当前决定**：2026-12 常规依赖与安全维护批次暂不跨 minor 升级 Tauri 2.13.x（保持
+  `tauri 2.12.5` 与 `@tauri-apps/api`/`@tauri-apps/cli` `2.12.4` 对齐），将该告警
+  复核期限续期至 **2027-02-28**，并在后续单开的 Tauri 2.13 专项升级 PR 中连同
+  Linux/Windows GUI 回归一并消除。
