@@ -130,7 +130,7 @@ pub fn render(frame: &mut Frame, app: &App) {
     };
     let selected = app.selected_keys().len();
     let footer = format!(
-        " {status} · 规则 {selected}/{} · Tab 切换 · Ctrl+R 规则 · Ctrl+E 替换/转换 · Ctrl+P 预设 · c 复制 · Ctrl+S 保存 · Ctrl+? 帮助 · Ctrl+Q 退出",
+        " {status} · 规则 {selected}/{} · Tab 切换 · Ctrl+R 规则 · Ctrl+E 替换/转换 · Ctrl+P 预设 · c 复制 · Ctrl+S 保存 · F1/Ctrl+/ 帮助 · Ctrl+Q 退出",
         app.rules.len()
     );
     frame.render_widget(Paragraph::new(footer), root[2]);
@@ -295,7 +295,7 @@ fn render_help(frame: &mut Frame) {
         "c                复制输出（OSC 52）",
         "Ctrl+S           保存规则与最近输入到 rules.yaml",
         "Ctrl+X           清空输入",
-        "Ctrl+? / Esc      帮助 / 关闭覆盖层",
+        "F1 / Ctrl+/ / Esc 帮助（兼容 Ctrl+?） / 关闭覆盖层",
         "Ctrl+Q           退出（退出时自动保存设置）",
         "",
         "Esc 关闭此帮助",
