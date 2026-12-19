@@ -34,6 +34,10 @@
 
 ### Fixed
 
+- 修复 3 项滞后于近期契约变更的 E2E 测试（2026-12-19 Windows 集中验收）：
+  - `e2e/specs/restart-settings.spec.ts`：显式断言隐私默认 `restore_last_input` 未勾选后再开启验证重启恢复，并将规则选择器收窄为 `[data-testid^="rule-"][data-state]` 以避免误匹配 M1 `rule-hit-*` 元素；
+  - `e2e/specs/acl-settings.spec.ts`：改为断言 `CommandError` 脱敏提示（不要求错误信息泄露 `rules.yaml` 路径，路径继续由 `settings-path` 暴露）；
+  - `e2e/scripts/run-tui-transcript.ts`：`missing-input-error` 期望退出码更新为 `2`（对齐 M2 CLI 错误退出码规范）。
 - 修复 `scripts/verify.py` 在 Windows 下直接以 `"npm"` 调用 `subprocess.run` 触发 `FileNotFoundError: [WinError 2]` 的问题：通过 `shutil.which` 跨平台解析 `npm`（Windows 自动解析为 `npm.cmd`），并为审计子进程显式指定 UTF-8 编码，使 `python scripts/verify.py --profile audit` 与 `--profile frontend` 在 Windows 下可一条命令直通。
 - 修复 GitHub Actions Rust 缓存失效问题（#78）：在 `.github/workflows/ci.yml`（1 处）与 `.github/workflows/release.yml`（3 处）的 `setup-rust-toolchain` 步骤补齐 `cache-workspaces: src-tauri`。
 - 修复设置分类化引入的两个问题：非规则分类不再显示会误改排版规则的「恢复默认」（改为仅在规则分类显示「恢复默认规则」），并为 GUI E2E 增加设置分类切换辅助，确保跨分类控件测试在控件挂载后再访问。

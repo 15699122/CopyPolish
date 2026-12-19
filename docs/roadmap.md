@@ -25,15 +25,15 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 - [x] M1-B Tauri 新增 `format_text_detailed` command，`frontend/src/lib/tauri.ts` 封装与浏览器演示模式降级；
 - [x] M1-B GUI 结果区「高亮差异」开关（偏好仅存前端 `localStorage`，不改动 `rules.yaml` schema）与命中摘要；复制 / 复制并清空仍为纯文本；
 - [x] M1-B TUI 状态栏最小命中摘要；
-- [x] M1 Windows 验证项（WebView2 高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要）登记到 [validation/windows.md](validation/windows.md) §4（Q10，`WINDOWS_VERIFICATION_PENDING`）。
+- [x] M1 Windows 验证项（WebView2 高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要）已于 2026-12-19 执行：剪贴板纯文本确认通过，手动模式下「高亮差异」未明显显示（`Q10` 标记 `WINDOWS_FAIL` 待后续修复），见 [validation/windows.md](validation/windows.md) §5.3。
 
-### M2：CLI 校验与批处理（已完成实施，Windows 验收见 Q11）
+### M2：CLI 校验与批处理（已完成实施与 Windows 原生验收）
 
 - [x] `--check`：不写输出，结果与输入不同则退出码 1（参数/IO/运行时错误退出码 2，CI / pre-commit 友好），stderr 打印命中摘要；
 - [x] `--diff`：输出 unified diff（复用 M1 引擎 `similar` diff 与长度/超时保护，不另写算法）；
 - [x] `--stats`（支持 `text` / `json` 及 `--stats=json` / `--stats-format`）：输出 `rule_hits`（无正文且无 `--diff` 时写 stdout，否则写 stderr）；
 - [x] 批处理：多个 `--input` / 位置参数 / 目录遍历（默认白名单扩展名 + `--ext` 覆盖，跳过隐藏目录/构建目录/二进制）+ `--in-place`（原子写入、无改动不改 mtime、拒绝符号链接与 Windows reparse point），汇总退出码；
-- [x] Windows：路径 / 编码 / CRLF / 符号链接与 junction / 退出码验证登记到 [validation/windows.md](validation/windows.md) §4（Q11，`WINDOWS_VERIFICATION_PENDING`）。
+- [x] Windows：路径 / 编码 / CRLF / 符号链接与 junction / 退出码验证已于 2026-12-19 原生验收通过（`Q11`：`WINDOWS_PASS`），见 [validation/windows.md](validation/windows.md) §5.3。
 
 ### M3：工作流扩展与正式化
 

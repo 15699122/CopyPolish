@@ -97,17 +97,17 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 
 | ID | 验证项 | 状态 | 优先级 | 阻塞后续 Linux 开发 |
 | --- | --- | --- | --- | --- |
-| Q1 | `--preset` 非交互 CLI 行为（TUI/CLI） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q2 | Windows Terminal 原生 TUI 交互复验 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q3 | 发布前 Windows 资产与启动 smoke（GUI + TUI） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q4 | GUI 中文布局与排版（WebView2/DPI/窗口控制/剪贴板） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q5 | 简繁转换 feature 构建（opencc-fmmseg 0.13.x） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q6 | Tauri 运行时与 CLI 升级（#85、#79、#91、#93、#95、CLI 2.12.2、#142 Tauri 2.13.1） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q1 | `--preset` 非交互 CLI 行为（TUI/CLI） | `WINDOWS_PASS`（2026-12-19 实测；未知预设退出码已按 M2 对齐为 `2`） | P1 | 否 |
+| Q2 | Windows Terminal 原生 TUI 交互复验 | `WINDOWS_FAIL`（`Ctrl+?` 无法打开帮助、emoji 复制/粘贴待排查，其余 PASS） | P1 | 否 |
+| Q3 | 发布前 Windows 资产与启动 smoke（GUI + TUI） | `WINDOWS_PASS`（本地 Release 构建、`.7z` 结构经 Bandizip `bz.exe l` 核验与基础启动/纯文本复制通过；完整 `verify_release_assets.py` 待版本同步为候选 tag 后执行） | P1 | 否 |
+| Q4 | GUI 中文布局与排版（WebView2/DPI/窗口控制/剪贴板） | `WINDOWS_PASS`（默认/最小窗口、窄屏堆叠、标题栏控制、纯文本剪贴板人工确认通过） | P1 | 否 |
+| Q5 | 简繁转换 feature 构建（opencc-fmmseg 0.13.1） | `WINDOWS_PASS`（`--profile feature` 与 W3 `s2t`/`t2s` GUI E2E 2/2 通过） | P1 | 否 |
+| Q6 | Tauri 运行时与 CLI 升级（#85、#79、#91、#93、#95、CLI 2.12.2、#142 Tauri 2.13.1） | `WINDOWS_PASS`（MSVC Release/Debug 构建、WebView2 `158.0.4370.61` E2E 与人工启动通过） | P1 | 否 |
 | Q7 | 发布链路 Actions 跨主版本升级（#69、#67、#65、#64） | `LINUX_VERIFIED`（发布链路已在 CI 实测） | P2 | 否 |
-| Q8 | v0.7.0-pre1 发布候选资产与上传/下载链路 | `WINDOWS_VERIFICATION_PENDING` | P0 | 否 |
-| Q9 | E2E wdio provider 1.5.0（Rust + JS 同步升级，#98、#101） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q8 | v0.7.0-pre1 发布候选资产与上传/下载链路 | `WINDOWS_VERIFICATION_PENDING`（本地 GUI/TUI `.7z` 已用 Bandizip 打包核验；待合并 `dev`、提升版本/tag 后跑 `release.yml` 演练与 `verify_release_assets.py`） | P0 | 否 |
+| Q9 | E2E wdio provider 1.5.0（Rust + JS 同步升级，#98、#101） | `WINDOWS_PASS`（W2 embedded 3/3 与 W4 W3C smoke 2/2 通过） | P1 | 否 |
+| Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_FAIL`（剪贴板纯文本确认通过；人工反馈「高亮差异」在手动模式下未明显显示，需后续跟进排查） | P1 | 否 |
+| Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_PASS`（中文/空格路径、CRLF、`0`/`1`/`2`、`--diff`、`--stats=json`、mtime 保留与 NTFS junction 拒绝/跳过全部通过） | P1 | 否 |
 
 当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
 
@@ -118,7 +118,7 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 - related change：`6e8c034 feat(cli): add --preset parameter for non-interactive mode`；
 - relevant files / modules：`src-tauri/src/tui/cli.rs`、`README.md`、`docs/testing.md`；
 - why Windows validation is required：TUI/CLI 以 Windows 资产 `CopyPolish-tui.exe` 发布，参数解析、stdout/stderr 与退出码属于 Windows 运行时可验证行为（`docs/testing.md` §2.2 门禁 5、§7.12）；
-- exact behavior to verify：`copypolish-tui.exe --input <file> --output <file> --preset pdf-cleaning`（以及 `copywriting`、`technical-docs`）按预设启用规则；未知预设输出 `文案净排：未知预设：<key>（可选：copywriting、pdf-cleaning、technical-docs）` 并以退出码 1 结束；`--preset` 与显式 `--rules` 并存时 `--rules` 优先；`--input` / `--output` 覆盖 Windows 盘符路径与 Unicode 文件名；
+- exact behavior to verify：`copypolish-tui.exe --input <file> --output <file> --preset pdf-cleaning`（以及 `copywriting`、`technical-docs`）按预设启用规则；未知预设输出 `文案净排：未知预设：<key>（可选：copywriting、pdf-cleaning、technical-docs）` 并以退出码 `2` 结束（M2 已将参数/IO/运行时错误统一为 `2`，保留 `1` 给 `--check` 存在待排版改动场景）；`--preset` 与显式 `--rules` 并存时 `--rules` 优先；`--input` / `--output` 覆盖 Windows 盘符路径与 Unicode 文件名；
 - prerequisite：Windows 原生 checkout，并执行 `cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui`；
 - expected result：与 Linux 行为一致，无 panic、无编码问题；可按 `docs/testing.md` §7.12 的 transcript 结构留证（若需把 preset 场景加入 transcript runner，属独立开发任务）；
 - 未覆盖原因：`6e8c034` 的提交时间为 2026-09-07 23:09，晚于 Runbook 2026-09-07 用户确认条目（文件写入时间 21:51），也晚于 2026-09-04 的完整 Windows 复验，因此无法确认已被覆盖。
@@ -251,10 +251,10 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 
 | Test ID | Test name | Current status | Blocker | 来源队列项 |
 | --- | --- | --- | --- | --- |
-| `WIN-MANUAL-001` | Windows Terminal TUI 交互复验 | `BLOCKED`（待人工执行，用户反馈前不得记为 `PASS`） | `MANUAL_INTERACTION_REQUIRED`（raw-mode / OSC 52 / 终端状态清理无法自动化） | Q2 |
-| `WIN-MANUAL-002` | 发布版 GUI 启动与剪贴板 smoke | `BLOCKED`（待人工执行） | `MANUAL_INTERACTION_REQUIRED` | Q3 |
+| `WIN-MANUAL-001` | Windows Terminal TUI 交互复验 | `FAIL`（2026-12-19 人工实测：`Ctrl+?` 无法打开帮助、似乎无法复制/粘贴 emoji；其余步骤 PASS） | 已知交互问题待后续专项修复 | Q2 |
+| `WIN-MANUAL-002` | 发布版 GUI 启动与剪贴板 smoke | `PASS`（2026-12-19 人工快测：启动、排版与纯文本剪贴板通过） | 无 | Q3 |
 | `WIN-MANUAL-003` | 真实 PDF/CAJ 来源文本人工验收（按需，**Deferred**） | `BLOCKED`（Deferred；待人工执行，用户反馈前不得记为 `PASS`） | `MANUAL_INTERACTION_REQUIRED` + 前置条件缺失（尚无许可或脱敏语料；2026-12-19 推迟） | 按需验收 |
-| `WIN-MANUAL-004` | GUI 中文布局与排版人工复核 | `WINDOWS_VERIFICATION_PENDING`（待集中验证阶段执行） | `MANUAL_INTERACTION_REQUIRED`（默认/最小窗口、DPI、窗口控制、真实剪贴板） | Q4 |
+| `WIN-MANUAL-004` | GUI 中文布局与排版人工复核 | `PASS`（2026-12-19 人工快测：默认/最小窗口、窄屏堆叠、标题栏控制与纯文本粘贴正常） | 无（Q10 高亮差异视觉另行跟踪） | Q4 |
 
 #### WIN-MANUAL-001 — Windows Terminal TUI 交互复验
 
@@ -327,12 +327,12 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 
 Windows 验证阶段结束时按以下四组汇报，Manual validation required 不得只给名称：
 
-| 组 | 含义 | 当前（截至 2026-09-15） |
+| 组 | 含义 | 当前（截至 2026-12-19，基线 `b189f30` + 3 项 E2E 修复） |
 | --- | --- | --- |
-| Automated PASS | 自动完成并通过的测试 | 无（本轮未执行 Windows 验证） |
-| Automated FAIL | 实际执行但发现项目问题 | 无 |
-| `BLOCKED` | 因 Computer Use 或其他环境能力问题无法得出结论 | 无（本轮未进入 Windows 阶段） |
-| Manual validation required | 需要用户人工执行的测试 | `WIN-MANUAL-001` ~ `WIN-MANUAL-004`（见 §4.6，含可直接执行的步骤） |
+| Automated PASS | 自动完成并通过的测试 | `checks`、`frontend`（123/123）、`audit`（Allowed RustSec: 2）、`W1`、`rust`/`W5`（default 160、tui 236、性能门禁 PASS）、`feature`/`Q5`（`opencc-fmmseg 0.13.1`，160 / 236）、`W2`（3/3）、`W3`（2/2）、`W4`/`Q9`（2/2）、`A3` `test:restart-settings`（修复后 write 1/1 + read 1/1）、`A5`（1/1）、`W6`（`corrupt-settings` 3/3、`acl-settings` 修复后 1/1、`gui-visual-artifacts` 1/1 DPI 200%、`tui-transcript` 修复后 4/4）、`Q1`、`Q11`（CLI 全量） |
+| Automated FAIL | 实际执行但发现项目问题 | 无（初跑 3 处失败均已定位为滞后 E2E 断言并修复重跑全绿） |
+| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py v0.7.0-pre1`（仓库基线仍为 `0.7.0-dev.1` 导致版本一致性校验失败，且本机无 `7z.exe`；`.7z` 打包与根目录结构已改用 Bandizip `bz.exe 8.0` 完成替代核验）；`WIN-MANUAL-003`（Deferred） |
+| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `WIN-MANUAL-002` 与 `WIN-MANUAL-004`：`PASS`；`Q10`：`FAIL`（纯文本剪贴板通过，但手动模式下点击「高亮差异」未明显显示）；`WIN-MANUAL-001`：`FAIL`（`Ctrl+?` 无法打开帮助、似乎无法复制/粘贴 emoji，其余步骤 PASS） |
 
 在用户实际执行人工测试并反馈结果前，Manual validation required 项目不得标记为 `PASS`。
 
@@ -394,6 +394,60 @@ Windows 验证阶段结束时按以下四组汇报，Manual validation required 
 | 2026-09-06 | v0.6.2 S2-B 设置存储加固（reparse point/junction 拒绝、跨进程并发保存、唯一临时文件与失败清理）由用户在 Windows 原生环境手动验证通过；同样只有用户确认，无 artifact 路径。 | windows-e2e-runbook.md §1.2.2 |
 | 2026-09-04 | 最近一次带命令计数与 artifact 描述的 Windows 原生复验：前端 101/101、E2E typecheck 通过、默认 embedded 3/3、简繁 feature 2/2（s2t/t2s）、W3C smoke 2/2、Windows MSVC `cargo test --features tui` 182+5+3、损坏设置 3/3、NTFS ACL 1/1、GUI 视觉 artifact 1/1、设置快捷键控制台 1/1、TUI transcript 4/4；GUI DPI 自动矩阵与 GitLab Windows stage 跳过。 | windows-e2e-runbook.md §13 / §14、archive/validation/windows-2026-09.md |
 | 2026-09-04 | 历史失败与闭环：`restart-settings.spec.ts:53` 旧 selector 强制等待 `t2s` 导致失败，spec 已按 `simplifiedTradConversion` capability 分支修正，默认与 feature 的 write/read 各 2/2；W3C smoke 首次瞬时失败未能复现，单独重跑 2/2 通过。 | windows-e2e-runbook.md §13 / §14 |
+
+### 5.3 2026-12-19 — 集中 Windows 原生验收（`origin/dev` `b189f30` + E2E 断言修复）
+
+本轮在主工作区之外的独立 `git worktree` 中完成自动化门禁、E2E 回归、CLI 实测、Bandizip `.7z` 打包核验与用户人工快测；不推送 `master`，不创建 tag / Release。
+
+#### Validation Environment
+
+| 项 | 值 |
+| --- | --- |
+| 验证日期 | 2026-12-19 |
+| Windows version | Windows 10 Pro for Workstations（DisplayVersion `Dev`，CurrentBuild `29716`，UBR `1013`） |
+| Architecture | `X64` |
+| Runtime / toolchain 版本 | `rustc 1.98.0`（2026-08-18）、`cargo 1.98.0`（2026-08-05）、`node v26.15.1`（`EBADENGINE` 提示要求 `>=24 <25`）、`npm 11.21.3`、`Python 3.15.3`、WebView2 `158.0.4370.61`、Bandizip CLI `bz 8.0(Beta,x64)` |
+| Source branch | `chore/windows-validation-and-v070-pre1-prep`（基于 `origin/dev`） |
+| Source commit | `b189f30bc1cb4d0a22b858d4c107c16b58d29778`（含 `#141`–`#144`） |
+| 是否包含未提交修改 | 初跑为纯净 `b189f30`；随后修复 3 个滞后 E2E 文件（`restart-settings.spec.ts`、`acl-settings.spec.ts`、`run-tui-transcript.ts`）并复跑转绿 |
+| Windows 验证 worktree | `E:\Shiraishi\VSCode Workspace\CopyPolish-win-val-b189f30`（主工作区未改动） |
+| 关键 artifact / 本地产物路径 | 视觉 artifact `e2e\artifacts\embedded\1797659702014-gui-visual-artifacts`、快捷键控制台 artifact `e2e\artifacts\embedded\1797659657131-settings-shortcut-console`、TUI transcript artifact `e2e\artifacts\tui-transcript\1797660703596`；本地打包 `CopyPolish-windows-x64.7z`（`2,455,357` B）与 `CopyPolish-tui-windows-x64.7z`（`903,015` B）（已按规则在文档落盘后清理） |
+
+#### Validation Results
+
+| ID | 验证项目 | 状态 | 执行命令 | 简要结果 |
+| --- | --- | --- | --- | --- |
+| A1 | 核心门禁 `checks` / `frontend` / `audit` | `PASS` | `python scripts/verify.py --profile checks` / `frontend` / `audit` | `checks` PASS（3.3s）；`frontend` 123/123 + build 679ms（31.8s）；`audit` PASS（Allowed RustSec warnings: 2） |
+| W1 | 依赖安装与 E2E 类型检查 | `PASS` | `npm ci --prefix e2e && npm run typecheck --prefix e2e` | 退出码 0（10.9s）；修复 3 个 E2E 后复跑 typecheck 仍为 0 |
+| W5 / A1 | Rust/TUI 测试与性能门禁 | `PASS` | `python scripts/verify.py --profile rust`（含 `cargo test --features tui`） | default `160 passed, 0 failed`（137+6+8+6+3）；tui `236 passed, 0 failed`（208+5+6+8+6+3）；性能门禁 `87.00–209.20 ms/round` |
+| W3 / Q5 | 简繁 feature Rust 与 GUI | `PASS` | `python scripts/verify.py --profile feature`；`npm run build:app:simplified-trad --prefix e2e` + `simplified-trad-conversion.spec.ts` | `opencc-fmmseg 0.13.1` 编译与测试通过（160 / 236）；GUI `2/2` passing（`s2t`/`t2s` 真实 IPC） |
+| W2 | 默认 embedded GUI | `PASS` | `npm run build:app --prefix e2e` + `selection-and-persistence.spec.ts` | `3/3` passing（`msedge 158.0.0.0`） |
+| W4 / Q9 | 标准 W3C provider smoke | `PASS` | `npm run build:app:webdriver --prefix e2e` + `npm run test:webdriver --prefix e2e` | `2/2` passing（端口 `64088`） |
+| A3 | 设置重启恢复 | `PASS`（修复后） | `npm run test:restart-settings --prefix e2e` | 初跑 `read` FAIL（隐私默认 `restore_last_input: false` + 选择器误匹配 `rule-hit-*`）；修复后 `write 1/1` + `read 1/1` 通过 |
+| A5 | 设置快捷键控制台 | `PASS` | `npm run test:settings-shortcut-console --prefix e2e` | `1/1` passing，无 React `act` warning |
+| W6 | 损坏设置 / ACL / 视觉 artifact / TUI transcript | `PASS`（修复后） | `test:corrupt-settings`、`test:acl-settings`、`test:gui-visual-artifacts`、`test:tui-transcript` | `3/3`、`1/1`（初跑断言泄露路径，修复断言脱敏提示后通过，deny ACE 已恢复）、`1/1`（DPI 200%）、`4/4`（初跑期望退出码 1，对齐 M2 退出码 2 后通过） |
+| Q1 / Q11 | PowerShell 7 CLI 实测（中文/空格路径 + CRLF + junction） | `PASS` | `copypolish-tui.exe` `--preset` / `--check` / `--diff` / `--stats=json` / `--in-place` | 预设 0 / 未知预设 2；`--check` 0/1/2；`--diff` 退出 1（6 行）；`--stats=json \| ConvertFrom-Json` 解析成功；目录 `--in-place` 保留 CRLF 与 clean mtime；NTFS junction 拒绝退出 2 且遍历跳过 |
+| W7 / W8 | 本地发布构建、Bandizip `.7z` 打包与结构核验 | `BLOCKED`（校验脚本版本项） | `build_release_local.ps1 v0.7.0-pre1`；`bz.exe c -l:9 -fmt:7z` + `bz.exe l`；`verify_release_assets.py v0.7.0-pre1` | Release GUI（`11,249,152` B）与 TUI（`3,177,472` B）编译成功；因本机无 `7z.exe`，使用 `bz.exe` 打包并核验根目录均仅含单 exe（无污染）。`verify_release_assets.py` 因仓库基线仍为 `0.7.0-dev.1` 而报版本不一致，且跳过 `.7z` 结构检查 |
+| `WIN-MANUAL-002` / `004` | GUI 人工快测 | `PASS` | 人工启动 `chinese-copywriting-formatter.exe`（临时设置目录） | 默认/最小窗口、窄屏堆叠、标题栏拖动与最小化/最大化/关闭、纯文本剪贴板均确认正常 |
+| `Q10` | M1 GUI 差异高亮人工复核 | `FAIL` | 同上 | 剪贴板粘贴确认为纯文本；但用户反馈手动模式下点击「高亮差异」未明显显示差异高亮（需后续排查 `useFormatter` toggle / 空格插入高亮对比度） |
+| `WIN-MANUAL-001` | Windows Terminal TUI 人工快测 | `FAIL` | Windows Terminal 启动 `copypolish-tui.exe`（临时设置目录） | `Ctrl+?` 无法打开帮助（`src-tauri/src/tui/events.rs:91` 仅匹配 `Char('?')+CONTROL`，未覆盖 Windows Terminal 常见 `Char('/')`/`\x1f` 键码）；用户反馈似乎无法复制/粘贴 emoji；其余步骤 PASS |
+
+#### Errors
+
+1. **已在本轮闭环的 3 处滞后 E2E 断言**：
+   - `e2e/specs/restart-settings.spec.ts`：未开启隐私默认关闭的 `restore_last_input`，且旧选择器 `[data-testid^="rule-"]` 误匹配 M1 新增 `rule-hit-*` 元素；已修复并通过（write 1/1、read 1/1）。
+   - `e2e/specs/acl-settings.spec.ts`：断言错误消息包含 `rules.yaml`，与 `CommandError` 脱敏策略冲突（`settings-path` 已正确暴露路径）；已修复并通过（1/1）。
+   - `e2e/scripts/run-tui-transcript.ts`：`missing-input-error` 期望退出码 `1`，与 M2 统一参数/IO 错误退出码 `2` 冲突；已修复并通过（4/4）。
+2. **本轮新发现的人工问题（留待后续专项修复 PR）**：
+   - `Q10` GUI「高亮差异」：截图显示按钮可见、`改动 4 处` 统计正常，但手动模式下「高亮差异」未明显展示；建议后续排查开关切换是否触发 `includeDiff` 重取及纯空格 `<mark>` 视觉对比度。
+   - `WIN-MANUAL-001` TUI：`Ctrl+?` 在 Windows Terminal 下无法打开帮助（需兼容 `Ctrl+/` 与 `0x1f` 输入序列）；emoji 复制/粘贴体验需独立复现与排查。
+
+#### Not Executed / Blocked
+
+| 项目 | 原因类别 | 说明 |
+| --- | --- | --- |
+| `verify_release_assets.py v0.7.0-pre1`（完整通过） | 前置条件缺失 | 仓库开发基线仍为 `0.7.0-dev.1`（未进入正式发布 tag），且本机未安装 `7z.exe`（已用 Bandizip `bz.exe` 完成 `.7z` 打包与根目录结构核验） |
+| `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
 
 ## 6. Final Review 检查项
 

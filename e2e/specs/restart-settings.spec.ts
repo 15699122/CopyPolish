@@ -74,12 +74,29 @@ describe(`CopyPolish 设置重启恢复：${phase}`, () => {
         async () => (await (await $("[data-testid=\"settings-status\"]")).getText()) === "设置已保存",
         { timeout: 10_000, timeoutMsg: "第一次启动的替换和转换设置保存未完成" },
       );
+
+      // 隐私默认关闭“恢复上次输入”，先断言默认未勾选且不落盘 last_input，再开启验证重启恢复。
+      await switchSettingsCategory("privacy");
+      const restoreLastInput = await $("[data-testid=\"restore-last-input\"]");
+      await restoreLastInput.waitForDisplayed({ timeout: 10_000 });
+      expect(await restoreLastInput.getAttribute("data-state")).toBe("unchecked");
+      await restoreLastInput.click();
+      await browser.waitUntil(
+        async () => (await restoreLastInput.getAttribute("data-state")) === "checked",
+        { timeout: 10_000, timeoutMsg: "第一次启动未成功开启恢复上次输入" },
+      );
+      await browser.waitUntil(
+        async () => (await (await $("[data-testid=\"settings-status\"]")).getText()) === "设置已保存",
+        { timeout: 10_000, timeoutMsg: "第一次启动的隐私设置保存未完成" },
+      );
+
       const settingsDir = process.env.COPYPOLISH_E2E_SETTINGS_DIR;
       expect(settingsDir).toBeTruthy();
       const settings = await readSettings(settingsDir!);
       expect(settings).toContain(
         `conversion: ${simplifiedTradConversion ? "t2s" : "none"}`,
       );
+      expect(settings).toContain("restore_last_input: true");
       return;
     }
 
@@ -92,12 +109,12 @@ describe(`CopyPolish 设置重启恢复：${phase}`, () => {
     await openSettingsCategory("rules");
     await browser.waitUntil(
       async () => {
-        const rules = await $$('[data-testid^="rule-"]:not([data-testid^="rule-card-"])');
+        const rules = await $$('[data-testid^="rule-"][data-state]');
         return (await rules.length) > 0;
       },
       { timeout: 10_000, timeoutMsg: "第二次启动规则列表未加载" },
     );
-    const rules = await $$('[data-testid^="rule-"]:not([data-testid^="rule-card-"])');
+    const rules = await $$('[data-testid^="rule-"][data-state]');
     for (const rule of rules) {
       expect(await rule.getAttribute("data-state")).toBe("unchecked");
     }
