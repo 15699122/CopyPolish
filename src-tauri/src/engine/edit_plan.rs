@@ -288,7 +288,7 @@ pub(crate) fn apply_blank_line_cleanup(
         line_start = line_end;
     }
     if blank_run.len() > 1 {
-        if let Some(rec) = recorder.as_deref_mut() {
+        if let Some(rec) = recorder {
             rec.record_rule(key, 1);
         }
     }

@@ -88,3 +88,19 @@
       - cleanup.cjk-internal-space
   input: "文本`中 文`与[链接 中 文](https://example.com/中 文)"
   expected: "文本 `中 文` 与 [链接 中 文](https://example.com/中 文)"
+
+- name: 清理零宽与不可见噪声字符并保护 emoji ZWJ 与代码
+  selection:
+    mode: only
+    keys:
+      - cleanup.invisible-chars
+  input: "中\u200B文\uFEFF软\u00AD连与👩‍💻及`a\u200Bb`"
+  expected: "中文软连与👩‍💻及 `a\u200Bb`"
+
+- name: 将不间断空格转为普通空格并保护代码
+  selection:
+    mode: only
+    keys:
+      - cleanup.nbsp-to-space
+  input: "hello\u00A0world\u202F2026 与 `a\u00A0b`"
+  expected: "hello world 2026 与 `a\u00A0b`"
