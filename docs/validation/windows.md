@@ -93,7 +93,7 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 
 优先级：`P0`（必须验证，失败意味着任务不能完成）、`P1`（重要的平台兼容性验证）、`P2`（建议验证，但不阻塞主要功能）。
 
-### 4.2 当前队列（截至 2026-10-12）
+### 4.2 当前队列（截至 2026-12-19）
 
 | ID | 验证项 | 状态 | 优先级 | 阻塞后续 Linux 开发 |
 | --- | --- | --- | --- | --- |
@@ -101,13 +101,14 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q2 | Windows Terminal 原生 TUI 交互复验 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 | Q3 | 发布前 Windows 资产与启动 smoke（GUI + TUI） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 | Q4 | GUI 中文布局与排版（WebView2/DPI/窗口控制/剪贴板） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q5 | 简繁转换 feature 构建（opencc-fmmseg 0.12.x） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q6 | Tauri 运行时与 CLI 升级（#85、#79、#91、#93、#95、CLI 2.12.2） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q5 | 简繁转换 feature 构建（opencc-fmmseg 0.13.x） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q6 | Tauri 运行时与 CLI 升级（#85、#79、#91、#93、#95、CLI 2.12.2、#142 Tauri 2.13.1） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 | Q7 | 发布链路 Actions 跨主版本升级（#69、#67、#65、#64） | `LINUX_VERIFIED`（发布链路已在 CI 实测） | P2 | 否 |
 | Q8 | v0.7.0-pre1 发布候选资产与上传/下载链路 | `WINDOWS_VERIFICATION_PENDING` | P0 | 否 |
 | Q9 | E2E wdio provider 1.5.0（Rust + JS 同步升级，#98、#101） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 
-当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集；计划见 `docs/roadmap.md`「P0：开放 PR 评估与处置（2026-10-12 评估轮）」与「P0：v0.7.0-pre1 发布准备」。
+当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 于 2026-12-19 M1 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
 
 **Q7 状态说明（2026-09-30）**：四个 Actions PR（#65、#64、#69、#67）已 squash 合并到 `dev`，组合演练 run **36689011567** 与最终基线复验 run **36693479446** 均在 GitHub Actions 上实际执行，`validate → build-linux → build-windows → windows-smoke → assemble` 全部 `success`，artifact 上传、跨平台下载与汇总链路均产出完整资产。因此发布链路的**自动化部分已取得真实执行证据**，不再依赖普通 PR CI 推断；仍保留本项以记录 Windows 资产在真实环境的人工复核。
 
@@ -192,6 +193,15 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 - expected result：上传、下载、汇总链路全部成功，资产完整；
 - 备注：这四个 PR 当前 CI 的 Rust 失败由既有 `cli.rs` rustfmt 问题引起（已由 #77 在 `dev` 修复），**不能据此判断 Actions 升级本身有问题**；需更新基线并重跑 CI 后再评估，且必须验证 `release.yml` 实际执行。
 
+#### Q10 — M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要
+
+- related change：M1 不可见字符/NBSP 清洗、按规则命中统计与差异高亮（`docs/roadmap.md` M1-A / M1-B）；
+- relevant files / modules：`frontend/src/components/OutputDiffView.tsx`、`frontend/src/components/RuleHitSummary.tsx`、`frontend/src/hooks/useDiffHighlightPreference.ts`、`frontend/src/App.tsx`、`src-tauri/src/tui/ui.rs`；
+- why Windows validation is required：WebView2 中 `<mark>` / `<del>` 高亮渲染与深浅色主题对比度、80%–125% DPI 缩放下结果区头部开关与命中摘要布局、真实系统剪贴板在开启高亮时复制/复制并清空仍为纯文本（不含标记字符）、以及 Windows Terminal 状态栏命中摘要宽度截断均只能在 Windows 原生环境验收；
+- exact behavior to verify：开启/关闭「高亮差异」开关并在浅色/深色主题与 80%–125% DPI 下核对 `<mark>` / `<del>` 视觉与对比度；展开命中摘要确认中文规则名与计数显示正常；开启高亮后点击「复制结果」与「复制并清空」，在记事本粘贴确认纯文本不含任何高亮标记；在 Windows Terminal 启动 TUI 核对状态栏命中摘要不撑破窄屏；
+- prerequisite：Windows 原生 checkout，执行 `npm run build:app --prefix e2e` 与 `cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui`；
+- expected result：高亮与摘要渲染清晰无溢出，复制内容为纯文本，`localStorage` 偏好刷新后保留且不写入 `rules.yaml`，TUI 状态栏清晰可读；可与 Q4 / Q2 合并在同一次集中验证窗口执行。
+
 ### 4.3 集中验证计划（Windows Validation Preparation 输出）
 
 本轮（2026-09-15）变更影响评估：final diff 只包含文档（`AGENTS.md`、`docs/**`、`docs/validation/**`），没有应用代码、构建配置或依赖变化。
@@ -233,7 +243,7 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 | --- | --- | --- | --- | --- |
 | `WIN-MANUAL-001` | Windows Terminal TUI 交互复验 | `BLOCKED`（待人工执行，用户反馈前不得记为 `PASS`） | `MANUAL_INTERACTION_REQUIRED`（raw-mode / OSC 52 / 终端状态清理无法自动化） | Q2 |
 | `WIN-MANUAL-002` | 发布版 GUI 启动与剪贴板 smoke | `BLOCKED`（待人工执行） | `MANUAL_INTERACTION_REQUIRED` | Q3 |
-| `WIN-MANUAL-003` | 真实 PDF/CAJ 来源文本人工验收（按需） | `BLOCKED`（待人工执行） | `MANUAL_INTERACTION_REQUIRED` + 前置条件缺失（尚无许可或脱敏语料） | 按需验收 |
+| `WIN-MANUAL-003` | 真实 PDF/CAJ 来源文本人工验收（按需，**Deferred**） | `BLOCKED`（Deferred；待人工执行，用户反馈前不得记为 `PASS`） | `MANUAL_INTERACTION_REQUIRED` + 前置条件缺失（尚无许可或脱敏语料；2026-12-19 推迟） | 按需验收 |
 | `WIN-MANUAL-004` | GUI 中文布局与排版人工复核 | `WINDOWS_VERIFICATION_PENDING`（待集中验证阶段执行） | `MANUAL_INTERACTION_REQUIRED`（默认/最小窗口、DPI、窗口控制、真实剪贴板） | Q4 |
 
 #### WIN-MANUAL-001 — Windows Terminal TUI 交互复验
