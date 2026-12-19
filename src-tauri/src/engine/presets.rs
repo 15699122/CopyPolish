@@ -24,7 +24,9 @@ pub fn presets() -> Vec<Preset> {
         Preset {
             key: PDF_CLEANING.to_string(),
             name: "PDF 清洗".to_string(),
-            description: "适合从 PDF/CAJ 复制的文本：启用不可见字符、不可断空格、来源空白和引用角标清洗。".to_string(),
+            description:
+                "适合从 PDF/CAJ 复制的文本：启用不可见字符、不可断空格、来源空白和引用角标清洗。"
+                    .to_string(),
             selection: RuleSelection::Only {
                 keys: vec![
                     keys::CLEANUP_INVISIBLE_CHARS.to_string(),

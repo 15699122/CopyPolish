@@ -22,7 +22,10 @@ fn invisible_chars_protects_code_url_math_and_front_matter_bom() {
 
     // 行内代码与 fenced code block 内的不可见字符必须保留。
     let inline_code = "正文\u{200B}与 `a\u{200B}b` 混合";
-    assert_eq!(format_with_keys(inline_code, keys), "正文与 `a\u{200B}b` 混合");
+    assert_eq!(
+        format_with_keys(inline_code, keys),
+        "正文与 `a\u{200B}b` 混合"
+    );
 
     let fenced = "前\u{200B}文\n```\ncode\u{200B}line\n```\n后\u{FEFF}文";
     assert_eq!(
@@ -103,7 +106,8 @@ fn invisible_chars_composes_with_spacing_and_cleanup_rules() {
 #[test]
 fn nbsp_to_space_protects_code_and_math_and_preserves_fullwidth_space() {
     let keys = &[keys::CLEANUP_NBSP_TO_SPACE];
-    let text = "正\u{00A0}文 `a\u{00A0}b` $x\u{00A0}y$ 全角\u{3000}空格 窄\u{202F}空格 数\u{2007}字";
+    let text =
+        "正\u{00A0}文 `a\u{00A0}b` $x\u{00A0}y$ 全角\u{3000}空格 窄\u{202F}空格 数\u{2007}字";
     assert_eq!(
         format_with_keys(text, keys),
         "正 文 `a\u{00A0}b` $x\u{00A0}y$ 全角\u{3000}空格 窄 空格 数 字"
@@ -128,10 +132,7 @@ fn new_rules_are_default_off_and_idempotent() {
     assert!(!defaults.iter().any(|k| k == keys::CLEANUP_NBSP_TO_SPACE));
 
     let sample = "在\u{200B}GitHub\u{00A0}上👨‍👩‍👧 `a\u{200B}b` می\u{200C}خواهم\r\n第二\u{00AD}行";
-    let all_keys: Vec<String> = engine::rules()
-        .iter()
-        .map(|r| r.meta.key.clone())
-        .collect();
+    let all_keys: Vec<String> = engine::rules().iter().map(|r| r.meta.key.clone()).collect();
     let req1 = FormatRequest {
         text: sample.to_string(),
         selection: RuleSelection::Only {

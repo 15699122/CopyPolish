@@ -143,11 +143,10 @@ pub fn invisible_chars(text: &str) -> String {
                     out.push(ch);
                     continue;
                 }
-                let left_scalar = chars[..ci]
-                    .iter()
-                    .rev()
-                    .copied()
-                    .find(|&c| !is_unconditional_invisible_noise(c) && !is_conditional_joiner(c));
+                let left_scalar =
+                    chars[..ci].iter().rev().copied().find(|&c| {
+                        !is_unconditional_invisible_noise(c) && !is_conditional_joiner(c)
+                    });
                 let right_scalar = chars[ci + 1..]
                     .iter()
                     .copied()
@@ -211,14 +210,7 @@ mod tests {
 
     #[test]
     fn preserves_emoji_zwj_sequences_byte_for_byte() {
-        let emojis = [
-            "👨‍👩‍👧",
-            "👨‍👩‍👧‍👦",
-            "🏳️‍🌈",
-            "👩🏽‍💻",
-            "❤️‍🔥",
-            "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
-        ];
+        let emojis = ["👨‍👩‍👧", "👨‍👩‍👧‍👦", "🏳️‍🌈", "👩🏽‍💻", "❤️‍🔥", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"];
         for emoji in emojis {
             assert_eq!(invisible_chars(emoji), emoji, "emoji altered: {emoji}");
             let surrounded = format!("中文{emoji}测试");
@@ -253,7 +245,10 @@ mod tests {
     fn nbsp_to_space_normalizes_non_breaking_spaces_only() {
         assert_eq!(nbsp_to_space("10\u{00A0}km"), "10 km");
         assert_eq!(nbsp_to_space("a\u{202F}b\u{2007}c"), "a b c");
-        assert_eq!(nbsp_to_space("全角\u{3000}空格\t保留"), "全角\u{3000}空格\t保留");
+        assert_eq!(
+            nbsp_to_space("全角\u{3000}空格\t保留"),
+            "全角\u{3000}空格\t保留"
+        );
         assert_eq!(nbsp_to_space("零宽\u{200B}不碰"), "零宽\u{200B}不碰");
     }
 }

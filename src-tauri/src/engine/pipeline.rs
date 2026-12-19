@@ -308,8 +308,11 @@ fn format_text_impl(
 
     // 结构边界/文本边界/清理规则：受保护文本上的 TextEdit，
     // 顺序与迁移前保护层行循环一致，随后补占位符边缘空格并还原。
-    let formatted =
-        apply_protected_text_rules(&protected_spans.text, &req.selection, recorder.as_deref_mut())?;
+    let formatted = apply_protected_text_rules(
+        &protected_spans.text,
+        &req.selection,
+        recorder.as_deref_mut(),
+    )?;
     let formatted = space_around_inline_placeholders(&formatted, &protected_spans.inline);
     let formatted = space_around_math_placeholders(&formatted, &protected_spans.math);
     let restored = restore(&formatted, &protected_spans.all);

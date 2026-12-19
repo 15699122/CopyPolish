@@ -342,26 +342,20 @@ fn compute_structured_diff(
             return Err(DiffSkipReason::Timeout);
         }
         match *op {
-            SimilarDiffOp::Equal {
-                old_index, len, ..
-            } => {
+            SimilarDiffOp::Equal { old_index, len, .. } => {
                 for line in &old_lines[old_index..old_index + len] {
                     push_segment(&mut segments, DiffOp::Equal, line);
                 }
             }
             SimilarDiffOp::Delete {
-                old_index,
-                old_len,
-                ..
+                old_index, old_len, ..
             } => {
                 for line in &old_lines[old_index..old_index + old_len] {
                     push_segment(&mut segments, DiffOp::Delete, line);
                 }
             }
             SimilarDiffOp::Insert {
-                new_index,
-                new_len,
-                ..
+                new_index, new_len, ..
             } => {
                 for line in &new_lines[new_index..new_index + new_len] {
                     push_segment(&mut segments, DiffOp::Insert, line);

@@ -216,10 +216,7 @@ fn legacy_key_normalization_is_stable() {
 #[test]
 fn detailed_matches_plain_and_diff_reconstructs_for_random_inputs() {
     let mut rng = Rng(0x5EED_D1FF);
-    let all_keys: Vec<String> = engine::rules()
-        .iter()
-        .map(|r| r.meta.key.clone())
-        .collect();
+    let all_keys: Vec<String> = engine::rules().iter().map(|r| r.meta.key.clone()).collect();
 
     for _ in 0..40 {
         let mut input = String::new();
@@ -240,11 +237,9 @@ fn detailed_matches_plain_and_diff_reconstructs_for_random_inputs() {
             conversion: engine::CharacterConversion::None,
         };
         let plain = engine::format_text(&req).expect("format_text succeeds");
-        let detailed = engine::format_text_detailed(
-            &req,
-            &engine::FormatOptions { include_diff: true },
-        )
-        .expect("format_text_detailed succeeds");
+        let detailed =
+            engine::format_text_detailed(&req, &engine::FormatOptions { include_diff: true })
+                .expect("format_text_detailed succeeds");
 
         assert_eq!(detailed.text, plain);
         for hit in &detailed.rule_hits {

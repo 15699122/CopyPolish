@@ -74,7 +74,13 @@ fn detailed_counts_blank_line_cleanup_and_custom_replacements() {
 #[test]
 fn include_diff_false_omits_diff_but_preserves_counts() {
     let request = req("在GitHub上", RuleSelection::Defaults);
-    let outcome = format_text_detailed(&request, &FormatOptions { include_diff: false }).unwrap();
+    let outcome = format_text_detailed(
+        &request,
+        &FormatOptions {
+            include_diff: false,
+        },
+    )
+    .unwrap();
     assert_eq!(outcome.text, "在 GitHub 上");
     assert_eq!(outcome.diff, None);
     assert_eq!(outcome.diff_skipped, None);
