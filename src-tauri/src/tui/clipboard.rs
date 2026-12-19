@@ -61,9 +61,150 @@ pub fn copy_to(writer: &mut impl Write, text: &str) -> Result<(), String> {
         .map_err(|error| format!("写入剪贴板序列失败：{error}"))
 }
 
-/// 复制到真实终端（标准输出）。
-pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
-    copy_to(&mut std::io::stdout().lock(), text)
+/// 复制结果所采用的底层机制，用于状态栏给出准确提示。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyMethod {
+    /// Windows 原生剪贴板（CF_UNICODETEXT / UTF-16LE，完整保留 CJK 与 emoji 代理对）。
+    #[cfg_attr(not(windows), allow(dead_code))]
+    NativeWindows,
+    /// 终端 OSC 52 转义序列。
+    Osc52,
+}
+
+/// 将 UTF-8 字符串编码为带 NUL 结尾的 UTF-16 单元序列（供 Win32 CF_UNICODETEXT 使用）。
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn encode_utf16_nul(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// 从带可选 NUL 结尾的 UTF-16 单元序列解码为 UTF-8 字符串。
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn decode_utf16_nul(units: &[u16]) -> String {
+    let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
+    String::from_utf16_lossy(&units[..end])
+}
+
+#[cfg(windows)]
+mod win32 {
+    use std::ffi::c_void;
+    use std::ptr;
+
+    use super::{decode_utf16_nul, encode_utf16_nul, MAX_CLIPBOARD_BYTES};
+
+    const CF_UNICODETEXT: u32 = 13;
+    const GMEM_MOVEABLE: u32 = 0x0002;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn OpenClipboard(hwnd: *mut c_void) -> i32;
+        fn CloseClipboard() -> i32;
+        fn EmptyClipboard() -> i32;
+        fn SetClipboardData(format: u32, mem: *mut c_void) -> *mut c_void;
+        fn GetClipboardData(format: u32) -> *mut c_void;
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GlobalAlloc(flags: u32, bytes: usize) -> *mut c_void;
+        fn GlobalLock(mem: *mut c_void) -> *mut c_void;
+        fn GlobalUnlock(mem: *mut c_void) -> i32;
+        fn GlobalFree(mem: *mut c_void) -> *mut c_void;
+        fn GlobalSize(mem: *mut c_void) -> usize;
+    }
+
+    pub fn write_text(text: &str) -> Result<(), String> {
+        if text.len() > MAX_CLIPBOARD_BYTES {
+            return Err(format!(
+                "输出过大（{} 字节），剪贴板最多支持 {} 字节",
+                text.len(),
+                MAX_CLIPBOARD_BYTES
+            ));
+        }
+        let utf16 = encode_utf16_nul(text);
+        let byte_len = utf16.len() * std::mem::size_of::<u16>();
+        unsafe {
+            if OpenClipboard(ptr::null_mut()) == 0 {
+                return Err("无法打开 Windows 剪贴板".to_string());
+            }
+            if EmptyClipboard() == 0 {
+                CloseClipboard();
+                return Err("无法清空 Windows 剪贴板".to_string());
+            }
+            let hmem = GlobalAlloc(GMEM_MOVEABLE, byte_len);
+            if hmem.is_null() {
+                CloseClipboard();
+                return Err("分配剪贴板内存失败".to_string());
+            }
+            let dest = GlobalLock(hmem) as *mut u16;
+            if dest.is_null() {
+                GlobalFree(hmem);
+                CloseClipboard();
+                return Err("锁定剪贴板内存失败".to_string());
+            }
+            ptr::copy_nonoverlapping(utf16.as_ptr(), dest, utf16.len());
+            GlobalUnlock(hmem);
+            let result = SetClipboardData(CF_UNICODETEXT, hmem);
+            CloseClipboard();
+            if result.is_null() {
+                GlobalFree(hmem);
+                return Err("写入 Windows 剪贴板失败".to_string());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn read_text() -> Result<Option<String>, String> {
+        unsafe {
+            if OpenClipboard(ptr::null_mut()) == 0 {
+                return Err("无法打开 Windows 剪贴板".to_string());
+            }
+            let hmem = GetClipboardData(CF_UNICODETEXT);
+            if hmem.is_null() {
+                CloseClipboard();
+                return Ok(None);
+            }
+            let size = GlobalSize(hmem);
+            let unit_len = size / std::mem::size_of::<u16>();
+            let src = GlobalLock(hmem) as *const u16;
+            if src.is_null() || unit_len == 0 {
+                if !src.is_null() {
+                    GlobalUnlock(hmem);
+                }
+                CloseClipboard();
+                return Ok(None);
+            }
+            let slice = std::slice::from_raw_parts(src, unit_len);
+            let text = decode_utf16_nul(slice);
+            GlobalUnlock(hmem);
+            CloseClipboard();
+            Ok(Some(text))
+        }
+    }
+}
+
+/// 复制到系统剪贴板：Windows 优先使用原生 CF_UNICODETEXT（完整支持 emoji），
+/// 失败时回退 OSC 52；非 Windows 使用 OSC 52。
+pub fn copy_to_clipboard(text: &str) -> Result<CopyMethod, String> {
+    #[cfg(windows)]
+    {
+        if win32::write_text(text).is_ok() {
+            return Ok(CopyMethod::NativeWindows);
+        }
+    }
+    copy_to(&mut std::io::stdout().lock(), text)?;
+    Ok(CopyMethod::Osc52)
+}
+
+/// 从系统剪贴板读取文本（仅 Windows 原生支持，用于终端未转发 Event::Paste 时的 Ctrl+V 兜底）。
+pub fn read_from_clipboard() -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    {
+        win32::read_text()
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(None)
+    }
 }
 
 #[cfg(test)]
@@ -112,5 +253,22 @@ mod tests {
         let mut sink = Vec::new();
         copy_to(&mut sink, "hi").expect("copy should succeed");
         assert_eq!(sink, encode_osc52("hi").unwrap().into_bytes());
+    }
+
+    #[test]
+    fn osc52_preserves_multibyte_emoji_utf8() {
+        let sample = "中文🙂🚀👨‍👩‍👧‍👦é";
+        let encoded = base64_encode(sample.as_bytes());
+        assert_eq!(encoded.len() % 4, 0);
+        let sequence = encode_osc52(sample).expect("emoji text should fit");
+        assert_eq!(sequence, format!("\x1b]52;c;{encoded}\x07"));
+    }
+
+    #[test]
+    fn utf16_nul_roundtrips_cjk_and_surrogate_pair_emoji() {
+        let sample = "第一行 r q ?\n第二行 中文🙂🚀👨‍👩‍👧‍👦é";
+        let encoded = encode_utf16_nul(sample);
+        assert_eq!(encoded.last(), Some(&0));
+        assert_eq!(decode_utf16_nul(&encoded), sample);
     }
 }

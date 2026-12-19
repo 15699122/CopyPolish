@@ -55,7 +55,7 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
           <section className="space-y-1.5">
             <h3 className="font-semibold">选择输出和复制动作</h3>
             <p className="text-muted-foreground">
-              实时输出会在输入或设置变化后刷新，手动输出需要点击“立即排版”。“复制结果”会保留当前内容；“复制并清空”只有复制成功后才清空输入和输出，复制失败不会清除内容。
+              实时输出会在输入或设置变化后刷新，手动输出需要点击“立即排版”。“高亮差异”仅用于界面预览改动与规则命中摘要，不影响纯文本复制。“复制结果”会保留当前内容；“复制并清空”只有复制成功后才清空输入和输出，复制失败不会清除内容。
             </p>
           </section>
 

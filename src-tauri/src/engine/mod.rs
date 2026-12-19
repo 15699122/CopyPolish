@@ -15,15 +15,19 @@
 // =============================================================================
 
 pub mod model;
+pub mod outcome;
 pub mod pipeline;
 pub mod presets;
 pub mod protection;
 pub mod registry;
 mod rule_impls;
+mod rule_invisible;
 // TextEdit 迁移模块：全部规则阶段（标点/名词/结构边界/文本边界/清理）均已
 // 通过本模块的 TextEdit 应用层执行；占位符仍由 pipeline 的保护层承载。
 #[allow(dead_code)]
 pub(crate) mod edit_plan;
+#[allow(dead_code)]
+pub(crate) mod edit_plan_semantic;
 pub(crate) mod semantic_tokens;
 // Span/edit 基础模块；span-aware 管线已接管生产入口。
 #[allow(dead_code)]
@@ -37,7 +41,11 @@ pub use model::{
     RuleRisk, RuleSelection, MAX_FORMAT_INPUT_BYTES, MAX_REPLACEMENTS, MAX_REPLACEMENT_FIELD_BYTES,
     MAX_RULE_SELECTION_KEYS,
 };
-pub use pipeline::format_text;
+pub use outcome::{
+    render_unified_diff, DiffOp, DiffSegment, DiffSkipReason, FormatOptions, FormatOutcome,
+    RequestHits, RuleHit, MAX_DIFF_CODE_POINTS,
+};
+pub use pipeline::{format_text, format_text_detailed};
 #[cfg(feature = "profile-stages")]
 pub use pipeline::{
     format_text_stage_timings, per_rule_timings, scan_split_timings, scan_structure_timings,

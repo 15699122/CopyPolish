@@ -11,7 +11,7 @@ React + TypeScript UI
         ▼
 Tauri commands
         │
-        ├── Rust engine::format_text
+        ├── Rust engine::format_text / format_text_detailed
         └── user_settings（rules.yaml）
 
 Ratatui TUI ───────────────┘
@@ -41,8 +41,11 @@ src-tauri/src/
 │   ├── semantic_tokens.rs      单位与数学语义识别
 │   ├── unicode_boundaries.rs   grapheme 边界和字符分类
 │   ├── edit_plan.rs            UTF-8 安全 TextEdit 规划与应用
-│   ├── rule_impls.rs            规则纯函数
-│   └── tests.rs                 引擎测试入口
+│   ├── edit_plan_semantic.rs   语义边界编辑对照路径与测试辅助
+│   ├── outcome.rs              按规则命中统计与 similar 结构化 diff（带上限/超时保护）
+│   ├── rule_impls.rs           规则纯函数
+│   ├── rule_invisible.rs       不可见字符清理与不可断空格归一化规则
+│   └── tests.rs                引擎测试入口
 └── tui/                        Ratatui/Crossterm 终端界面
 ```
 
@@ -56,8 +59,8 @@ src-tauri/src/
 用户输入
   → App/hooks
   → lib/tauri.ts
-  → commands::format_text
-  → engine::format_text
+  → commands::format_text / format_text_detailed
+  → engine::format_text / format_text_detailed
   → FormatRequest（规则选择、字面量替换、字符转换）
   → 来源文本清洗（当前已实现方括号引用角标、连续空格和连续空行；其他清洗规则逐步加入）
   → 可选字符转换（互斥简繁转换，随 `simplified-trad-conversion` feature 启用）

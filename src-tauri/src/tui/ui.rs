@@ -111,15 +111,26 @@ pub fn render(frame: &mut Frame, app: &App) {
 
     let status = match &app.status {
         Status::Ready => "就绪".to_string(),
-        Status::Formatted { elapsed } => {
-            format!("已格式化 · {:.2} ms", elapsed.as_secs_f64() * 1000.0)
+        Status::Formatted {
+            elapsed,
+            changes,
+            rules_hit,
+        } => {
+            let ms = elapsed.as_secs_f64() * 1000.0;
+            if *changes == 0 {
+                format!("已格式化 · {ms:.2} ms · 无改动")
+            } else if *rules_hit > 0 {
+                format!("已格式化 · {ms:.2} ms · 改动 {changes} 处 / {rules_hit} 条规则")
+            } else {
+                format!("已格式化 · {ms:.2} ms · 改动 {changes} 处")
+            }
         }
         Status::Info(message) => message.clone(),
         Status::Error(error) => format!("错误：{error}"),
     };
     let selected = app.selected_keys().len();
     let footer = format!(
-        " {status} · 规则 {selected}/{} · Tab 切换 · Ctrl+R 规则 · Ctrl+E 替换/转换 · Ctrl+P 预设 · c 复制 · Ctrl+S 保存 · Ctrl+? 帮助 · Ctrl+Q 退出",
+        " {status} · 规则 {selected}/{} · Tab 切换 · Ctrl+R 规则 · Ctrl+E 替换/转换 · Ctrl+P 预设 · c 复制 · Ctrl+S 保存 · F1/Ctrl+/ 帮助 · Ctrl+Q 退出",
         app.rules.len()
     );
     frame.render_widget(Paragraph::new(footer), root[2]);
@@ -284,7 +295,7 @@ fn render_help(frame: &mut Frame) {
         "c                复制输出（OSC 52）",
         "Ctrl+S           保存规则与最近输入到 rules.yaml",
         "Ctrl+X           清空输入",
-        "Ctrl+? / Esc      帮助 / 关闭覆盖层",
+        "F1 / Ctrl+/ / Esc 帮助（兼容 Ctrl+?） / 关闭覆盖层",
         "Ctrl+Q           退出（退出时自动保存设置）",
         "",
         "Esc 关闭此帮助",

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
  * 文案净排（CopyPolish）—— 浅色 / 深色主题。
@@ -30,6 +31,35 @@
   --editor-font-size: 14px;
   --editor-line-height: 1.7;
   --app-ui-scale: 1;
+  --workspace-section-gap: 1.5rem;
+  --workspace-helper-line-height: 1.7;
+}
+
+/*
+ * 中文阅读排版层级：标题、操作区说明、统计信息共用同一套字号与行距，
+ * 避免组件各自声明 12px/14px 造成层级漂移。
+ */
+.prose-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+
+.prose-subtitle {
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.prose-helper {
+  font-size: 0.8125rem;
+  line-height: var(--workspace-helper-line-height);
+}
+
+.prose-stats {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
 }
 
 :root[data-theme="dark"] {
@@ -200,4 +230,66 @@
 [data-window-control],
 [data-window-control] * {
   cursor: default;
+}
+
+/*
+ * 差异高亮样式：适配 data-theme="light" / "dark"，且仅通过纯 CSS 指示插入/删除，
+ * 不向 DOM 文本节点插入任何额外字符，保证拖选与复制结果均为 100% 纯文本。
+ */
+.diff-insert {
+  background-color: color-mix(in oklab, oklch(0.76 0.16 155) 42%, transparent);
+  border-bottom: 2px solid oklch(0.55 0.16 155 / 0.85);
+  border-radius: 2px;
+  color: inherit;
+}
+
+.diff-insert-space {
+  background-color: color-mix(in oklab, oklch(0.72 0.18 155) 48%, transparent);
+  border-bottom: 2px solid oklch(0.50 0.18 155);
+  border-radius: 2px;
+  display: inline-block;
+  min-width: 0.42em;
+  position: relative;
+  text-decoration: none;
+}
+
+.diff-insert-space::before {
+  background-color: oklch(0.45 0.17 155);
+  border-radius: 9999px;
+  content: "";
+  height: 3px;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 3px;
+}
+
+.diff-delete {
+  background-color: oklch(0.58 0.22 25 / 0.9);
+  display: inline-block;
+  height: 1em;
+  margin-inline: 1px;
+  text-decoration: none;
+  vertical-align: text-bottom;
+  width: 2.5px;
+}
+
+:root[data-theme="dark"] .diff-insert {
+  background-color: color-mix(in oklab, oklch(0.68 0.17 155) 36%, transparent);
+  border-bottom-color: oklch(0.76 0.17 155 / 0.9);
+}
+
+:root[data-theme="dark"] .diff-insert-space {
+  background-color: color-mix(in oklab, oklch(0.68 0.17 155) 42%, transparent);
+  border-bottom-color: oklch(0.78 0.17 155);
+}
+
+:root[data-theme="dark"] .diff-insert-space::before {
+  background-color: oklch(0.84 0.14 155);
+}
+
+:root[data-theme="dark"] .diff-delete {
+  background-color: oklch(0.72 0.20 20 / 0.95);
 }

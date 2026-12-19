@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { formatText, normalizeCommandError, type CharacterConversion, type ReplacementPair, type RuleSelection } from "@/lib/tauri";
+import {
+  formatTextDetailed,
+  normalizeCommandError,
+  type CharacterConversion,
+  type FormatOutcome,
+  type ReplacementPair,
+  type RuleSelection,
+} from "@/lib/tauri";
 
 const NORMAL_DEBOUNCE_MS = 160;
 const LONG_TEXT_DEBOUNCE_MS = 450;
@@ -10,15 +17,18 @@ const VERY_LONG_TEXT_THRESHOLD = 200_000;
 
 export interface UseFormatterOptions {
   getSelection: (enabled: string[]) => RuleSelection;
+  includeDiff?: boolean;
 }
 
 export interface FormatOptions {
   replacements?: ReplacementPair[];
   conversion?: CharacterConversion;
+  includeDiff?: boolean;
 }
 
 export interface UseFormatterResult {
   output: string;
+  outcome: FormatOutcome | null;
   error: string | null;
   isFormatting: boolean;
   lastFormatDuration: number | null;
@@ -40,15 +50,16 @@ function getFormatDebounceMs(text: string): number {
   return NORMAL_DEBOUNCE_MS;
 }
 
-export function useFormatter({ getSelection }: UseFormatterOptions): UseFormatterResult {
+export function useFormatter({ getSelection, includeDiff = false }: UseFormatterOptions): UseFormatterResult {
   const [output, setOutput] = useState("");
+  const [outcome, setOutcome] = useState<FormatOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFormatting, setIsFormatting] = useState(false);
   const [lastFormatDuration, setLastFormatDuration] = useState<number | null>(null);
   const debounceRef = useRef<number | null>(null);
   const sequenceRef = useRef(0);
-  const callbacksRef = useRef({ getSelection });
-  callbacksRef.current = { getSelection };
+  const callbacksRef = useRef({ getSelection, includeDiff });
+  callbacksRef.current = { getSelection, includeDiff };
 
   const cancelFormat = useCallback(() => {
     if (debounceRef.current !== null) {
@@ -59,7 +70,10 @@ export function useFormatter({ getSelection }: UseFormatterOptions): UseFormatte
     setIsFormatting(false);
   }, []);
 
-  const clearOutput = useCallback(() => setOutput(""), []);
+  const clearOutput = useCallback(() => {
+    setOutput("");
+    setOutcome(null);
+  }, []);
   const clearError = useCallback(() => setError(null), []);
   const reportError = useCallback((cause: unknown) => setError(normalizeCommandError(cause).message), []);
 
@@ -78,9 +92,11 @@ export function useFormatter({ getSelection }: UseFormatterOptions): UseFormatte
             ...(options.replacements !== undefined ? { replacements: options.replacements } : {}),
             ...(options.conversion !== undefined ? { conversion: options.conversion } : {}),
           };
-          const result = await formatText(request);
+          const wantDiff = options.includeDiff ?? callbacksRef.current.includeDiff;
+          const result = await formatTextDetailed(request, { includeDiff: wantDiff });
           if (sequenceRef.current === sequence) {
-            setOutput(result);
+            setOutput(result.text);
+            setOutcome(result);
             setLastFormatDuration(Math.round(performance.now() - startedAt));
             setError(null);
           }
@@ -103,6 +119,7 @@ export function useFormatter({ getSelection }: UseFormatterOptions): UseFormatte
 
   return {
     output,
+    outcome,
     error,
     isFormatting,
     lastFormatDuration,

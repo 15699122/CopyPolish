@@ -4,10 +4,66 @@
 
 ## [Unreleased]
 
+### Added
+
+- M2 CLI 校验与批处理：
+  - 引擎新增 `engine::render_unified_diff`，直接复用 M1 的 `similar` 算法及长度上限（200,000 code points）/超时（200 ms）降级保护；
+  - `copypolish-tui` 非交互模式新增 `--check`（退出码 `0`=无需改动、`1`=存在改动、`2`=参数/IO/安全拒绝或运行时错误，stderr 打印可读命中摘要）、`--diff`（向 stdout 输出标准 unified diff）、`--stats` / `--stats=json` / `--stats-format <text|json>`（按规则与文件汇总 `rule_hits`，无正文且无 `--diff` 时输出到 stdout，与正文或 `--diff` 共存时输出到 stderr）；
+  - 新增多文件（多次 `--input` 或位置参数）与目录递归批处理（默认文档扩展名白名单 `md,markdown,mdx,txt,rst,adoc,tex`，支持 `--ext` 覆盖，自动跳过隐藏目录、`node_modules`/`target`/`dist`、符号链接及二进制/非 UTF-8 文件）与 `--in-place` / `-i`（同目录原子写入、无改动不改 mtime、严格拒绝符号链接与 Windows reparse point）；
+  - `README.md` 补充 CLI 校验/批处理用法与 Git pre-commit、GitHub Actions CI、VS Code、Obsidian、Neovim 调用示例；`docs/validation/windows.md` 登记 Q11（`WINDOWS_VERIFICATION_PENDING`）。
+- M1 文本清洗与改动可观测性：
+  - 新增两条默认关闭的来源文本清洗规则：`cleanup.invisible-chars`（清理零宽空格 `U+200B`、词连接符 `U+2060`、BOM `U+FEFF`、软连字符 `U+00AD`，以及非语义上下文中的 `ZWNJ`/`ZWJ`，严格保护 emoji ZWJ 序列、波斯语/天城文连接符与代码/URL/公式，不碰 NBSP 与双向/控制符）与 `cleanup.nbsp-to-space`（将 `U+00A0` / `U+202F` / `U+2007` 不可断空格归一为普通 ASCII 空格）。
+  - 引擎新增 `engine::format_text_detailed` 与 Tauri command `format_text_detailed`（保留既有 `format_text` 签名与零观察者路径不变）：返回按规则命中统计 `rule_hits`、请求层命中统计 `request_hits` 以及基于 `similar`（纯 Rust / Apache-2.0）的带长度上限（200,000 code points）与超时（200 ms）保护的结构化 diff。
+  - GUI 结果区新增「高亮差异」开关（偏好仅保存在前端 `localStorage`，不改动 `rules.yaml` schema）与按规则展示名汇总的命中摘要；开启高亮时以 `<mark>` / `<del>` 展示差异且不影响「复制结果」与「复制并清空」的纯文本语义；浏览器演示模式禁用高亮开关并展示边界提示。
+  - TUI 状态栏新增最小改动摘要（`改动 N 处 / M 条规则` 或 `无改动`）。
+- 新增 `python3 scripts/verify.py --profile feature`，覆盖此前无常规 CI 覆盖的 `simplified-trad-conversion` 可选 feature（clippy、测试与 TUI 构建）；依赖该 feature 的升级必须执行此 profile。
+- Release workflow 支持预发布：正式版 `vX.Y.Z` 标记 `--latest`，含预发布后缀的 tag（如 `v0.7.0-pre1`）标记 `--prerelease --latest=false` 而不占用 latest；tag 守卫改用严格正则，替换原先会误接受 `v1x2y3`、`v1.2.3-` 的 shell 通配符；`publish=true` 时 `expected_sha` 改为必填，防止绕过演练批准直接发布。新增 `tests/test_release_prerelease.py` 覆盖这些门禁。
+- 新增 `docs/archive/releases/v0.7.0-pre1.md` 预发布说明。
+- GUI 中文布局与排版（v0.7.0）已在 Linux 完成实现与验证：主界面改为“原始文本 → 排版结果”双区布局，输出模式与布局可在顶部切换，手动模式提供“立即排版”；设置窗口改为按任务分类导航，规则批量操作只在规则分类出现；标题、说明与统计采用统一的中文字号与行距令牌。Windows 原生渲染、DPI 与剪贴板验证仍为 `WINDOWS_VERIFICATION_PENDING`，见 `docs/validation/windows.md` 队列 Q4。
+
+### Changed
+
+- **`pdf-cleaning` 预设行为变更**：将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入内置 `pdf-cleaning` 预设，从 PDF/CAJ 复制的文本在应用该预设时会自动清理不可见噪声并将不可断空格归一为普通空格（默认规则集、`copywriting` 与 `technical-docs` 预设行为不变）。
+- 依赖与许可证同步：引入纯 Rust `similar` 2.7.0（Apache-2.0，零传递依赖）用于结构化差异计算，同步刷新 `docs/licenses.md`（387 Rust / 293 npm）。
+- 路线图调整（2026-12-19）：将 PDF 真实语料收集、`cleanup.cjk-internal-space` 正式验收与段内软换行标记为 Deferred（保留既有试实现与语料评测框架），规划 M1–M3 新主线里程碑，并在 `docs/validation/windows.md` 登记 Q10（M1 GUI 高亮渲染、DPI、剪贴板与 TUI 摘要，`WINDOWS_VERIFICATION_PENDING`）。
+- 依赖升级：GitHub Actions `actions/setup-node` 7.1.0、`actions/upload-artifact` 7.0.2、`actions/download-artifact` 8.0.2；前端 `vite` 8.3.1、`vitest` 5.0.3、`@types/node` 26.6.3、`lucide-react` 1.49.0；Tauri 2.12.x 升级集（Rust `tauri` 2.12.2、`tauri-build` 2.7.1，JS `@tauri-apps/api` 2.12.1、`@tauri-apps/cli` 2.12.2）。Windows 原生构建与运行验证、`--profile feature` 补跑见 `docs/validation/windows.md` 队列 Q6。
+- E2E 工具链协同升级：`@wdio/tauri-service` / `@wdio/tauri-plugin` 1.3.0 → 1.5.0（`e2e`）与前端 devDependency `@wdio/tauri-plugin` 1.4.0 → 1.5.0，与 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 1.5.0 对齐（provider 验证见 `docs/validation/windows.md` Q9）；`.github/dependabot.yml` 新增 `/e2e` npm ecosystem（`target-branch: dev`），安全修复到达 `master` 的路径成文于 `docs/upgrade-runbook.md` §8.2。
+- 依赖升级：`actions/setup-python` 7.1.0、`@vitejs/plugin-react` 6.1.2、`@radix-ui/react-checkbox` 1.4.1、`@radix-ui/react-scroll-area` 1.4.0、`@tauri-apps/cli` 2.12.3、`serde_json` 1.0.154、`tauri-build` 2.7.2；`docs/licenses.md` 同步到 419 Rust / 291 npm。
+- 集中依赖与工作流治理（2026-12-18）：GitHub Actions 升级 `actions-rust-lang/setup-rust-toolchain` 2.0.1 与 `actions/setup-node` 7.2.0；前端升级 `vite` 8.4.4、`lucide-react` 1.64.0、`jsdom` 30.1.3、`@types/node` 26.6.6、`@tauri-apps/api` & `@tauri-apps/cli` 2.12.4；Rust 升级 `cookie` 0.18.4、`unicode-width` 0.2.3、`tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 1.5.1、`tauri-plugin-webdriver` 0.2.4；可选 feature 依赖 `opencc-fmmseg` 0.12.1 → 0.13.1（移除 native `zstd*` 与 `jobserver`，见 `docs/decisions/simplified-trad-conversion-spike.md` 更新节），同步刷新 `docs/licenses.md`。
+- Tauri 2.13.1 专项升级（2026-12-18）：Rust 升级 `tauri` 2.12.5 → 2.13.1、`tauri-build` 2.7.4 → 2.8.1、`tauri-plugin-webdriver` 0.2.4 → 0.2.5，可选 E2E 依赖 `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 暂升至 `2.0.0-next.1`（仅 `--features e2e-wdio` 启用，不进入生产二进制，待 `2.0.0` 正式版发布后切回稳定版）；前端对齐稳定版 `@tauri-apps/api` 2.13.0 与 `@tauri-apps/cli` 2.13.1（JS 侧 `@wdio/tauri-*` 暂保持 `1.5.x`）；`docs/licenses.md` 同步刷新至 386 Rust / 293 npm。Windows 原生 GUI 交互回归纳入后续集中验证窗口。
+
+### Fixed
+
+- 修复 GUI「高亮差异」在深色主题与纯空格插入场景下不可见的问题（`Q10` 复测 `PASS`）：补齐 Tailwind v4 `@custom-variant dark`（适配 `[data-theme="dark"]`），为纯空格插入新增纯 CSS `.diff-insert-space` 视觉指示（不向 DOM 文本节点插入额外字符，保持 100% 纯文本复制），并强化「高亮差异」按钮激活态对比度。
+- 修复 Windows Terminal 下 TUI 帮助快捷键与剪贴板中文粘贴/复制体验（`WIN-MANUAL-001` 复测 `PASS`）：帮助快捷键扩展支持 `F1` / `Ctrl+/`（兼容 `Ctrl+?`、`CONTROL|SHIFT` 与 VT `\x1f`），Windows 平台新增零新依赖的 Win32 `CF_UNICODETEXT` 剪贴板写入/读取优先路径（失败回退 OSC 52），`Event::Paste` 规范化 `\r\n`→`\n`；同步更新 TUI 底栏/帮助与 `README.md`。（注：Windows Terminal 下 emoji 粘贴/复制仍存在问题，待后续单独跟进。）
+- 修复 3 项滞后于近期契约变更的 E2E 测试（2026-12-19 Windows 集中验收）：
+  - `e2e/specs/restart-settings.spec.ts`：显式断言隐私默认 `restore_last_input` 未勾选后再开启验证重启恢复，并将规则选择器收窄为 `[data-testid^="rule-"][data-state]` 以避免误匹配 M1 `rule-hit-*` 元素；
+  - `e2e/specs/acl-settings.spec.ts`：改为断言 `CommandError` 脱敏提示（不要求错误信息泄露 `rules.yaml` 路径，路径继续由 `settings-path` 暴露）；
+  - `e2e/scripts/run-tui-transcript.ts`：`missing-input-error` 期望退出码更新为 `2`（对齐 M2 CLI 错误退出码规范）。
+- 修复 `scripts/verify.py` 在 Windows 下直接以 `"npm"` 调用 `subprocess.run` 触发 `FileNotFoundError: [WinError 2]` 的问题：通过 `shutil.which` 跨平台解析 `npm`（Windows 自动解析为 `npm.cmd`），并为审计子进程显式指定 UTF-8 编码，使 `python scripts/verify.py --profile audit` 与 `--profile frontend` 在 Windows 下可一条命令直通。
+- 修复 GitHub Actions Rust 缓存失效问题（#78）：在 `.github/workflows/ci.yml`（1 处）与 `.github/workflows/release.yml`（3 处）的 `setup-rust-toolchain` 步骤补齐 `cache-workspaces: src-tauri`。
+- 修复设置分类化引入的两个问题：非规则分类不再显示会误改排版规则的「恢复默认」（改为仅在规则分类显示「恢复默认规则」），并为 GUI E2E 增加设置分类切换辅助，确保跨分类控件测试在控件挂载后再访问。
+
+### Security
+
+- 修复 E2E 工具链的传递依赖漏洞：对 `undici`（6.x/7.x 两条依赖线）、`brace-expansion`（1.x/2.x）与 `ip-address` 使用**同 major 版本区间**的 `overrides` 升级到修复版本，E2E 审计 advisory 从 16 个降为 2 个；override 后 `npm ci`、E2E typecheck 与关键包动态导入均通过。
+- `extract-zip` 的 GHSA-7pqw-9j4j-h8q3 新增为限期风险接受（复核期限 2026-10-06）。该包 2.0.1 已是 npm 当前 latest，两个 advisory 均无 patched version，唯一自动修复是破坏性的 WebdriverIO 8 降级；风险范围限于 E2E 工具链，不进入生产应用与发布资产。详见 [decisions/e2e-audit-policy.json](docs/decisions/e2e-audit-policy.json) 与 [decisions/wdio-transitive-dependencies.md](docs/decisions/wdio-transitive-dependencies.md) §7。
+- 恢复依赖审计门禁：前端 `source-map-js` 刷新到 1.2.2（GHSA-68fv-2mgg-jv7q，high）与 `smol-toml` 1.9.1（GHSA-r4xh-jqrq-34v2）；E2E `serialize-javascript` override 由 7.1.1 抬到 7.1.2（GHSA-gfhx-hw2g-v5hg）并新增同 major `smol-toml` override（1.9.1）。`basic-ftp`（GHSA-c475-qrg2-pj4r）与 `braces`（GHSA-vfj7-8cjw-p6xm）因上游无同 major 修复版，登记为限期风险接受（复核期限 2026-11-30）；`extract-zip` 两项既有接受同步续期至 2026-11-30。恢复后 `python3 scripts/verify.py --profile audit` 通过（RustSec 0 漏洞、前端与 E2E npm 审计通过、SBOM 716 组件、许可证清单一致）。
+- 再次恢复依赖审计门禁（2026-10-26）：前端 `undici` 8.11.2 → 8.12.3（`GHSA-xjj6-f33q-929c` high 等 3 项）与 `vite` 8.3.1 → 8.3.5（8.3.0–8.3.2 的 6 项 advisory，含 launch-editor 的 Windows 相关项）；E2E overrides 抬到 `undici` 6.29.1 / 7.30.1、`serialize-javascript` 7.1.4、`ip-address` 10.7.5；`braces` 的 `GHSA-vfj7-8cjw-p6xm` 已被上游撤回并移出登记。恢复后 E2E 审计 17 个 high/critical 条目由 3 个已登记 advisory 覆盖。
+- 安全告警集中复核与回迁（2026-12-18）：向 `dev` 回迁 E2E `cross-spawn` 7.0.6 → 7.1.2（消除 `GHSA-w3gc-668g-rf8f`、`GHSA-m6qr-m48x-3xhh` 两项 Windows 高危注入漏洞）、同 major 更新 E2E `ws`（消除 `GHSA-37g9-w4hg-h9qr` High）与 `semver`（消除 `GHSA-rfgr-cjwv-66j6` Moderate），以及 Rust `cookie` 0.18.2 → 0.18.4（`GHSA-8wcq-xq25-7fhm`）、`serde_json` 1.0.154 → 1.0.157（`RUSTSEC-2026-0649`/`0650`/`0659`）、`url` 2.5.8 → 2.5.9（`RUSTSEC-2026-0592`）、`rustix` 1.1.4 → 1.1.6、`tokio` 1.53.1 → 1.54.2；复核并续期 `e2e-audit-policy.json` 中 `extract-zip`、`basic-ftp` 及跨 major 中危传递依赖至 `2027-03-31`（详见 [decisions/wdio-transitive-dependencies.md](docs/decisions/wdio-transitive-dependencies.md) §10）。
+- 彻底消除 `glib 0.18.5` soundness 告警（2026-12-18）：通过 `tauri 2.13.1`（`gtk 0.19.0` / `webkit2gtk 3.1.0` / `glib 0.22.9`）升级，`src-tauri/Cargo.lock` 中 `glib 0.18.5` 已 0 残留，`cargo audit` 警告从 5 条降至 2 条（消除 `RUSTSEC-2024-0429` / `GHSA-wrw7-89jp-8q8g` unsound，并连带消除 `chrono 0.4.45` `RUSTSEC-2026-0543` 与 `proc-macro-error 1.0.4` `RUSTSEC-2024-0370` 两条 unmaintained 警告），[decisions/glib-0.18-soundness-risk.md](docs/decisions/glib-0.18-soundness-risk.md) 已正式标记关闭。
+
 ### Release policy
 
-- v0.6.2 定义为隐私、安全、依赖和供应链维护版本，不增加新功能；安全维护完成并发布前冻结 v0.7.0 功能开发。
-- 在维护者明确指定前，不构建、不发布 v0.6.2 Pre-Release 或正式版。
+- v0.6.2 已于 **2026-09-07** 正式发布，tag 指向 `master` 的 `0.6.2` commit，GitHub Release 同步上线。
+- 当前开发基线已提升为 `0.7.0-dev.1`，v0.7.0 功能开发恢复。后续功能计划见 [roadmap.md](docs/roadmap.md)。
+- `v0.7.0-pre1` 发布准备进行中，计划见 [roadmap.md](docs/roadmap.md)「P0：v0.7.0-pre1 发布准备」；Windows 验证队列见 [validation/windows.md](docs/validation/windows.md) Q8。准备完成不等于授权发布。
+
+## [0.6.2] - 2026-09-07
+
+### Release policy
+
+- v0.6.2 是隐私、安全、依赖和供应链维护版本，不增加用户功能、不新增排版规则、不改变现有规则默认行为。
 
 ### Security
 

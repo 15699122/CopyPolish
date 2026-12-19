@@ -35,6 +35,8 @@ pub enum Status {
     Ready,
     Formatted {
         elapsed: Duration,
+        changes: u32,
+        rules_hit: usize,
     },
     /// 中性提示信息（已复制、已保存等），状态栏原样展示。
     Info(String),
@@ -121,11 +123,18 @@ impl App {
             replacements: self.replacements.clone(),
             conversion: settings::normalize_conversion(self.conversion),
         };
-        match engine::format_text(&request) {
-            Ok(output) => {
-                self.output = output;
+        match engine::format_text_detailed(
+            &request,
+            &engine::FormatOptions {
+                include_diff: false,
+            },
+        ) {
+            Ok(outcome) => {
+                self.output = outcome.text;
                 self.status = Status::Formatted {
                     elapsed: started.elapsed(),
+                    changes: outcome.total_changes,
+                    rules_hit: outcome.rule_hits.len(),
                 };
             }
             Err(error) => self.status = Status::Error(error),
@@ -294,12 +303,17 @@ impl App {
         self.output_scroll = u16::MAX;
     }
 
-    /// 通过 OSC 52 复制当前输出到系统剪贴板。
+    /// 复制当前输出到系统剪贴板（Windows 优先原生 CF_UNICODETEXT，其它/回退使用 OSC 52）。
     pub fn copy_output(&mut self) {
         match clipboard::copy_to_clipboard(&self.output) {
-            Ok(()) => self.status = Status::Info(
-                "已复制输出（OSC 52）；若粘贴为空，说明终端不支持或禁用了 OSC 52，请改用 --stdin/--output".to_string(),
-            ),
+            Ok(clipboard::CopyMethod::NativeWindows) => {
+                self.status = Status::Info("已复制输出到剪贴板".to_string());
+            }
+            Ok(clipboard::CopyMethod::Osc52) => {
+                self.status = Status::Info(
+                    "已复制输出（OSC 52）；若粘贴为空，说明终端不支持或禁用了 OSC 52，请改用 --stdin/--output".to_string(),
+                );
+            }
             Err(message) => self.status = Status::Error(message),
         }
     }
@@ -436,6 +450,9 @@ mod tests {
         app.copy_output();
         match &app.status {
             Status::Info(message) => {
+                if cfg!(windows) && message == "已复制输出到剪贴板" {
+                    return;
+                }
                 assert!(message.contains("OSC 52"), "got: {message}");
                 // 降级提示：粘贴为空时用户能知道原因与替代方案。
                 assert!(message.contains("粘贴为空"), "got: {message}");

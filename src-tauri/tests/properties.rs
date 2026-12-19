@@ -35,6 +35,7 @@ const SEGMENTS: &[&str] = &[
     // CJK / 标点
     "中文文案",
     "在LeanCloud上，花了5000元",
+    "复\u{200B}制\u{00A0}文本",
     "你好。",
     "！？",
     "（括号）",
@@ -210,4 +211,58 @@ fn legacy_key_normalization_is_stable() {
     // stable key 归一化后保持不变。
     let stable = vec!["spacing.cjk-latin".to_string()];
     assert_eq!(engine::normalize_rule_keys(&stable), stable);
+}
+
+#[test]
+fn detailed_matches_plain_and_diff_reconstructs_for_random_inputs() {
+    let mut rng = Rng(0x5EED_D1FF);
+    let all_keys: Vec<String> = engine::rules().iter().map(|r| r.meta.key.clone()).collect();
+
+    for _ in 0..40 {
+        let mut input = String::new();
+        for _ in 0..10 {
+            input.push_str(SEGMENTS[rng.below(SEGMENTS.len())]);
+        }
+        let selected: Vec<String> = all_keys
+            .iter()
+            .filter(|_| rng.below(3) == 0)
+            .cloned()
+            .collect();
+        let req = FormatRequest {
+            text: input.clone(),
+            selection: RuleSelection::Only {
+                keys: selected.clone(),
+            },
+            replacements: Vec::new(),
+            conversion: engine::CharacterConversion::None,
+        };
+        let plain = engine::format_text(&req).expect("format_text succeeds");
+        let detailed =
+            engine::format_text_detailed(&req, &engine::FormatOptions { include_diff: true })
+                .expect("format_text_detailed succeeds");
+
+        assert_eq!(detailed.text, plain);
+        for hit in &detailed.rule_hits {
+            assert!(hit.count > 0, "rule hit count must be > 0: {}", hit.key);
+            assert!(
+                selected.iter().any(|k| k == &hit.key),
+                "unselected rule reported hit: {}",
+                hit.key
+            );
+        }
+        if let Some(segments) = &detailed.diff {
+            let rebuilt_old: String = segments
+                .iter()
+                .filter(|s| s.op != engine::DiffOp::Insert)
+                .map(|s| s.text.as_str())
+                .collect();
+            let rebuilt_new: String = segments
+                .iter()
+                .filter(|s| s.op != engine::DiffOp::Delete)
+                .map(|s| s.text.as_str())
+                .collect();
+            assert_eq!(rebuilt_old, input);
+            assert_eq!(rebuilt_new, detailed.text);
+        }
+    }
 }

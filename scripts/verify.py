@@ -6,6 +6,7 @@
 
 用法：
     python3 scripts/verify.py --profile rust
+    python3 scripts/verify.py --profile feature
     python3 scripts/verify.py --profile frontend
     python3 scripts/verify.py --profile checks
     python3 scripts/verify.py --profile security
@@ -27,6 +28,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "src-tauri" / "Cargo.toml"
 E2E_AUDIT_POLICY = ROOT / "docs" / "decisions" / "e2e-audit-policy.json"
+
+
+def resolve_executable(name: str) -> str:
+    """跨平台解析可执行文件路径（Windows 下将 npm 解析为 npm.cmd 等）。"""
+    return shutil.which(name) or name
 
 
 def command(*args: str) -> list[str]:
@@ -86,14 +92,78 @@ def rust_commands() -> list[tuple[str, list[str]]]:
     ]
 
 
-def frontend_commands() -> list[tuple[str, list[str]]]:
+def feature_commands() -> list[tuple[str, list[str]]]:
+    """可选 feature 的构建与测试。
+
+    `simplified-trad-conversion` 引入 opencc-fmmseg 与 native(zstd) 编译，
+    默认构建与 `tui` 都不覆盖它。依赖升级（例如 opencc-fmmseg 0.11.x →
+    0.12.x）后必须执行本 profile，否则常规 CI 绿灯不能证明简繁转换链路可用。
+    """
+    manifest = str(MANIFEST)
+    features = ["simplified-trad-conversion"]
     return [
-        ("Frontend dependencies", command("npm", "ci", "--prefix", str(ROOT / "frontend"))),
+        (
+            "Rust clippy (simplified-trad-conversion)",
+            command(
+                "cargo",
+                "clippy",
+                "--manifest-path",
+                manifest,
+                "--features",
+                ",".join(features),
+                "--all-targets",
+                "--",
+                "-D",
+                "warnings",
+            ),
+        ),
+        (
+            "Rust test (simplified-trad-conversion)",
+            command(
+                "cargo",
+                "test",
+                "--manifest-path",
+                manifest,
+                "--features",
+                ",".join(features),
+            ),
+        ),
+        (
+            "Rust test (simplified-trad-conversion + tui)",
+            command(
+                "cargo",
+                "test",
+                "--manifest-path",
+                manifest,
+                "--features",
+                ",".join([*features, "tui"]),
+            ),
+        ),
+        (
+            "TUI build (simplified-trad-conversion + tui)",
+            command(
+                "cargo",
+                "build",
+                "--manifest-path",
+                manifest,
+                "--features",
+                ",".join([*features, "tui"]),
+                "--bin",
+                "copypolish-tui",
+            ),
+        ),
+    ]
+
+
+def frontend_commands() -> list[tuple[str, list[str]]]:
+    npm = resolve_executable("npm")
+    return [
+        ("Frontend dependencies", command(npm, "ci", "--prefix", str(ROOT / "frontend"))),
         (
             "Frontend tests",
-            command("npm", "test", "--prefix", str(ROOT / "frontend"), "--", "--run"),
+            command(npm, "test", "--prefix", str(ROOT / "frontend"), "--", "--run"),
         ),
-        ("Frontend build", command("npm", "run", "build", "--prefix", str(ROOT / "frontend"))),
+        ("Frontend build", command(npm, "run", "build", "--prefix", str(ROOT / "frontend"))),
     ]
 
 
@@ -118,6 +188,8 @@ def run_rust_audit() -> None:
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if result.returncode != 0 and not result.stdout.strip():
         if result.stderr:
@@ -172,7 +244,7 @@ def run_npm_audit(label: str, prefix: Path, policy: dict[str, dict[str, object]]
     print(f"== {label} ==", flush=True)
     result = subprocess.run(
         [
-            "npm",
+            resolve_executable("npm"),
             "audit",
             "--prefix",
             str(prefix),
@@ -185,6 +257,8 @@ def run_npm_audit(label: str, prefix: Path, policy: dict[str, dict[str, object]]
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     try:
         report = json.loads(result.stdout)
@@ -241,7 +315,7 @@ def audit_commands() -> list[tuple[str, list[str]]]:
         (
             "Frontend dependency audit",
             command(
-                "npm",
+                resolve_executable("npm"),
                 "audit",
                 "--prefix",
                 str(ROOT / "frontend"),
@@ -258,7 +332,7 @@ def main() -> int:
     parser.add_argument(
         "--profile",
         required=True,
-        choices=("rust", "frontend", "checks", "security", "audit", "ci", "release"),
+        choices=("rust", "feature", "frontend", "checks", "security", "audit", "ci", "release"),
         help="要执行的验证集合",
     )
     parser.add_argument("--tag", help="发布 tag；仅 release profile 使用")
@@ -272,6 +346,8 @@ def main() -> int:
     groups: list[list[tuple[str, list[str]]]]
     if args.profile == "rust":
         groups = [rust_commands()]
+    elif args.profile == "feature":
+        groups = [feature_commands()]
     elif args.profile == "frontend":
         groups = [frontend_commands()]
     elif args.profile == "checks":

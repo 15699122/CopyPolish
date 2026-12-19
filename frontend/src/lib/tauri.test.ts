@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeCommandError } from "./tauri";
+import { formatTextDetailed, normalizeCommandError } from "./tauri";
 
 describe("normalizeCommandError", () => {
   it("保留受支持的错误 code，但使用固定安全消息", () => {
@@ -29,5 +29,29 @@ describe("normalizeCommandError", () => {
       code: "internal",
       message: "操作失败，请检查输入后重试。",
     });
+  });
+});
+
+describe("formatTextDetailed (demo mode)", () => {
+  it("非 Tauri 环境返回回退文本并标记 diffSkipped=demo，不在 JS 复制命中统计", async () => {
+    const outcome = await formatTextDetailed(
+      { text: "在GitHub上", selection: { mode: "defaults" } },
+      { includeDiff: true },
+    );
+
+    expect(outcome).toEqual({
+      text: "在 GitHub 上",
+      ruleHits: [],
+      requestHits: { replacements: 0, conversion: 0 },
+      totalChanges: 0,
+      diff: null,
+      diffSkipped: "demo",
+    });
+  });
+
+  it("规则选择为 none 时原样返回原文", async () => {
+    const outcome = await formatTextDetailed({ text: "在GitHub上", selection: { mode: "none" } });
+    expect(outcome.text).toBe("在GitHub上");
+    expect(outcome.diffSkipped).toBe("demo");
   });
 });

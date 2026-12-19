@@ -26,6 +26,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_build_capabilities,
             commands::format_text,
+            commands::format_text_detailed,
             commands::get_rules,
             commands::get_enabled_defaults,
             commands::get_presets,

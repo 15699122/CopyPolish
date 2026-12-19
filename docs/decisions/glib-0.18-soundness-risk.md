@@ -14,8 +14,9 @@
 | 依赖链 | `tauri → tao/tauri-runtime-wry/wry/muda → gtk → gdk/cairo/gio/atk/pango/… → glib 0.18.5` |
 | 修复版本 | `glib 0.20.0`（GTK 0.18 系列无法升级到该版本） |
 | 范围 | 仅 Linux GUI 生产资产（`.deb`/`.rpm`/AppImage）；Windows 资产不链接 GTK |
+| 状态 | **已解决（2026-12-18）**——通过 `tauri 2.13.1` 专项升级彻底移除 `glib 0.18.5`（当前仅保留 `glib 0.22.9`） |
 | owner | CopyPolish maintainers |
-| 复核期限 | 2026-12-31（或 Tauri/Wry GTK 栈提供 0.20 兼容升级时提前处置） |
+| 关闭日期 | 2026-12-18（分支 `chore/upgrade-tauri-2.13-drop-glib-0.18`，保留本文件用于审计追溯） |
 
 ## 问题描述
 
@@ -41,3 +42,11 @@
 - 保持 `cargo audit` 的 warning 计数透明登记（不使用 ignore 列表隐藏）。
 - 当 Tauri 依赖栈提供 `glib 0.20+` 兼容路径，或 2026-12-31 复核到期时，
   必须重新评估并更新本文件。
+
+## 2026-12-18 复核更新（已解决并关闭）
+
+- **解决方式**：在专项分支 `chore/upgrade-tauri-2.13-drop-glib-0.18` 将 Rust 侧升级至 `tauri 2.13.1`（联动 `tauri-build 2.8.1`、`tao 0.38.0`、`wry 0.58.2`、`muda 0.22.3`、`gtk 0.19.0`、`webkit2gtk 3.1.0`）、`tauri-plugin-webdriver =0.2.5`，并将仅在 `--features e2e-wdio` 启用的可选测试依赖 `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 暂升至 `2.0.0-next.1`（以解除 `gtk-sys` `links = "gtk-3"` 版本冲突，待 `2.0.0` 正式版发布后切回稳定版）；前端同步对齐 `@tauri-apps/api 2.13.0` 与 `@tauri-apps/cli 2.13.1`。
+- **验证结果**：
+  - `cargo tree --manifest-path src-tauri/Cargo.toml --all-features --target all -i glib` 确认 `glib 0.18.5`（及 `glib 0.21.5`）已从 `src-tauri/Cargo.lock` 彻底消失（0 残留），全依赖图仅保留 `glib 0.22.9`。
+  - `cargo audit` 警告由 5 条降至 2 条：除彻底消除 `glib 0.18.5`（`RUSTSEC-2024-0429` / `GHSA-wrw7-89jp-8q8g` unsound）外，同步连带消除 `chrono 0.4.45`（`RUSTSEC-2026-0543` unmaintained）与 `proc-macro-error 1.0.4`（`RUSTSEC-2024-0370` unmaintained），仅余 `serde_cbor` 与 `unsafe-libyaml` 两条 unmaintained 警告。
+- **状态结论**：本风险接受记录自 **2026-12-18** 起正式关闭，保留文件供审计追溯。后续需在 GitHub Actions `ubuntu-latest` 观察 Linux GTK 构建通过，并在下一次 Windows 原生集中验证窗口复验 Tauri 2.13.1 GUI 回归。
