@@ -34,6 +34,8 @@
 
 ### Fixed
 
+- 修复 GUI「高亮差异」在深色主题与纯空格插入场景下不可见的问题（`Q10` 复测 `PASS`）：补齐 Tailwind v4 `@custom-variant dark`（适配 `[data-theme="dark"]`），为纯空格插入新增纯 CSS `.diff-insert-space` 视觉指示（不向 DOM 文本节点插入额外字符，保持 100% 纯文本复制），并强化「高亮差异」按钮激活态对比度。
+- 修复 Windows Terminal 下 TUI 帮助快捷键与剪贴板中文粘贴/复制体验（`WIN-MANUAL-001` 复测 `PASS`）：帮助快捷键扩展支持 `F1` / `Ctrl+/`（兼容 `Ctrl+?`、`CONTROL|SHIFT` 与 VT `\x1f`），Windows 平台新增零新依赖的 Win32 `CF_UNICODETEXT` 剪贴板写入/读取优先路径（失败回退 OSC 52），`Event::Paste` 规范化 `\r\n`→`\n`；同步更新 TUI 底栏/帮助与 `README.md`。（注：Windows Terminal 下 emoji 粘贴/复制仍存在问题，待后续单独跟进。）
 - 修复 3 项滞后于近期契约变更的 E2E 测试（2026-12-19 Windows 集中验收）：
   - `e2e/specs/restart-settings.spec.ts`：显式断言隐私默认 `restore_last_input` 未勾选后再开启验证重启恢复，并将规则选择器收窄为 `[data-testid^="rule-"][data-state]` 以避免误匹配 M1 `rule-hit-*` 元素；
   - `e2e/specs/acl-settings.spec.ts`：改为断言 `CommandError` 脱敏提示（不要求错误信息泄露 `rules.yaml` 路径，路径继续由 `settings-path` 暴露）；
