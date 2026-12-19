@@ -61,7 +61,7 @@ const cases: TranscriptCase[] = [
   {
     name: "missing-input-error",
     args: ["--input", missingInput, "--no-config"],
-    expectedExitCode: 1,
+    expectedExitCode: 2,
     expectedStderr: "读取输入文件",
   },
 ];
