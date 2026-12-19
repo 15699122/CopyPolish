@@ -4,9 +4,13 @@ import {
   isTauri,
   type CharacterConversion,
   type BuildCapabilities,
+  type DiffSegment,
+  type DiffSkipReason,
   type EditorFontSize,
   type FontFamily,
+  type RequestHits,
   type Rule,
+  type RuleHit,
   type RuleSelection,
   type ReplacementPair,
   type Preset,
@@ -22,6 +26,7 @@ import {
 
 import { useClearFeedback } from "./useClearFeedback";
 import { useClipboardStatus } from "./useClipboardStatus";
+import { useDiffHighlightPreference } from "./useDiffHighlightPreference";
 import { useFormatter } from "./useFormatter";
 import { useInputFormatting } from "./useInputFormatting";
 import { useRuleCatalog } from "./useRuleCatalog";
@@ -84,6 +89,13 @@ export interface UseAppControllerResult {
   rules: Rule[];
   enabledSet: Set<string>;
   output: string;
+  ruleHits: RuleHit[];
+  requestHits: RequestHits;
+  totalChanges: number;
+  diff: DiffSegment[] | null;
+  diffSkipped: DiffSkipReason | null;
+  diffHighlight: boolean;
+  onToggleDiffHighlight: () => void;
   error: string | null;
   isFormatting: boolean;
   lastFormatDuration: number | null;
@@ -111,8 +123,10 @@ export interface UseAppControllerResult {
  * 计算 SettingsDialog 的派生 props，使 App 仅负责渲染。
  */
 export function useAppController(): UseAppControllerResult {
-  // ---- 1. 弹窗 ----
+  // ---- 1. 弹窗与前端 UI 偏好 ----
   const dialog = useSettingsDialog();
+  const diffHighlightPref = useDiffHighlightPreference();
+  const isDemoMode = !isTauri();
 
   // ---- 2. 格式化 ----
   const rulesRef = useRef<Rule[]>([]);
@@ -125,7 +139,10 @@ export function useAppController(): UseAppControllerResult {
     },
     [],
   );
-  const formatter = useFormatter({ getSelection: getRuleSelection });
+  const formatter = useFormatter({
+    getSelection: getRuleSelection,
+    includeDiff: !isDemoMode && diffHighlightPref.enabled,
+  });
 
   // ---- 3. 剪贴板 ----
   const clipboard = useClipboardStatus({
@@ -410,11 +427,39 @@ export function useAppController(): UseAppControllerResult {
     ],
   );
 
+  const onToggleDiffHighlight = useCallback(() => {
+    if (isDemoMode) return;
+    const next = diffHighlightPref.toggle();
+    if (next && input.input.length > 0 && formatter.outcome?.diff == null) {
+      formatter.scheduleFormat(input.input, settings.enabled, 0, {
+        replacements: settings.replacements,
+        conversion: effectiveConversion,
+        includeDiff: true,
+      });
+    }
+  }, [
+    diffHighlightPref.toggle,
+    effectiveConversion,
+    formatter.outcome?.diff,
+    formatter.scheduleFormat,
+    input.input,
+    isDemoMode,
+    settings.enabled,
+    settings.replacements,
+  ]);
+
   return {
-    isDemoMode: !isTauri(),
+    isDemoMode,
     rules: rules.rules,
     enabledSet: new Set(settings.enabled),
     output: formatter.output,
+    ruleHits: formatter.outcome?.ruleHits ?? [],
+    requestHits: formatter.outcome?.requestHits ?? { replacements: 0, conversion: 0 },
+    totalChanges: formatter.outcome?.totalChanges ?? 0,
+    diff: formatter.outcome?.diff ?? null,
+    diffSkipped: formatter.outcome?.diffSkipped ?? null,
+    diffHighlight: diffHighlightPref.enabled,
+    onToggleDiffHighlight,
     error: formatter.error,
     isFormatting: formatter.isFormatting,
     lastFormatDuration: formatter.lastFormatDuration,

@@ -111,8 +111,19 @@ pub fn render(frame: &mut Frame, app: &App) {
 
     let status = match &app.status {
         Status::Ready => "就绪".to_string(),
-        Status::Formatted { elapsed } => {
-            format!("已格式化 · {:.2} ms", elapsed.as_secs_f64() * 1000.0)
+        Status::Formatted {
+            elapsed,
+            changes,
+            rules_hit,
+        } => {
+            let ms = elapsed.as_secs_f64() * 1000.0;
+            if *changes == 0 {
+                format!("已格式化 · {ms:.2} ms · 无改动")
+            } else if *rules_hit > 0 {
+                format!("已格式化 · {ms:.2} ms · 改动 {changes} 处 / {rules_hit} 条规则")
+            } else {
+                format!("已格式化 · {ms:.2} ms · 改动 {changes} 处")
+            }
         }
         Status::Info(message) => message.clone(),
         Status::Error(error) => format!("错误：{error}"),

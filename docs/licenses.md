@@ -4,11 +4,11 @@
 `src-tauri/Cargo.lock` 对应的 `cargo metadata --locked`；npm 依赖来自
 `frontend/package-lock.json` 的 `packages` 条目。
 
-> 生成日期：2026-12-18；依赖升级后必须重新生成并审阅差异。
+> 生成日期：2026-12-19；依赖升级后必须重新生成并审阅差异。
 
 ## 汇总
 
-- Rust 依赖：386 条（含不同版本的同名包）；
+- Rust 依赖：387 条（含不同版本的同名包）；
 - npm 依赖：293 条；
 - 许可证字段缺失：0 条。
 
@@ -17,7 +17,7 @@
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 |
 | `0BSD` | 1 |
 | `0BSD OR MIT OR Apache-2.0` | 1 |
-| `Apache-2.0` | 28 |
+| `Apache-2.0` | 29 |
 | `Apache-2.0 / MIT` | 1 |
 | `Apache-2.0 AND MIT` | 1 |
 | `Apache-2.0 OR BSL-1.0` | 1 |
@@ -302,6 +302,7 @@
 | `sha2` | `0.11.3` | `MIT OR Apache-2.0` |
 | `shlex` | `2.0.1` | `MIT OR Apache-2.0` |
 | `simd-adler32` | `0.3.10` | `MIT` |
+| `similar` | `2.7.0` | `Apache-2.0` |
 | `siphasher` | `1.0.3` | `MIT/Apache-2.0` |
 | `slab` | `0.4.12` | `MIT` |
 | `smallvec` | `1.15.2` | `MIT OR Apache-2.0` |

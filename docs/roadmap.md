@@ -14,6 +14,47 @@
 
 span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span 和 UTF-8 安全 TextEdit 已落地；桌面 GUI 与 TUI 共用 Rust 引擎和 `rules.yaml`。Windows 原生验证（E2E、设置损坏/ACL、GUI DPI 人工三档、Windows Terminal TUI 交互）均已完成或按项目决策跳过；默认构建重启 spec 已按 capability=false 语义修正并完成验证，记录见 [windows-e2e-runbook.md](windows-e2e-runbook.md) 与归档。标准 W3C provider 已于 2026-09-01 收敛为兼容性 smoke（`specs/w3c/smoke.spec.ts`），不再与 embedded provider 并行跑完整回归。
 
+## 后续主线里程碑（M1–M3）
+
+### M1：不可见字符清理 + 改动高亮与命中统计（当前实施）
+
+- [x] M1-A 新增 `cleanup.invisible-chars`（默认关闭，清理零宽/不可见噪声，严格保护 emoji ZWJ 序列、波斯语/天城文连接符及代码/URL/公式，不碰 NBSP），满足规则扩展 7 条准入；
+- [x] M1-A 新增 `cleanup.nbsp-to-space`（默认关闭，将 `U+00A0` / `U+202F` / `U+2007` 不可断空格归一为普通 ASCII 空格），满足规则扩展 7 条准入；
+- [x] M1-A 将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入 `pdf-cleaning` 预设，并在 `CHANGELOG.md` 明确说明该预设行为变更；
+- [x] M1-B 引擎接入 `similar`（纯 Rust / Apache-2.0，带超时与大文本降级保护），新增 `format_text_detailed`：`rule_hits` 按规则命中计数 + 结构化 diff 片段，`format_text` 行为与签名不变；
+- [x] M1-B Tauri 新增 `format_text_detailed` command，`frontend/src/lib/tauri.ts` 封装与浏览器演示模式降级；
+- [x] M1-B GUI 结果区「高亮差异」开关（偏好仅存前端 `localStorage`，不改动 `rules.yaml` schema）与命中摘要；复制 / 复制并清空仍为纯文本；
+- [x] M1-B TUI 状态栏最小命中摘要；
+- [x] M1 Windows 验证项（WebView2 高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要）登记到 [validation/windows.md](validation/windows.md) §4（Q10，`WINDOWS_VERIFICATION_PENDING`）。
+
+### M2：CLI 校验与批处理
+
+- [ ] `--check`：不写输出，结果与输入不同则退出码 1（CI / pre-commit 友好），stderr 打印命中摘要；
+- [ ] `--diff`：输出 unified diff（复用 M1 引擎 diff，不另写算法）；
+- [ ] `--stats`（可选 JSON）：输出 `rule_hits`；
+- [ ] 批处理：多个 `--input` / 目录遍历 + `--in-place`（原子写入、拒绝符号链接，复用设置写入的安全语义），汇总退出码；
+- [ ] Windows：路径 / 编码 / CRLF / 退出码验证入队。
+
+### M3：工作流扩展与正式化
+
+- [ ] 自定义预设（保存为统一请求模型，`rules.yaml` 新增可选字段，向后兼容）；
+- [ ] 可选 Regex 替换（显式开关、`regex` crate 线性时间、长度/数量上限、span 保护前执行，与字面量替换同语义）；
+- [ ] 显式全局热键 + 托盘（仅在用户按键时读取剪贴板，**不做后台剪贴板监听**）；
+- [ ] 候选安全清洗规则评估：双向控制符（Trojan Source 类：`U+200E/200F`、`U+202A–202E`、`U+2066–2069`）与 C0/C1 控制字符（除 `\t` `\n` `\r`）；
+- [ ] 简繁转换正式化（发布资产是否默认启用 `simplified-trad-conversion`，依赖 Q5 Windows 验证）；
+- [ ] TUI 脱离 Beta（Windows Terminal 交互 Q2 / `WIN-MANUAL-001` 通过为前置）。
+
+## Deferred：PDF / 学术来源文本清洗（2026-12-19 起推迟）
+
+- **推迟原因**：尚无许可或可脱敏的真实 PDF/CAJ/Zotero 语料来源，主线优先转向可交付的通用文本清洗与改动可观测性（M1–M3）。
+- **重启条件**：取得 ≥20 条可脱敏真实语料并具备人工标注资源后，再重启正式验收与 Go/No-Go 评估。
+- **保留资产**：`cleanup.cjk-internal-space` 保守试实现继续保留（默认关闭不变）；[source-corpus-spec.md](source-corpus-spec.md)、`scripts/evaluate_corpus.py`、`pdf-cleaning` 预设及 [validation/windows.md](validation/windows.md) 中的 `WIN-MANUAL-003` 按需验收项均保留，不删除、不回滚。
+
+- [ ] **Deferred**：增加结构感知的 PDF 段内软换行修复与多栏顺序处理，并完成 `cleanup.cjk-internal-space` 正式验收（当前仅保留保守试实现、默认关闭）。
+- [ ] **Deferred**：收集至少 20 条真实脱敏 PDF/CAJ/Zotero 语料（覆盖单栏/多栏/表格/公式），放入 `src-tauri/tests/fixtures/corpus-local/`（不提交仓库）。
+- [ ] **Deferred**：基于真实语料完成 `cleanup.cjk-internal-space` 的正式验收，误改率 < 2%。
+- [ ] **Deferred**：根据语料结果决定是否进入段内软换行实现（Go/No-Go 决策）。
+
 ## 版本与维护历史
 
 - v0.6.2 是隐私、安全、依赖和供应链维护版本，已于 **2026-09-07** 正式发布，tag 指向 `master` 的 `0.6.2` commit。当前开发基线已提升为 `0.7.0-dev.1`。
@@ -61,7 +102,7 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 - [x] 增加连续空行和普通文本重复空格清理：保护代码、公式、表格和硬换行；当前已拆为 `cleanup.limit-blank-lines` 与 `cleanup.collapse-horizontal-spaces` 两个稳定 key；
 - [x] 增加数值标点异常空格修复：显式覆盖小数点、时间/比例、数字分组场景，保留版本号/IP 连续点号数字链，并补充误改反例；规则默认关闭；
 - [x] 增加康熙部首修复：采用 Unicode 17.0.0 `UnicodeData.txt` 的 214 项兼容分解映射，默认关闭并记录数据来源；
-- [ ] 增加结构感知的 PDF 段内软换行修复和 CJK 内部异常空格清理：默认关闭；当前仅完成未经真实 PDF/CAJ 语料验收的 `cleanup.cjk-internal-space` 保守试实现，段内软换行、多栏顺序及正式 CJK 空格验收仍待真实语料、人工标注和失败率基线；
+- 注：PDF 段内软换行修复与 `cleanup.cjk-internal-space` 正式验收已于 2026-12-19 迁入「Deferred：PDF / 学术来源文本清洗」。
 
 ## P1：CLI 非交互模式补齐（v0.7.0 优先）
 
@@ -70,9 +111,7 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 ## P1：来源文本清洗语料框架与评测基线
 
 - [x] 建立本地语料收集规范（`docs/source-corpus-spec.md`）和评测脚本（`scripts/evaluate_corpus.py`），支持 TP/FP/FN 统计与误改率计算。
-- [ ] 收集至少 20 条真实脱敏 PDF/CAJ/Zotero 语料（覆盖单栏/多栏/表格/公式），放入 `src-tauri/tests/fixtures/corpus-local/`（不提交仓库）。
-- [ ] 基于真实语料完成 `cleanup.cjk-internal-space` 的正式验收，误改率 < 2%。
-- [ ] 根据语料结果决定是否进入段内软换行实现（Go/No-Go 决策）。
+- 注：真实语料收集、`cleanup.cjk-internal-space` 正式验收与段内软换行 Go/No-Go 已于 2026-12-19 迁入「Deferred：PDF / 学术来源文本清洗」。
 
 ## P1：字符转换与用户工作流
 

@@ -191,7 +191,7 @@ fn passing_golden_fixtures_are_idempotent() {
 fn registry_contains_migrated_rules_with_defaults() {
     let all = rules();
     // 历史规则、温标空格规则和默认关闭的 Unicode/全角 ASCII 转换规则均已注册。
-    assert_eq!(all.len(), 21);
+    assert_eq!(all.len(), 23);
     assert_eq!(enabled_defaults().len(), 9);
     let disabled: Vec<_> = all
         .iter()
@@ -201,6 +201,8 @@ fn registry_contains_migrated_rules_with_defaults() {
     assert_eq!(
         disabled,
         vec![
+            keys::CLEANUP_INVISIBLE_CHARS,
+            keys::CLEANUP_NBSP_TO_SPACE,
             keys::CLEANUP_REFERENCE_SQUARE,
             keys::CLEANUP_COLLAPSE_HORIZONTAL_SPACES,
             keys::CLEANUP_LIMIT_BLANK_LINES,
@@ -311,6 +313,8 @@ fn registry_execution_order_is_phase_explicit_and_stable() {
     assert_eq!(
         keys,
         vec![
+            keys::CLEANUP_INVISIBLE_CHARS,
+            keys::CLEANUP_NBSP_TO_SPACE,
             keys::CLEANUP_REFERENCE_SQUARE,
             keys::CLEANUP_COLLAPSE_HORIZONTAL_SPACES,
             keys::CLEANUP_LIMIT_BLANK_LINES,

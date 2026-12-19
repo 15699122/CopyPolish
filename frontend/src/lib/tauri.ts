@@ -82,6 +82,38 @@ export interface FormatRequest {
   conversion?: CharacterConversion;
 }
 
+export interface RuleHit {
+  key: string;
+  count: number;
+}
+
+export interface RequestHits {
+  replacements: number;
+  conversion: number;
+}
+
+export type DiffOp = "equal" | "insert" | "delete";
+
+export interface DiffSegment {
+  op: DiffOp;
+  text: string;
+}
+
+export type DiffSkipReason = "tooLarge" | "timeout" | "demo";
+
+export interface FormatOutcome {
+  text: string;
+  ruleHits: RuleHit[];
+  requestHits: RequestHits;
+  totalChanges: number;
+  diff: DiffSegment[] | null;
+  diffSkipped: DiffSkipReason | null;
+}
+
+export interface FormatDetailedOptions {
+  includeDiff?: boolean;
+}
+
 export interface Preset {
   key: string;
   name: string;
@@ -157,6 +189,60 @@ export async function formatText(request: FormatRequest): Promise<string> {
       };
     }
     return result;
+  } catch (cause) {
+    if (e2e) {
+      window.__COPYPOLISH_E2E__ = {
+        ...window.__COPYPOLISH_E2E__,
+        lastFormatError: normalizeCommandError(cause),
+      };
+    }
+    throw normalizeCommandError(cause);
+  }
+}
+
+export async function formatTextDetailed(
+  request: FormatRequest,
+  options: FormatDetailedOptions = {},
+): Promise<FormatOutcome> {
+  if (!isTauri()) {
+    const text = request.selection.mode === "none" ? request.text : fallbackFormat(request.text);
+    return {
+      text,
+      ruleHits: [],
+      requestHits: { replacements: 0, conversion: 0 },
+      totalChanges: 0,
+      diff: null,
+      diffSkipped: "demo",
+    };
+  }
+  const payload = {
+    text: request.text,
+    selection: request.selection,
+    replacements: request.replacements ?? null,
+    conversion: request.conversion ?? null,
+    includeDiff: options.includeDiff ?? false,
+  };
+  const e2e = import.meta.env.VITE_COPYPOLISH_E2E === "true";
+  if (e2e) {
+    window.__COPYPOLISH_E2E__ = {
+      ...window.__COPYPOLISH_E2E__,
+      lastFormatRequest: payload,
+      lastFormatResult: undefined,
+      lastFormatOutcome: undefined,
+      lastFormatError: undefined,
+    };
+  }
+  try {
+    const outcome = await invoke<FormatOutcome>("format_text_detailed", payload);
+    if (e2e) {
+      window.__COPYPOLISH_E2E__ = {
+        ...window.__COPYPOLISH_E2E__,
+        lastFormatResult: outcome.text,
+        lastFormatOutcome: outcome,
+        lastFormatError: undefined,
+      };
+    }
+    return outcome;
   } catch (cause) {
     if (e2e) {
       window.__COPYPOLISH_E2E__ = {

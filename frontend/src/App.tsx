@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { AppTitleBar } from "@/components/AppTitleBar";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { HelpDialog } from "@/components/HelpDialog";
+import { OutputDiffView } from "@/components/OutputDiffView";
+import { RuleHitSummary } from "@/components/RuleHitSummary";
 import { useAppController } from "@/hooks/useAppController";
 import { useFirstRunNotice } from "@/hooks/useFirstRunNotice";
 import { isSettingsLoadNoticeAlert, settingsLoadNoticeText } from "@/lib/settingsLoadNotices";
@@ -30,7 +32,15 @@ export default function App() {
   const firstRunNotice = useFirstRunNotice();
   const {
     isDemoMode,
+    rules,
     output,
+    ruleHits,
+    requestHits,
+    totalChanges,
+    diff,
+    diffSkipped,
+    diffHighlight,
+    onToggleDiffHighlight,
     error,
     isFormatting,
     lastFormatDuration,
@@ -243,18 +253,30 @@ export default function App() {
                 )}
               </CardDescription>
             </div>
-            {manualMode && (
+            <div className="flex shrink-0 items-center gap-1.5">
               <Button
-                variant="outline"
+                variant={diffHighlight && !isDemoMode ? "secondary" : "ghost"}
                 size="sm"
-                data-testid="format-now"
-                onClick={onFormatNow}
-                disabled={!input}
-                className="shrink-0"
+                data-testid="toggle-diff-highlight"
+                aria-pressed={diffHighlight && !isDemoMode}
+                disabled={isDemoMode}
+                title={isDemoMode ? "演示模式不提供差异高亮" : "切换差异高亮视图（不影响纯文本复制）"}
+                onClick={onToggleDiffHighlight}
               >
-                立即排版
+                高亮差异
               </Button>
-            )}
+              {manualMode && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="format-now"
+                  onClick={onFormatNow}
+                  disabled={!input}
+                >
+                  立即排版
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="flex min-h-0 min-w-0 flex-1 flex-col px-5">
             <div
@@ -269,16 +291,24 @@ export default function App() {
                   {manualMode ? "输入内容后，点击右上角“立即排版”生成结果" : "输入内容后，这里会自动显示排版结果"}
                 </div>
               )}
-              <pre
-                className="editor-text w-full whitespace-pre-wrap wrap-break-word"
-                data-testid="output-text"
-              >
-                {output}
-              </pre>
+              <OutputDiffView
+                output={output}
+                diff={diff}
+                highlightEnabled={diffHighlight && !isDemoMode}
+              />
             </div>
           </CardContent>
           <div className="prose-stats px-5 pb-3 pt-2 text-muted-foreground" data-testid="output-stats">
-            输出：{outputChars} 字符
+            <span>输出：{outputChars} 字符</span>
+            <RuleHitSummary
+              rules={rules}
+              ruleHits={ruleHits}
+              requestHits={requestHits}
+              totalChanges={totalChanges}
+              diffSkipped={diffSkipped}
+              isDemoMode={isDemoMode}
+              hasOutput={output.length > 0 || input.length > 0}
+            />
           </div>
         </Card>
         </div>

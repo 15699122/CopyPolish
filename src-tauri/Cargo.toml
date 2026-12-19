@@ -49,6 +49,8 @@ regex = "1"
 # UAX #29 文本边界（grapheme cluster），roadmap §5：
 # 为中英/中数插空规则提供不被 emoji ZWJ、组合附加符切断的判定单位。
 unicode-segmentation = "1.12"
+# 结构化差异计算（Apache-2.0，纯 Rust，支持 deadline 超时保护）。
+similar = "2"
 # 简繁转换（可选，见 `simplified-trad-conversion` feature）。
 # opencc-fmmseg：MIT，OpenCC 词典 + FMM 分词，内置压缩词典、无运行时 I/O。
 opencc-fmmseg = { version = "0.13.1", optional = true }
