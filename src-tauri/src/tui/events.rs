@@ -9,9 +9,25 @@ pub fn handle_event(app: &mut App, event: Event) {
     match event {
         Event::Key(key) if key.kind == KeyEventKind::Press => handle_key(app, key),
         Event::Paste(text) if app.overlay.is_none() && app.focused == FocusedPane::Input => {
-            app.insert_text(&text)
+            let normalized = normalize_newlines(&text);
+            app.insert_text(&normalized);
         }
         _ => {}
+    }
+}
+
+fn normalize_newlines(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// 兼容 Windows Terminal / ConPTY 下多种帮助快捷键编码：
+/// F1、`Ctrl+?`（含 `Ctrl+Shift+?`）、`Ctrl+/`（含 `Ctrl+Shift+/`）与 VT `0x1f`。
+fn is_help_shortcut(key: KeyEvent) -> bool {
+    match key.code {
+        KeyCode::F(1) => true,
+        KeyCode::Char('?') | KeyCode::Char('/') => key.modifiers.contains(KeyModifiers::CONTROL),
+        KeyCode::Char('\x1f') => true,
+        _ => false,
     }
 }
 
@@ -30,7 +46,7 @@ fn handle_key(app: &mut App, key: KeyEvent) {
     }
 
     if app.overlay == Some(Overlay::Help) {
-        if key.code == KeyCode::Esc || key.code == KeyCode::Char('?') {
+        if key.code == KeyCode::Esc || key.code == KeyCode::Char('?') || is_help_shortcut(key) {
             app.overlay = None;
         }
         return;
@@ -88,9 +104,15 @@ fn handle_input_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('a') if key.modifiers.contains(KeyModifiers::CONTROL) => {
             app.input.move_home()
         }
-        KeyCode::Char('?') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-            app.overlay = Some(Overlay::Help)
+        KeyCode::Char('v') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+            if let Ok(Some(text)) = super::clipboard::read_from_clipboard() {
+                if !text.is_empty() {
+                    let normalized = normalize_newlines(&text);
+                    app.insert_text(&normalized);
+                }
+            }
         }
+        _ if is_help_shortcut(key) => app.overlay = Some(Overlay::Help),
         KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
             app.overlay = Some(Overlay::Rules)
         }
@@ -129,6 +151,7 @@ fn handle_navigation(app: &mut App, key: KeyEvent) {
         KeyCode::Char('p') if key.modifiers.is_empty() => app.overlay = Some(Overlay::Presets),
         KeyCode::Char('?') if key.modifiers.is_empty() => app.overlay = Some(Overlay::Help),
         KeyCode::Char('q') if key.modifiers.is_empty() => app.should_quit = true,
+        _ if is_help_shortcut(key) => app.overlay = Some(Overlay::Help),
         _ => {}
     }
 }
@@ -148,6 +171,7 @@ fn handle_rules_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('e') if key.modifiers.is_empty() => app.overlay = Some(Overlay::Request),
         KeyCode::Char('p') if key.modifiers.is_empty() => app.overlay = Some(Overlay::Presets),
         KeyCode::Char('q') if key.modifiers.is_empty() => app.should_quit = true,
+        _ if is_help_shortcut(key) => app.overlay = Some(Overlay::Help),
         _ => {}
     }
 }
@@ -167,6 +191,7 @@ fn handle_rules_overlay_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('n') => app.set_selection(RuleSelection::None),
         KeyCode::Char('c') if key.modifiers.is_empty() => app.copy_output(),
         KeyCode::Char('?') => app.overlay = Some(Overlay::Help),
+        _ if is_help_shortcut(key) => app.overlay = Some(Overlay::Help),
         _ => {}
     }
 }
@@ -332,6 +357,46 @@ mod tests {
         assert_eq!(app.overlay, Some(Overlay::Help));
         handle_event(&mut app, key(KeyCode::Esc));
         assert_eq!(app.overlay, None);
+    }
+
+    #[test]
+    fn help_overlay_supports_f1_ctrl_slash_and_vt_unit_separator() {
+        let triggers = [
+            KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE),
+            KeyEvent::new(KeyCode::Char('/'), KeyModifiers::CONTROL),
+            KeyEvent::new(
+                KeyCode::Char('/'),
+                KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+            ),
+            KeyEvent::new(
+                KeyCode::Char('?'),
+                KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+            ),
+            KeyEvent::new(KeyCode::Char('\x1f'), KeyModifiers::NONE),
+        ];
+        for trigger in triggers {
+            let mut app = App::new();
+            handle_event(&mut app, Event::Key(trigger));
+            assert_eq!(
+                app.overlay,
+                Some(Overlay::Help),
+                "expected {trigger:?} to open help"
+            );
+            handle_event(&mut app, Event::Key(trigger));
+            assert_eq!(app.overlay, None, "expected {trigger:?} to close help");
+        }
+    }
+
+    #[test]
+    fn paste_normalizes_crlf_and_preserves_emoji_clusters() {
+        let mut app = App::new();
+        handle_event(
+            &mut app,
+            Event::Paste("第一行 r q ?\r\n第二行 中文🙂🚀👨‍👩‍👧‍👦é".to_string()),
+        );
+        assert_eq!(app.input.text(), "第一行 r q ?\n第二行 中文🙂🚀👨‍👩‍👧‍👦é");
+        assert_eq!(app.overlay, None);
+        assert!(!app.should_quit);
     }
 
     #[test]
