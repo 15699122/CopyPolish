@@ -33,8 +33,8 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
 # 与 .github/workflows/release.yml publish job 的 Guard 步骤保持一致。
 STRICT_TAG_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$")
 
-# 预发布判定：去掉 v 前缀后，基础版本之后仍带预发布后缀。
-PRERELEASE_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+-")
+# 预发布判定：RELEASE_TAG 携带 v 前缀，基础版本之后仍带预发布后缀。
+PRERELEASE_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+-")
 
 VERSION_FILES = (
     "frontend/package.json",
@@ -84,10 +84,27 @@ class StrictTagGuardTest(unittest.TestCase):
                 self.assertNotRegex(tag, STRICT_TAG_RE)
 
     def test_prerelease_classification(self) -> None:
-        self.assertIsNone(PRERELEASE_RE.match("0.7.0"))
-        for version in ("0.7.0-pre1", "0.7.0-pre.4", "0.7.0-rc.1"):
-            with self.subTest(version=version):
-                self.assertIsNotNone(PRERELEASE_RE.match(version))
+        self.assertIsNone(PRERELEASE_RE.match("v0.7.0"))
+        for tag in ("v0.7.0-pre1", "v0.7.0-pre.4", "v0.7.0-rc.1"):
+            with self.subTest(tag=tag):
+                self.assertIsNotNone(PRERELEASE_RE.match(tag))
+
+    def test_workflow_prerelease_regex_matches_v_prefixed_tags(self) -> None:
+        """从 release.yml 直接提取预发布判断正则并验证 v 前缀 tag。"""
+        text = WORKFLOW.read_text(encoding="utf-8")
+        match = re.search(
+            r'\[\[\s*"\$RELEASE_TAG"\s*=~\s*(.+?)\s*\]\]',
+            text,
+        )
+        self.assertIsNotNone(match, "未找到 RELEASE_TAG 预发布判断正则")
+        assert match is not None
+        pattern = re.compile(match.group(1))
+        for tag in ("v0.7.0-pre1", "v0.7.0-pre.4", "v1.2.3-rc.1"):
+            with self.subTest(prerelease_tag=tag):
+                self.assertIsNotNone(pattern.match(tag))
+        for tag in ("v0.7.0", "v0.6.2", "v1.2.3"):
+            with self.subTest(stable_tag=tag):
+                self.assertIsNone(pattern.match(tag))
 
     def test_workflow_uses_strict_regex_and_prerelease_flags(self) -> None:
         """workflow 必须使用严格正则，并区分 --latest 与 --prerelease。"""

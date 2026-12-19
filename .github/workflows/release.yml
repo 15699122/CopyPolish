@@ -347,7 +347,7 @@ jobs:
           # 含预发布后缀的 tag 必须标记 prerelease 且**不占用 latest**。
           # 不能对预发布使用 --latest，否则会覆盖上一个稳定版。
           release_flags=(--title "$RELEASE_TAG" --notes-file "docs/archive/releases/${RELEASE_TAG}.md")
-          if [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+- ]]; then
+          if [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+- ]]; then
             echo "检测到预发布 tag: $RELEASE_TAG —— 标记为 prerelease，不占用 latest"
             release_flags+=(--prerelease --latest=false)
           else
