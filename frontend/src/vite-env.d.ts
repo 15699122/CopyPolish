@@ -5,6 +5,7 @@ declare const __APP_VERSION__: string;
 interface CopyPolishE2EDiagnostics {
   lastFormatRequest?: unknown;
   lastFormatResult?: string;
+  lastFormatOutcome?: unknown;
   lastFormatError?: {
     code: string;
     message: string;

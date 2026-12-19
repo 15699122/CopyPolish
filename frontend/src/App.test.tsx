@@ -50,6 +50,17 @@ const clipboardWriteText = vi.fn();
 vi.mock("@/lib/tauri", () => ({
   isTauri: () => false,
   formatText: mocks.formatText,
+  formatTextDetailed: async (req: unknown) => {
+    const text = await mocks.formatText(req);
+    return {
+      text,
+      ruleHits: [],
+      requestHits: { replacements: 0, conversion: 0 },
+      totalChanges: 0,
+      diff: null,
+      diffSkipped: "demo",
+    };
+  },
   getRules: mocks.getRules,
   getEnabledDefaults: mocks.getEnabledDefaults,
   getPresets: mocks.getPresets,

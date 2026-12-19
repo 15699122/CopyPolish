@@ -9,6 +9,14 @@ const mocks = vi.hoisted(() => {
 
   const formatter = {
     output: "格式化结果",
+    outcome: {
+      text: "格式化结果",
+      ruleHits: [{ key: "rule-a", count: 2 }],
+      requestHits: { replacements: 1, conversion: 0 },
+      totalChanges: 3,
+      diff: null as { op: "equal" | "insert" | "delete"; text: string }[] | null,
+      diffSkipped: null as "tooLarge" | "timeout" | "demo" | null,
+    },
     error: null,
     isFormatting: false,
     lastFormatDuration: 12,
@@ -308,5 +316,28 @@ describe("useAppController", () => {
     mocks.clear.clear.mockClear();
     await result.current.copyAndClear();
     expect(mocks.clear.clear).not.toHaveBeenCalled();
+  });
+
+  it("透出命中统计并在桌面端开启差异高亮时主动请求 diff", () => {
+    window.localStorage.removeItem("ccw-formatter-diff-highlight");
+    mocks.isTauri.mockReturnValue(true);
+    const { result } = renderHook(() => useAppController());
+
+    expect(result.current.ruleHits).toEqual([{ key: "rule-a", count: 2 }]);
+    expect(result.current.requestHits).toEqual({ replacements: 1, conversion: 0 });
+    expect(result.current.totalChanges).toBe(3);
+    expect(result.current.diffHighlight).toBe(false);
+
+    result.current.onToggleDiffHighlight();
+    expect(mocks.formatter.scheduleFormat).toHaveBeenCalledWith(
+      "当前输入",
+      ["rule-a"],
+      0,
+      {
+        replacements: mocks.settings.replacements,
+        conversion: mocks.settings.conversion,
+        includeDiff: true,
+      },
+    );
   });
 });
