@@ -18,13 +18,13 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 
 ### M1：不可见字符清理 + 改动高亮与命中统计（当前实施）
 
-- [ ] M1-A 新增 `cleanup.invisible-chars`（默认关闭，清理零宽/不可见噪声，严格保护 emoji ZWJ 序列、波斯语/天城文连接符及代码/URL/公式，不碰 NBSP），满足规则扩展 7 条准入；
-- [ ] M1-A 新增 `cleanup.nbsp-to-space`（默认关闭，将 `U+00A0` / `U+202F` / `U+2007` 不可断空格归一为普通 ASCII 空格），满足规则扩展 7 条准入；
-- [ ] M1-A 将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入 `pdf-cleaning` 预设，并在 `CHANGELOG.md` 明确说明该预设行为变更；
-- [ ] M1-B 引擎接入 `similar`（纯 Rust / Apache-2.0，带超时与大文本降级保护），新增 `format_text_detailed`：`rule_hits` 按规则命中计数 + 结构化 diff 片段，`format_text` 行为与签名不变；
-- [ ] M1-B Tauri 新增 `format_text_detailed` command，`frontend/src/lib/tauri.ts` 封装与浏览器演示模式降级；
-- [ ] M1-B GUI 结果区「高亮差异」开关（偏好仅存前端 `localStorage`，不改动 `rules.yaml` schema）与命中摘要；复制 / 复制并清空仍为纯文本；
-- [ ] M1-B TUI 状态栏最小命中摘要；
+- [x] M1-A 新增 `cleanup.invisible-chars`（默认关闭，清理零宽/不可见噪声，严格保护 emoji ZWJ 序列、波斯语/天城文连接符及代码/URL/公式，不碰 NBSP），满足规则扩展 7 条准入；
+- [x] M1-A 新增 `cleanup.nbsp-to-space`（默认关闭，将 `U+00A0` / `U+202F` / `U+2007` 不可断空格归一为普通 ASCII 空格），满足规则扩展 7 条准入；
+- [x] M1-A 将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入 `pdf-cleaning` 预设，并在 `CHANGELOG.md` 明确说明该预设行为变更；
+- [x] M1-B 引擎接入 `similar`（纯 Rust / Apache-2.0，带超时与大文本降级保护），新增 `format_text_detailed`：`rule_hits` 按规则命中计数 + 结构化 diff 片段，`format_text` 行为与签名不变；
+- [x] M1-B Tauri 新增 `format_text_detailed` command，`frontend/src/lib/tauri.ts` 封装与浏览器演示模式降级；
+- [x] M1-B GUI 结果区「高亮差异」开关（偏好仅存前端 `localStorage`，不改动 `rules.yaml` schema）与命中摘要；复制 / 复制并清空仍为纯文本；
+- [x] M1-B TUI 状态栏最小命中摘要；
 - [x] M1 Windows 验证项（WebView2 高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要）登记到 [validation/windows.md](validation/windows.md) §4（Q10，`WINDOWS_VERIFICATION_PENDING`）。
 
 ### M2：CLI 校验与批处理

@@ -6,6 +6,11 @@
 
 ### Added
 
+- M1 文本清洗与改动可观测性：
+  - 新增两条默认关闭的来源文本清洗规则：`cleanup.invisible-chars`（清理零宽空格 `U+200B`、词连接符 `U+2060`、BOM `U+FEFF`、软连字符 `U+00AD`，以及非语义上下文中的 `ZWNJ`/`ZWJ`，严格保护 emoji ZWJ 序列、波斯语/天城文连接符与代码/URL/公式，不碰 NBSP 与双向/控制符）与 `cleanup.nbsp-to-space`（将 `U+00A0` / `U+202F` / `U+2007` 不可断空格归一为普通 ASCII 空格）。
+  - 引擎新增 `engine::format_text_detailed` 与 Tauri command `format_text_detailed`（保留既有 `format_text` 签名与零观察者路径不变）：返回按规则命中统计 `rule_hits`、请求层命中统计 `request_hits` 以及基于 `similar`（纯 Rust / Apache-2.0）的带长度上限（200,000 code points）与超时（200 ms）保护的结构化 diff。
+  - GUI 结果区新增「高亮差异」开关（偏好仅保存在前端 `localStorage`，不改动 `rules.yaml` schema）与按规则展示名汇总的命中摘要；开启高亮时以 `<mark>` / `<del>` 展示差异且不影响「复制结果」与「复制并清空」的纯文本语义；浏览器演示模式禁用高亮开关并展示边界提示。
+  - TUI 状态栏新增最小改动摘要（`改动 N 处 / M 条规则` 或 `无改动`）。
 - 新增 `python3 scripts/verify.py --profile feature`，覆盖此前无常规 CI 覆盖的 `simplified-trad-conversion` 可选 feature（clippy、测试与 TUI 构建）；依赖该 feature 的升级必须执行此 profile。
 - Release workflow 支持预发布：正式版 `vX.Y.Z` 标记 `--latest`，含预发布后缀的 tag（如 `v0.7.0-pre1`）标记 `--prerelease --latest=false` 而不占用 latest；tag 守卫改用严格正则，替换原先会误接受 `v1x2y3`、`v1.2.3-` 的 shell 通配符；`publish=true` 时 `expected_sha` 改为必填，防止绕过演练批准直接发布。新增 `tests/test_release_prerelease.py` 覆盖这些门禁。
 - 新增 `docs/archive/releases/v0.7.0-pre1.md` 预发布说明。
@@ -13,6 +18,9 @@
 
 ### Changed
 
+- **`pdf-cleaning` 预设行为变更**：将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入内置 `pdf-cleaning` 预设，从 PDF/CAJ 复制的文本在应用该预设时会自动清理不可见噪声并将不可断空格归一为普通空格（默认规则集、`copywriting` 与 `technical-docs` 预设行为不变）。
+- 依赖与许可证同步：引入纯 Rust `similar` 2.7.0（Apache-2.0，零传递依赖）用于结构化差异计算，同步刷新 `docs/licenses.md`（387 Rust / 293 npm）。
+- 路线图调整（2026-12-19）：将 PDF 真实语料收集、`cleanup.cjk-internal-space` 正式验收与段内软换行标记为 Deferred（保留既有试实现与语料评测框架），规划 M1–M3 新主线里程碑，并在 `docs/validation/windows.md` 登记 Q10（M1 GUI 高亮渲染、DPI、剪贴板与 TUI 摘要，`WINDOWS_VERIFICATION_PENDING`）。
 - 依赖升级：GitHub Actions `actions/setup-node` 7.1.0、`actions/upload-artifact` 7.0.2、`actions/download-artifact` 8.0.2；前端 `vite` 8.3.1、`vitest` 5.0.3、`@types/node` 26.6.3、`lucide-react` 1.49.0；Tauri 2.12.x 升级集（Rust `tauri` 2.12.2、`tauri-build` 2.7.1，JS `@tauri-apps/api` 2.12.1、`@tauri-apps/cli` 2.12.2）。Windows 原生构建与运行验证、`--profile feature` 补跑见 `docs/validation/windows.md` 队列 Q6。
 - E2E 工具链协同升级：`@wdio/tauri-service` / `@wdio/tauri-plugin` 1.3.0 → 1.5.0（`e2e`）与前端 devDependency `@wdio/tauri-plugin` 1.4.0 → 1.5.0，与 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 1.5.0 对齐（provider 验证见 `docs/validation/windows.md` Q9）；`.github/dependabot.yml` 新增 `/e2e` npm ecosystem（`target-branch: dev`），安全修复到达 `master` 的路径成文于 `docs/upgrade-runbook.md` §8.2。
 - 依赖升级：`actions/setup-python` 7.1.0、`@vitejs/plugin-react` 6.1.2、`@radix-ui/react-checkbox` 1.4.1、`@radix-ui/react-scroll-area` 1.4.0、`@tauri-apps/cli` 2.12.3、`serde_json` 1.0.154、`tauri-build` 2.7.2；`docs/licenses.md` 同步到 419 Rust / 291 npm。
