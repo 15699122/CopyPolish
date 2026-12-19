@@ -20,6 +20,7 @@ pub mod presets;
 pub mod protection;
 pub mod registry;
 mod rule_impls;
+mod rule_invisible;
 // TextEdit 迁移模块：全部规则阶段（标点/名词/结构边界/文本边界/清理）均已
 // 通过本模块的 TextEdit 应用层执行；占位符仍由 pipeline 的保护层承载。
 #[allow(dead_code)]
