@@ -25,6 +25,8 @@ mod rule_invisible;
 // 通过本模块的 TextEdit 应用层执行；占位符仍由 pipeline 的保护层承载。
 #[allow(dead_code)]
 pub(crate) mod edit_plan;
+#[allow(dead_code)]
+pub(crate) mod edit_plan_semantic;
 pub(crate) mod semantic_tokens;
 // Span/edit 基础模块；span-aware 管线已接管生产入口。
 #[allow(dead_code)]
