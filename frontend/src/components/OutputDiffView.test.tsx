@@ -42,11 +42,43 @@ describe("OutputDiffView", () => {
 
     const pre = screen.getByTestId("output-text");
     expect(pre.textContent).toBe("在 GitHub 上");
-    expect(container.querySelectorAll("mark")).toHaveLength(2);
+    const marks = container.querySelectorAll("mark");
+    expect(marks).toHaveLength(2);
+    expect(marks[0].getAttribute("data-diff-whitespace")).toBe("true");
+    expect(marks[0].className).toContain("diff-insert-space");
     const del = container.querySelector("del");
     expect(del).not.toBeNull();
     expect(del?.textContent).toBe("");
     expect(del?.getAttribute("title")).toBe("已删除：U+200B");
+  });
+
+  it("纯空格插入与文本插入区分样式标记，且 textContent 保持 100% 纯文本", () => {
+    const { container } = render(
+      <OutputDiffView
+        output="在 LeanCloud 上，花了 5000 元"
+        diff={[
+          { op: "equal", text: "在" },
+          { op: "insert", text: " " },
+          { op: "equal", text: "LeanCloud" },
+          { op: "insert", text: " " },
+          { op: "equal", text: "上，花了" },
+          { op: "insert", text: " " },
+          { op: "equal", text: "5000" },
+          { op: "insert", text: " " },
+          { op: "equal", text: "元" },
+        ]}
+        highlightEnabled={true}
+      />,
+    );
+
+    const pre = screen.getByTestId("output-text");
+    expect(pre.getAttribute("data-diff-highlighted")).toBe("true");
+    expect(pre.textContent).toBe("在 LeanCloud 上，花了 5000 元");
+    const marks = container.querySelectorAll('mark[data-diff-op="insert"][data-diff-whitespace="true"]');
+    expect(marks).toHaveLength(4);
+    for (const mark of marks) {
+      expect(mark.textContent).toBe(" ");
+    }
   });
 
   it("formatDeletedTooltip 将常见不可见与不可断字符转为 U+XXXX 形式", () => {

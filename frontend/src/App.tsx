@@ -257,6 +257,11 @@ export default function App() {
               <Button
                 variant={diffHighlight && !isDemoMode ? "secondary" : "ghost"}
                 size="sm"
+                className={
+                  diffHighlight && !isDemoMode
+                    ? "border border-emerald-600/45 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-100 dark:hover:bg-emerald-500/30"
+                    : undefined
+                }
                 data-testid="toggle-diff-highlight"
                 aria-pressed={diffHighlight && !isDemoMode}
                 disabled={isDemoMode}
