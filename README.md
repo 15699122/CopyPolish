@@ -198,11 +198,43 @@ printf '在LeanCloud上，花了5000元' | copypolish-tui --stdin --no-config
 # 文件输入输出
 copypolish-tui --input article.md --output formatted.md --rules all
 
+# CI / 校验模式（不写正文；有改动返回退出码 1，stderr 输出命中摘要）
+copypolish-tui --check --diff docs/
+
+# 按规则统计命中（无正文且无 --diff 时 JSON 输出到 stdout，便于管道接 jq）
+copypolish-tui --check --stats=json docs/
+
+# 目录批处理并就地原子写回（无改动不改 mtime，拒绝符号链接/reparse point）
+copypolish-tui --in-place docs/ README.md
+
 # 查看全部参数
 copypolish-tui --help
 ```
 
-非交互模式常用参数：`--rules <all|defaults|none>` 覆盖规则集；`--enable <key>` / `--disable <key>` 微调单条规则；`--preset <copywriting|pdf-cleaning|technical-docs>` 应用内置预设作为基础规则选择（随后仍可用 `--rules`/`--enable`/`--disable` 微调，当前不展开自定义替换与简繁转换）；`--no-config` 完全跳过共享设置。交互界面支持多行编辑、实时预览、规则开关、复制输出（OSC 52，依赖终端支持）、替换/字符转换请求设置和工作流预设。按 `Ctrl+E`（非输入区也可用 `e`）打开请求设置面板；按 `Ctrl+P`（非输入区也可用 `p`）打开预设面板，使用 `↑/↓` 选择、Enter 应用。默认构建会将不可用的 T2S/S2T 归一化为“不转换”，启用 `simplified-trad-conversion` feature 的 TUI 才执行真实转换。终端模块和开发命令详见 [docs/architecture.md](docs/architecture.md) 与 [docs/development.md](docs/development.md)。
+非交互模式常用参数：
+
+- **输入与批处理**：`--stdin` 从标准输入读取；`--input <路径>`（可多次使用）或直接传入位置参数指定单文件、多文件或目录；`--output <路径>` 仅用于单个输入文件或 `--stdin`；`--in-place` / `-i` 就地原子写回有改动的文件（无改动跳过写入不改 mtime，拒绝符号链接与 Windows reparse point）；目录遍历默认只处理 `md,markdown,mdx,txt,rst,adoc,tex`（可用 `--ext <列表>` 覆盖），自动跳过隐藏目录、`node_modules`/`target`/`dist`、符号链接和二进制/非 UTF-8 文件。
+- **校验、差异与统计**：`--check` 不写格式化正文，任意输入有改动时以退出码 `1` 结束并在 stderr 打印可读摘要；`--diff` 复用引擎 `similar` 算法向 stdout 输出标准 unified diff（超大文本或超时触发降级提示且不中断批处理）；`--stats` / `--stats=json` / `--stats-format <text|json>` 输出按规则汇总的 `rule_hits`。**输出流规则**：当无正文输出且无 `--diff` 时（例如 `--check --stats=json`、`--in-place --stats=json`），`--stats` 输出到 **stdout**；与正文输出或 `--diff` 共存时输出到 **stderr**，避免污染正文或 patch。
+- **退出码**：`0` 表示成功（`--check` 下表示全部无需改动）；`1` 仅表示 `--check` 检测到至少一个输入需要排版；`2` 表示参数错误、互斥冲突、IO/UTF-8 错误、符号链接拒绝或引擎错误。
+- **规则与预设**：`--rules <all|defaults|none>` 覆盖规则集；`--enable <key>` / `--disable <key>` 微调单条规则；`--preset <copywriting|pdf-cleaning|technical-docs>` 应用内置预设作为基础规则选择（随后仍可用 `--rules`/`--enable`/`--disable` 微调，当前不展开自定义替换与简繁转换）；`--no-config` 完全跳过共享设置。
+
+常见工作流集成示例：
+
+```bash
+# 1) Git pre-commit 钩子（校验暂存区 Markdown 文件）
+git diff --cached --name-only --diff-filter=ACM -- '*.md' | xargs -r copypolish-tui --check --no-config
+
+# 2) GitHub Actions CI 步骤
+copypolish-tui --check --diff --no-config docs/ README.md
+
+# 3) VS Code（tasks.json command）或 Obsidian Shell Commands：就地排版当前文件
+copypolish-tui --in-place --no-config "${file}"
+
+# 4) Neovim：对当前缓冲区执行管道排版（:%!）
+:%!copypolish-tui --stdin --no-config
+```
+
+交互界面支持多行编辑、实时预览、规则开关、复制输出（OSC 52，依赖终端支持）、替换/字符转换请求设置和工作流预设。按 `Ctrl+E`（非输入区也可用 `e`）打开请求设置面板；按 `Ctrl+P`（非输入区也可用 `p`）打开预设面板，使用 `↑/↓` 选择、Enter 应用。默认构建会将不可用的 T2S/S2T 归一化为“不转换”，启用 `simplified-trad-conversion` feature 的 TUI 才执行真实转换。终端模块和开发命令详见 [docs/architecture.md](docs/architecture.md) 与 [docs/development.md](docs/development.md)。
 
 ## 开发文档
 
