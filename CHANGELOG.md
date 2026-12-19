@@ -6,6 +6,11 @@
 
 ### Added
 
+- M2 CLI 校验与批处理：
+  - 引擎新增 `engine::render_unified_diff`，直接复用 M1 的 `similar` 算法及长度上限（200,000 code points）/超时（200 ms）降级保护；
+  - `copypolish-tui` 非交互模式新增 `--check`（退出码 `0`=无需改动、`1`=存在改动、`2`=参数/IO/安全拒绝或运行时错误，stderr 打印可读命中摘要）、`--diff`（向 stdout 输出标准 unified diff）、`--stats` / `--stats=json` / `--stats-format <text|json>`（按规则与文件汇总 `rule_hits`，无正文且无 `--diff` 时输出到 stdout，与正文或 `--diff` 共存时输出到 stderr）；
+  - 新增多文件（多次 `--input` 或位置参数）与目录递归批处理（默认文档扩展名白名单 `md,markdown,mdx,txt,rst,adoc,tex`，支持 `--ext` 覆盖，自动跳过隐藏目录、`node_modules`/`target`/`dist`、符号链接及二进制/非 UTF-8 文件）与 `--in-place` / `-i`（同目录原子写入、无改动不改 mtime、严格拒绝符号链接与 Windows reparse point）；
+  - `README.md` 补充 CLI 校验/批处理用法与 Git pre-commit、GitHub Actions CI、VS Code、Obsidian、Neovim 调用示例；`docs/validation/windows.md` 登记 Q11（`WINDOWS_VERIFICATION_PENDING`）。
 - M1 文本清洗与改动可观测性：
   - 新增两条默认关闭的来源文本清洗规则：`cleanup.invisible-chars`（清理零宽空格 `U+200B`、词连接符 `U+2060`、BOM `U+FEFF`、软连字符 `U+00AD`，以及非语义上下文中的 `ZWNJ`/`ZWJ`，严格保护 emoji ZWJ 序列、波斯语/天城文连接符与代码/URL/公式，不碰 NBSP 与双向/控制符）与 `cleanup.nbsp-to-space`（将 `U+00A0` / `U+202F` / `U+2007` 不可断空格归一为普通 ASCII 空格）。
   - 引擎新增 `engine::format_text_detailed` 与 Tauri command `format_text_detailed`（保留既有 `format_text` 签名与零观察者路径不变）：返回按规则命中统计 `rule_hits`、请求层命中统计 `request_hits` 以及基于 `similar`（纯 Rust / Apache-2.0）的带长度上限（200,000 code points）与超时（200 ms）保护的结构化 diff。
@@ -29,6 +34,7 @@
 
 ### Fixed
 
+- 修复 `scripts/verify.py` 在 Windows 下直接以 `"npm"` 调用 `subprocess.run` 触发 `FileNotFoundError: [WinError 2]` 的问题：通过 `shutil.which` 跨平台解析 `npm`（Windows 自动解析为 `npm.cmd`），并为审计子进程显式指定 UTF-8 编码，使 `python scripts/verify.py --profile audit` 与 `--profile frontend` 在 Windows 下可一条命令直通。
 - 修复 GitHub Actions Rust 缓存失效问题（#78）：在 `.github/workflows/ci.yml`（1 处）与 `.github/workflows/release.yml`（3 处）的 `setup-rust-toolchain` 步骤补齐 `cache-workspaces: src-tauri`。
 - 修复设置分类化引入的两个问题：非规则分类不再显示会误改排版规则的「恢复默认」（改为仅在规则分类显示「恢复默认规则」），并为 GUI E2E 增加设置分类切换辅助，确保跨分类控件测试在控件挂载后再访问。
 

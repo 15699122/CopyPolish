@@ -107,8 +107,9 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q8 | v0.7.0-pre1 发布候选资产与上传/下载链路 | `WINDOWS_VERIFICATION_PENDING` | P0 | 否 |
 | Q9 | E2E wdio provider 1.5.0（Rust + JS 同步升级，#98、#101） | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 | Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 
-当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 于 2026-12-19 M1 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
+当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
 
 **Q7 状态说明（2026-09-30）**：四个 Actions PR（#65、#64、#69、#67）已 squash 合并到 `dev`，组合演练 run **36689011567** 与最终基线复验 run **36693479446** 均在 GitHub Actions 上实际执行，`validate → build-linux → build-windows → windows-smoke → assemble` 全部 `success`，artifact 上传、跨平台下载与汇总链路均产出完整资产。因此发布链路的**自动化部分已取得真实执行证据**，不再依赖普通 PR CI 推断；仍保留本项以记录 Windows 资产在真实环境的人工复核。
 
@@ -201,6 +202,15 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 - exact behavior to verify：开启/关闭「高亮差异」开关并在浅色/深色主题与 80%–125% DPI 下核对 `<mark>` / `<del>` 视觉与对比度；展开命中摘要确认中文规则名与计数显示正常；开启高亮后点击「复制结果」与「复制并清空」，在记事本粘贴确认纯文本不含任何高亮标记；在 Windows Terminal 启动 TUI 核对状态栏命中摘要不撑破窄屏；
 - prerequisite：Windows 原生 checkout，执行 `npm run build:app --prefix e2e` 与 `cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui`；
 - expected result：高亮与摘要渲染清晰无溢出，复制内容为纯文本，`localStorage` 偏好刷新后保留且不写入 `rules.yaml`，TUI 状态栏清晰可读；可与 Q4 / Q2 合并在同一次集中验证窗口执行。
+
+#### Q11 — M2 CLI 校验、差异、统计与目录批处理原生验收
+
+- related change：M2 CLI 校验与批处理（`docs/roadmap.md` M2）；
+- relevant files / modules：`src-tauri/src/tui/cli/mod.rs`、`src-tauri/src/tui/cli/io_batch.rs`、`src-tauri/src/tui/cli/report.rs`、`src-tauri/src/engine/outcome.rs`、`src-tauri/tests/cli_batch.rs`；
+- why Windows validation is required：Windows 盘符路径、含中文与空格路径、PowerShell 7 控制台编码与 `$LASTEXITCODE`（`0`/`1`/`2`）、CRLF 文件就地原子写回、NTFS 符号链接与 directory junction（reparse point）拒绝行为均需在真实 Windows 环境验收；
+- exact behavior to verify：在 PowerShell 7 下对含中文/空格路径与 CRLF 文档执行 `copypolish-tui.exe --check`（核对 `$LASTEXITCODE` 为 `0`/`1`/`2`）、`--check --diff`、`--check --stats=json`（验证 stdout 为合法 UTF-8 JSON 可被 `ConvertFrom-Json` 解析）、目录递归 `--in-place`（验证 CRLF 保留与无改动文件 `LastWriteTime` 不变），以及对 NTFS junction 执行 `--in-place` 被拒绝（退出码 `2`）且目录遍历跳过 junction；
+- prerequisite：Windows 原生 checkout，执行 `cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui`；
+- expected result：路径、编码、CRLF、原子写入、junction 拒绝与退出码全部符合设计契约；可与 Q1 / Q2 在同一次 Windows Terminal 会话中合并验收。
 
 ### 4.3 集中验证计划（Windows Validation Preparation 输出）
 
