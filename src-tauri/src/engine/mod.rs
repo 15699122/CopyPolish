@@ -42,8 +42,8 @@ pub use model::{
     MAX_RULE_SELECTION_KEYS,
 };
 pub use outcome::{
-    DiffOp, DiffSegment, DiffSkipReason, FormatOptions, FormatOutcome, RequestHits, RuleHit,
-    MAX_DIFF_CODE_POINTS,
+    render_unified_diff, DiffOp, DiffSegment, DiffSkipReason, FormatOptions, FormatOutcome,
+    RequestHits, RuleHit, MAX_DIFF_CODE_POINTS,
 };
 pub use pipeline::{format_text, format_text_detailed};
 #[cfg(feature = "profile-stages")]

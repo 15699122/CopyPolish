@@ -396,6 +396,41 @@ fn compute_structured_diff(
     Ok(segments)
 }
 
+/// 生成标准 unified diff（复用 `similar` 及统一的长度上限与超时保护）。
+///
+/// - 原文与输出一致时返回空字符串；
+/// - 超出 `MAX_DIFF_CODE_POINTS` 时返回 `Err(DiffSkipReason::TooLarge)`；
+/// - 超过 `DIFF_TIMEOUT_MS` 时返回 `Err(DiffSkipReason::Timeout)`。
+pub fn render_unified_diff(
+    original: &str,
+    formatted: &str,
+    old_header: &str,
+    new_header: &str,
+) -> Result<String, DiffSkipReason> {
+    if original == formatted {
+        return Ok(String::new());
+    }
+    if exceeds_diff_size_limit(original, formatted) {
+        return Err(DiffSkipReason::TooLarge);
+    }
+
+    let deadline = Instant::now() + Duration::from_millis(DIFF_TIMEOUT_MS);
+    let diff = TextDiff::configure()
+        .algorithm(Algorithm::Myers)
+        .deadline(deadline)
+        .diff_lines(original, formatted);
+
+    if Instant::now() >= deadline {
+        return Err(DiffSkipReason::Timeout);
+    }
+
+    Ok(diff
+        .unified_diff()
+        .context_radius(3)
+        .header(old_header, new_header)
+        .to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,5 +473,32 @@ mod tests {
         let expired = Instant::now() - Duration::from_millis(1);
         let result = compute_structured_diff(original, formatted, expired);
         assert_eq!(result, Err(DiffSkipReason::Timeout));
+    }
+
+    #[test]
+    fn render_unified_diff_formats_headers_hunks_and_guards_large_inputs() {
+        assert_eq!(
+            render_unified_diff("相同文本\n", "相同文本\n", "a/demo.md", "b/demo.md"),
+            Ok(String::new())
+        );
+
+        let diff = render_unified_diff(
+            "第一行\n在LeanCloud上\n第三行\n",
+            "第一行\n在 LeanCloud 上\n第三行\n",
+            "a/demo.md",
+            "b/demo.md",
+        )
+        .expect("unified diff should succeed");
+        assert!(diff.contains("--- a/demo.md"));
+        assert!(diff.contains("+++ b/demo.md"));
+        assert!(diff.contains("-在LeanCloud上"));
+        assert!(diff.contains("+在 LeanCloud 上"));
+
+        let oversized = "中".repeat(MAX_DIFF_CODE_POINTS + 1);
+        let oversized_changed = format!("{oversized}!");
+        assert_eq!(
+            render_unified_diff(&oversized, &oversized_changed, "a/big.txt", "b/big.txt"),
+            Err(DiffSkipReason::TooLarge)
+        );
     }
 }
