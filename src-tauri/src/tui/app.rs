@@ -35,6 +35,8 @@ pub enum Status {
     Ready,
     Formatted {
         elapsed: Duration,
+        changes: u32,
+        rules_hit: usize,
     },
     /// 中性提示信息（已复制、已保存等），状态栏原样展示。
     Info(String),
@@ -121,11 +123,18 @@ impl App {
             replacements: self.replacements.clone(),
             conversion: settings::normalize_conversion(self.conversion),
         };
-        match engine::format_text(&request) {
-            Ok(output) => {
-                self.output = output;
+        match engine::format_text_detailed(
+            &request,
+            &engine::FormatOptions {
+                include_diff: false,
+            },
+        ) {
+            Ok(outcome) => {
+                self.output = outcome.text;
                 self.status = Status::Formatted {
                     elapsed: started.elapsed(),
+                    changes: outcome.total_changes,
+                    rules_hit: outcome.rule_hits.len(),
                 };
             }
             Err(error) => self.status = Status::Error(error),
