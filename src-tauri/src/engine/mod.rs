@@ -15,6 +15,7 @@
 // =============================================================================
 
 pub mod model;
+pub mod outcome;
 pub mod pipeline;
 pub mod presets;
 pub mod protection;
@@ -40,7 +41,11 @@ pub use model::{
     RuleRisk, RuleSelection, MAX_FORMAT_INPUT_BYTES, MAX_REPLACEMENTS, MAX_REPLACEMENT_FIELD_BYTES,
     MAX_RULE_SELECTION_KEYS,
 };
-pub use pipeline::format_text;
+pub use outcome::{
+    DiffOp, DiffSegment, DiffSkipReason, FormatOptions, FormatOutcome, RequestHits, RuleHit,
+    MAX_DIFF_CODE_POINTS,
+};
+pub use pipeline::{format_text, format_text_detailed};
 #[cfg(feature = "profile-stages")]
 pub use pipeline::{
     format_text_stage_timings, per_rule_timings, scan_split_timings, scan_structure_timings,

@@ -6,11 +6,13 @@
 //! 仲裁，最后从后向前应用。
 
 use super::model::RuleSelection;
+use super::outcome::HitRecorder;
 use super::registry::{execution_rules, RulePhase};
 use super::spans::{
     scan_all_spans, scan_editable_protection_spans, SpanKind, SpanPriority, TextSpan,
 };
 
+#[cfg(test)]
 pub(crate) use super::edit_plan_semantic::{
     format_units_and_math_via_edits, plan_semantic_boundary_edits,
 };
@@ -199,6 +201,7 @@ fn editable_line_ranges(text: &str, spans: &[TextSpan]) -> Vec<(usize, usize)> {
 pub(crate) fn apply_editable_rules(
     text: &str,
     selection: &RuleSelection,
+    mut recorder: Option<&mut HitRecorder>,
 ) -> Result<String, String> {
     let rules: Vec<&super::registry::RuleDef> = execution_rules()
         .into_iter()
@@ -219,7 +222,13 @@ pub(crate) fn apply_editable_rules(
             let original = &text[start..end];
             let mut fragment = original.to_string();
             for rule in &rules {
-                fragment = (rule.apply)(&fragment);
+                let next = (rule.apply)(&fragment);
+                if let Some(rec) = recorder.as_deref_mut() {
+                    if next != fragment {
+                        rec.record_fragment_change(rule.key(), &fragment, &next);
+                    }
+                }
+                fragment = next;
             }
             (fragment != original).then(|| {
                 TextEdit::new(text, start, end, fragment, EditPriority::Editable)
@@ -237,6 +246,7 @@ pub(crate) fn apply_editable_rules(
 pub(crate) fn apply_blank_line_cleanup(
     text: &str,
     selection: &RuleSelection,
+    mut recorder: Option<&mut HitRecorder>,
 ) -> Result<String, String> {
     let key = super::registry::keys::CLEANUP_LIMIT_BLANK_LINES;
     if !selection_enabled(selection, key) {
@@ -265,12 +275,22 @@ pub(crate) fn apply_blank_line_cleanup(
         if is_blank && !protected {
             blank_run.push((line_start, line_end));
         } else {
+            if blank_run.len() > 1 {
+                if let Some(rec) = recorder.as_deref_mut() {
+                    rec.record_rule(key, 1);
+                }
+            }
             for &(start, end) in blank_run.iter().skip(1) {
                 edits.push(TextEdit::new(text, start, end, "", EditPriority::Editable)?);
             }
             blank_run.clear();
         }
         line_start = line_end;
+    }
+    if blank_run.len() > 1 {
+        if let Some(rec) = recorder.as_deref_mut() {
+            rec.record_rule(key, 1);
+        }
     }
     for &(start, end) in blank_run.iter().skip(1) {
         edits.push(TextEdit::new(text, start, end, "", EditPriority::Editable)?);
@@ -288,6 +308,7 @@ pub(crate) fn apply_blank_line_cleanup(
 pub(crate) fn apply_protected_text_rules(
     text: &str,
     selection: &RuleSelection,
+    mut recorder: Option<&mut HitRecorder>,
 ) -> Result<String, String> {
     let rules: Vec<&super::registry::RuleDef> = execution_rules()
         .into_iter()
@@ -312,6 +333,9 @@ pub(crate) fn apply_protected_text_rules(
             }
             let replacement = (rule.apply)(line);
             if replacement != line {
+                if let Some(rec) = recorder.as_deref_mut() {
+                    rec.record_fragment_change(rule.key(), line, &replacement);
+                }
                 edits.push(
                     TextEdit::new(&current, start, end, replacement, EditPriority::Editable)
                         .expect("whole-line range must be a valid edit"),
@@ -428,7 +452,7 @@ mod tests {
     fn final_cleanup_removes_spaces_around_fullwidth_punct_per_line() {
         let selection = only(super::super::registry::keys::SPACING_NO_SPACE_AROUND_FW_PUNCT);
         let text = "你好， 世界！ 继续\n第二行 ：测试\n英文 line stays";
-        let output = apply_protected_text_rules(text, &selection).unwrap();
+        let output = apply_protected_text_rules(text, &selection, None).unwrap();
         assert_eq!(output, "你好，世界！继续\n第二行：测试\n英文 line stays");
     }
 
@@ -437,8 +461,8 @@ mod tests {
     fn final_cleanup_is_idempotent() {
         let selection = only(super::super::registry::keys::SPACING_NO_SPACE_AROUND_FW_PUNCT);
         let text = "你好， 世界 ！ 继续";
-        let once = apply_protected_text_rules(text, &selection).unwrap();
-        let twice = apply_protected_text_rules(&once, &selection).unwrap();
+        let once = apply_protected_text_rules(text, &selection, None).unwrap();
+        let twice = apply_protected_text_rules(&once, &selection, None).unwrap();
         assert_eq!(once, twice);
     }
 
@@ -446,7 +470,7 @@ mod tests {
     #[test]
     fn final_cleanup_respects_selection_none() {
         let text = "你好， 世界";
-        let output = apply_protected_text_rules(text, &RuleSelection::None).unwrap();
+        let output = apply_protected_text_rules(text, &RuleSelection::None, None).unwrap();
         assert_eq!(output, text);
     }
 
@@ -454,7 +478,7 @@ mod tests {
     #[test]
     fn text_boundary_rules_apply_via_protected_text_path() {
         let selection = only(super::super::registry::keys::SPACING_CJK_LATIN);
-        let output = apply_protected_text_rules("在GitHub上发布", &selection).unwrap();
+        let output = apply_protected_text_rules("在GitHub上发布", &selection, None).unwrap();
         assert_eq!(output, "在 GitHub 上发布");
     }
 
@@ -462,7 +486,7 @@ mod tests {
     #[test]
     fn structure_boundary_rules_apply_via_protected_text_path() {
         let selection = only(super::super::registry::keys::PUNCT_CORNER_QUOTES);
-        let output = apply_protected_text_rules("说“你好”", &selection).unwrap();
+        let output = apply_protected_text_rules("说“你好”", &selection, None).unwrap();
         assert_eq!(output, "说「你好」");
     }
 }

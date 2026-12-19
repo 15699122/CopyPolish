@@ -17,6 +17,7 @@ use super::edit_plan::{
     apply_blank_line_cleanup, apply_editable_rules, apply_protected_text_rules,
 };
 use super::model::{CharacterConversion, FormatRequest, ReplacementPair};
+use super::outcome::{build_outcome, FormatOptions, FormatOutcome, HitRecorder};
 use super::protection::{
     placeholder, restore, space_around_inline_placeholders, space_around_math_placeholders,
 };
@@ -28,7 +29,20 @@ use opencc_fmmseg::{OpenCC, OpenccConfig};
 /// 格式化文本的正式入口。
 pub fn format_text(req: &FormatRequest) -> Result<String, String> {
     req.validate()?;
-    format_text_impl(req)
+    format_text_impl(req, None)
+}
+
+/// 带命中统计与可选结构化 diff 的详细格式化入口。
+///
+/// 保证 `format_text_detailed(req, opts).text == format_text(req)`。
+pub fn format_text_detailed(
+    req: &FormatRequest,
+    opts: &FormatOptions,
+) -> Result<FormatOutcome, String> {
+    req.validate()?;
+    let mut recorder = HitRecorder::new();
+    let formatted = format_text_impl(req, Some(&mut recorder))?;
+    Ok(build_outcome(&req.text, formatted, recorder, opts))
 }
 
 /// 返回当前文本中应受结构保护、禁止清洗/转换改写的不透明区间。
@@ -50,7 +64,11 @@ fn opaque_ranges(text: &str) -> Vec<(usize, usize)> {
 /// 替换在 span 保护前执行，但先扫描当前文本中的不透明结构，
 /// 只改写可编辑区间；因此不会改写 Markdown 链接、URL、代码、公式或化学式内部。
 /// `from` 为字面量字符串（非正则），按向量顺序依次应用。空 `from` 项被安全跳过。
-fn apply_replacements(text: &str, replacements: &[ReplacementPair]) -> String {
+fn apply_replacements(
+    text: &str,
+    replacements: &[ReplacementPair],
+    mut recorder: Option<&mut HitRecorder>,
+) -> String {
     let mut out = text.to_string();
     for pair in replacements {
         if !pair.active || pair.from.is_empty() {
@@ -59,6 +77,7 @@ fn apply_replacements(text: &str, replacements: &[ReplacementPair]) -> String {
         let protected_ranges = opaque_ranges(&out);
         let mut next = String::with_capacity(out.len());
         let mut cursor = 0usize;
+        let mut hits = 0u32;
         while let Some(relative_start) = out[cursor..].find(&pair.from) {
             let start = cursor + relative_start;
             let end = start + pair.from.len();
@@ -73,8 +92,14 @@ fn apply_replacements(text: &str, replacements: &[ReplacementPair]) -> String {
             } else {
                 next.push_str(&out[cursor..start]);
                 next.push_str(&pair.to);
+                if pair.from != pair.to {
+                    hits = hits.saturating_add(1);
+                }
             }
             cursor = end;
+        }
+        if let Some(rec) = recorder.as_deref_mut() {
+            rec.record_replacements(hits);
         }
         next.push_str(&out[cursor..]);
         out = next;
@@ -87,7 +112,11 @@ fn apply_replacements(text: &str, replacements: &[ReplacementPair]) -> String {
 /// 未启用 `simplified-trad-conversion` feature 时为互斥占位：仅 `None`
 /// 实际生效，T2S/S2T 返回原文。
 #[cfg(not(feature = "simplified-trad-conversion"))]
-fn apply_character_conversion(text: &str, conversion: CharacterConversion) -> String {
+fn apply_character_conversion(
+    text: &str,
+    conversion: CharacterConversion,
+    _recorder: Option<&mut HitRecorder>,
+) -> String {
     match conversion {
         CharacterConversion::None => text.to_string(),
         // 简繁转换依赖与词汇级语义由独立 Spike 决策；默认构建占位保持原文。
@@ -103,9 +132,13 @@ fn apply_character_conversion(text: &str, conversion: CharacterConversion) -> St
 /// `OnceLock` 缓存（内置压缩词典解压成本高），`convert_with_config`
 /// 以 `&self` 调用，可安全跨请求共享。
 #[cfg(feature = "simplified-trad-conversion")]
-fn apply_character_conversion(text: &str, conversion: CharacterConversion) -> String {
-    match conversion {
-        CharacterConversion::None => text.to_string(),
+fn apply_character_conversion(
+    text: &str,
+    conversion: CharacterConversion,
+    recorder: Option<&mut HitRecorder>,
+) -> String {
+    let result = match conversion {
+        CharacterConversion::None => return text.to_string(),
         CharacterConversion::TraditionalToSimplified => {
             static T2S: std::sync::OnceLock<OpenCC> = std::sync::OnceLock::new();
             let conv = T2S.get_or_init(OpenCC::new);
@@ -116,7 +149,11 @@ fn apply_character_conversion(text: &str, conversion: CharacterConversion) -> St
             let conv = S2T.get_or_init(OpenCC::new);
             convert_editable(text, |segment| convert_simplified(conv, segment))
         }
+    };
+    if let Some(rec) = recorder {
+        rec.record_conversion(text, &result);
     }
+    result
 }
 
 #[cfg(feature = "simplified-trad-conversion")]
@@ -249,26 +286,30 @@ fn protect_spans(text: &str, spans: &[TextSpan]) -> ProtectedSpans {
 }
 
 /// 用 span 划分不可编辑区间，再格式化可编辑内容。
-fn format_text_impl(req: &FormatRequest) -> Result<String, String> {
+fn format_text_impl(
+    req: &FormatRequest,
+    mut recorder: Option<&mut HitRecorder>,
+) -> Result<String, String> {
     let (text, newline) = normalize_newlines(&req.text);
 
     // 1. 跨行来源清洗先处理（连续空行）。
-    let text = apply_blank_line_cleanup(&text, &req.selection)?;
+    let text = apply_blank_line_cleanup(&text, &req.selection, recorder.as_deref_mut())?;
 
     // 2. 请求层：自定义字面量替换与字符转换（均在 span 保护前执行，
     //    避免破坏 Markdown / URL / 代码结构）。
-    let text = apply_replacements(&text, &req.replacements);
-    let text = apply_character_conversion(&text, req.conversion);
+    let text = apply_replacements(&text, &req.replacements, recorder.as_deref_mut());
+    let text = apply_character_conversion(&text, req.conversion, recorder.as_deref_mut());
 
     // 3. 在可编辑区间通过 TextEdit 应用清洗、标点/名词规范化规则。
-    let text = apply_editable_rules(&text, &req.selection)?;
+    let text = apply_editable_rules(&text, &req.selection, recorder.as_deref_mut())?;
 
     let spans = scan_all_spans(&text);
     let protected_spans = protect_spans(&text, &spans);
 
     // 结构边界/文本边界/清理规则：受保护文本上的 TextEdit，
     // 顺序与迁移前保护层行循环一致，随后补占位符边缘空格并还原。
-    let formatted = apply_protected_text_rules(&protected_spans.text, &req.selection)?;
+    let formatted =
+        apply_protected_text_rules(&protected_spans.text, &req.selection, recorder.as_deref_mut())?;
     let formatted = space_around_inline_placeholders(&formatted, &protected_spans.inline);
     let formatted = space_around_math_placeholders(&formatted, &protected_spans.math);
     let restored = restore(&formatted, &protected_spans.all);
@@ -303,19 +344,19 @@ pub fn format_text_stage_timings(
     timings.push(("normalize", t.elapsed()));
 
     let t = Instant::now();
-    let text = apply_blank_line_cleanup(&text, &req.selection)?;
+    let text = apply_blank_line_cleanup(&text, &req.selection, None)?;
     timings.push(("blank_line_cleanup", t.elapsed()));
 
     let t = Instant::now();
-    let text = apply_replacements(&text, &req.replacements);
+    let text = apply_replacements(&text, &req.replacements, None);
     timings.push(("replacements", t.elapsed()));
 
     let t = Instant::now();
-    let text = apply_character_conversion(&text, req.conversion);
+    let text = apply_character_conversion(&text, req.conversion, None);
     timings.push(("conversion", t.elapsed()));
 
     let t = Instant::now();
-    let text = apply_editable_rules(&text, &req.selection)?;
+    let text = apply_editable_rules(&text, &req.selection, None)?;
     timings.push(("editable_rules", t.elapsed()));
 
     let t = Instant::now();
@@ -327,7 +368,7 @@ pub fn format_text_stage_timings(
     timings.push(("protect", t.elapsed()));
 
     let t = Instant::now();
-    let formatted = apply_protected_text_rules(&protected_spans.text, &req.selection)?;
+    let formatted = apply_protected_text_rules(&protected_spans.text, &req.selection, None)?;
     timings.push(("protected_rules", t.elapsed()));
 
     let t = Instant::now();

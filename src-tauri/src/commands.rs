@@ -140,6 +140,24 @@ mod tests {
         assert_eq!(internal.code, CommandErrorCode::Internal);
         assert!(!internal.message.contains("/tmp/private"));
     }
+
+    #[test]
+    fn format_text_detailed_serializes_camel_case_dto() {
+        let outcome = super::format_text_detailed(
+            "在GitHub上".to_string(),
+            crate::engine::RuleSelection::Defaults,
+            None,
+            None,
+            Some(true),
+        )
+        .expect("format_text_detailed succeeds");
+        let json = serde_json::to_value(&outcome).expect("serialize outcome");
+        assert_eq!(json["text"], "在 GitHub 上");
+        assert!(json.get("ruleHits").is_some());
+        assert!(json.get("requestHits").is_some());
+        assert!(json.get("totalChanges").is_some());
+        assert!(json["diff"].is_array());
+    }
 }
 
 /// format_text(text, selection, replacements, conversion) -> String / CommandError
@@ -160,6 +178,29 @@ pub fn format_text(
         conversion: conversion.unwrap_or_default(),
     };
     engine::format_text(&req).map_err(map_engine_error)
+}
+
+/// format_text_detailed(text, selection, replacements, conversion, include_diff) -> FormatOutcome / CommandError
+///
+/// 返回排版文本、按规则命中统计与可选结构化 diff；保留 `format_text` 不变以兼容既有调用方。
+#[tauri::command]
+pub fn format_text_detailed(
+    text: String,
+    selection: engine::RuleSelection,
+    replacements: Option<Vec<ReplacementPair>>,
+    conversion: Option<CharacterConversion>,
+    include_diff: Option<bool>,
+) -> Result<engine::FormatOutcome, CommandError> {
+    let req = engine::FormatRequest {
+        text,
+        selection,
+        replacements: replacements.unwrap_or_default(),
+        conversion: conversion.unwrap_or_default(),
+    };
+    let opts = engine::FormatOptions {
+        include_diff: include_diff.unwrap_or(false),
+    };
+    engine::format_text_detailed(&req, &opts).map_err(map_engine_error)
 }
 
 /// get_user_settings() -> Option<LoadedUserSettings>
