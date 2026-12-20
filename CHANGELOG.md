@@ -6,6 +6,12 @@
 
 ### Added
 
+- M3-1 自定义预设、可选 Regex 替换与安全控制符清洗：
+  - **M3-1C（规则 23 → 25）**：新增两条默认关闭的清洗规则：`cleanup.bidi-controls`（删除 `U+200E`/`U+200F`/`U+061C`/`U+202A–U+202E`/`U+2066–U+2069`，同行含希伯来语/阿拉伯语等强 RTL 字母时整行保留；不进 `pdf-cleaning`）与 `cleanup.control-chars`（VT/FF/NEL 转 ASCII 空格，其余 C0 除 `\t`/`\n`、DEL、C1 删除；纳入 `pdf-cleaning`）。两者均排在 `cleanup.invisible-chars` 之前，受代码/URL/公式/Front Matter 保护，不是源码 Trojan Source 扫描器。
+  - **M3-1B（可选 Regex 替换）**：`ReplacementPair` 新增可选字段 `is_regex`（默认 `false` 且为 `false` 时不写入 YAML）。开启后使用线性时间 Rust `regex`（`multi_line(true)`、`size_limit=512 KiB`、`dfa_size_limit=1 MiB`、`nest_limit=64`、上限 32 条 / 1 KiB），模板支持 `$1`/`${name}`/`$$` 并在编译期校验缺失捕获组，零长度匹配不替换；非法正则在格式化时严格报错（CLI 退出码 `2`，GUI 保留上次结果并提示），设置层不编译正则以免损坏整份 `rules.yaml`。新增 `validate_replacements` IPC 命令与 GUI 防抖行内提示。
+  - **M3-1A（自定义预设）**：`UserSettings` 新增可选字段 `user_presets`（空时不写入 YAML），保存启用规则快照 `enabled`、`replacements`、`conversion`。名称 1–32 字符、不可重名（ASCII 大小写不敏感）、禁与内置预设 key/显示名冲突且不可 `user:` 开头，软上限 20 / 硬上限 100；新增 `sanitize_user_settings()`（软修复非法/冲突/重名/超限预设并产生 `user_presets_sanitized` 提示，同时调用 `enforce_input_privacy`）与 `validate_user_preset_name` 命令；`save_to()` 补齐序列化后 2 MiB 上限校验。GUI 支持保存/应用/删除（演示模式只读禁用），TUI 浮层分组展示并应用（只读），CLI `--preset` 支持内置优先→自定义名并完整展开预设（`--no-config` 仅认内置预设）。
+  - **降级说明**：旧版本二进制读取含 `user_presets` 或 `is_regex: true` 的 `rules.yaml` 时可安全解析但保存会丢弃新字段，`is_regex: true` 会被当作字面量处理。
+  - `docs/validation/windows.md` 新增 `Q12`（`WINDOWS_VERIFICATION_PENDING`）。
 - M2 CLI 校验与批处理：
   - 引擎新增 `engine::render_unified_diff`，直接复用 M1 的 `similar` 算法及长度上限（200,000 code points）/超时（200 ms）降级保护；
   - `copypolish-tui` 非交互模式新增 `--check`（退出码 `0`=无需改动、`1`=存在改动、`2`=参数/IO/安全拒绝或运行时错误，stderr 打印可读命中摘要）、`--diff`（向 stdout 输出标准 unified diff）、`--stats` / `--stats=json` / `--stats-format <text|json>`（按规则与文件汇总 `rule_hits`，无正文且无 `--diff` 时输出到 stdout，与正文或 `--diff` 共存时输出到 stderr）；
@@ -23,6 +29,7 @@
 
 ### Changed
 
+- **`pdf-cleaning` 预设行为变更（M3-1C）**：将 `cleanup.control-chars` 纳入内置 `pdf-cleaning` 预设（`cleanup.bidi-controls` 不纳入）；默认规则集、`copywriting` 与 `technical-docs` 预设行为不变。
 - **`pdf-cleaning` 预设行为变更**：将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入内置 `pdf-cleaning` 预设，从 PDF/CAJ 复制的文本在应用该预设时会自动清理不可见噪声并将不可断空格归一为普通空格（默认规则集、`copywriting` 与 `technical-docs` 预设行为不变）。
 - 依赖与许可证同步：引入纯 Rust `similar` 2.7.0（Apache-2.0，零传递依赖）用于结构化差异计算，同步刷新 `docs/licenses.md`（387 Rust / 293 npm）。
 - 路线图调整（2026-12-19）：将 PDF 真实语料收集、`cleanup.cjk-internal-space` 正式验收与段内软换行标记为 Deferred（保留既有试实现与语料评测框架），规划 M1–M3 新主线里程碑，并在 `docs/validation/windows.md` 登记 Q10（M1 GUI 高亮渲染、DPI、剪贴板与 TUI 摘要，`WINDOWS_VERIFICATION_PENDING`）。
@@ -89,7 +96,7 @@
 
 ### Security
 
-- **隐私默认变更**：`restore_last_input` 默认关闭，用户输入正文不再默认持久化到 `rules.yaml`。所有持久化路径（输入防抖、设置动作、清空反馈）在开关关闭时强制清空 `last_input`；后端 `sanitize_user_settings` 提供同语义兜底。
+- **隐私默认变更**：`restore_last_input` 默认关闭，用户输入正文不再默认持久化到 `rules.yaml`。所有持久化路径（输入防抖、设置动作、清空反馈）在开关关闭时强制清空 `last_input`；后端 `enforce_input_privacy` 提供同语义兜底（注：真正的 `sanitize_user_settings()` 函数自 M3-1 起引入并内部调用 `enforce_input_privacy`）。
 - 新增"清除已保存正文"按钮：关闭恢复开关并立即持久化清空后的正文。
 - 新增 `docs/privacy.md` 用户隐私说明文档。
 
