@@ -20,6 +20,7 @@ pub mod pipeline;
 pub mod presets;
 pub mod protection;
 pub mod registry;
+mod replacements;
 mod rule_impls;
 mod rule_invisible;
 // TextEdit 迁移模块：全部规则阶段（标点/名词/结构边界/文本边界/清理）均已
