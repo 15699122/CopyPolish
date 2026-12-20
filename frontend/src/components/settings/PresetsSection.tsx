@@ -1,13 +1,23 @@
 import { Button } from "@/components/ui/button";
-import type { Preset } from "@/lib/tauri";
+import { UserPresetsSection } from "@/components/settings/UserPresetsSection";
+import type { Preset, UserPreset } from "@/lib/tauri";
 
 interface PresetsSectionProps {
   presets?: Preset[];
+  userPresets?: UserPreset[];
   onApplyPreset: (preset: Preset) => void;
+  onSaveUserPreset?: (name: string) => void;
+  onDeleteUserPreset?: (name: string) => void;
 }
 
-/** 内置工作流预设；预设只展开为统一请求模型字段。 */
-export function PresetsSection({ presets = [], onApplyPreset }: PresetsSectionProps) {
+/** 内置与自定义工作流预设；预设只展开为统一请求模型字段。 */
+export function PresetsSection({
+  presets = [],
+  userPresets = [],
+  onApplyPreset,
+  onSaveUserPreset,
+  onDeleteUserPreset,
+}: PresetsSectionProps) {
   return (
     <section className="space-y-3" data-testid="presets-settings">
       <div>
@@ -41,6 +51,12 @@ export function PresetsSection({ presets = [], onApplyPreset }: PresetsSectionPr
           ))}
         </div>
       )}
+      <UserPresetsSection
+        userPresets={userPresets}
+        onApplyPreset={onApplyPreset}
+        onSaveUserPreset={onSaveUserPreset}
+        onDeleteUserPreset={onDeleteUserPreset}
+      />
     </section>
   );
 }

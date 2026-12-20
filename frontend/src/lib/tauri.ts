@@ -27,6 +27,20 @@ export interface ReplacementPair {
   from: string;
   to: string;
   active: boolean;
+  is_regex?: boolean;
+}
+
+export interface ReplacementIssue {
+  index: number;
+  code: string;
+  message: string;
+}
+
+export interface UserPreset {
+  name: string;
+  enabled: string[];
+  replacements: ReplacementPair[];
+  conversion: CharacterConversion;
 }
 
 export type CharacterConversion = "none" | "t2s" | "s2t";
@@ -40,6 +54,10 @@ export type CommandErrorCode =
   | "too_many_rules"
   | "too_many_replacements"
   | "replacement_too_large"
+  | "invalid_regex"
+  | "regex_too_complex"
+  | "too_many_regex_replacements"
+  | "invalid_preset_name"
   | "settings_too_large"
   | "settings_invalid"
   | "settings_permission_denied"
@@ -56,6 +74,10 @@ const SAFE_COMMAND_ERROR_MESSAGES: Record<CommandErrorCode, string> = {
   too_many_rules: "启用的规则数量超过允许上限。",
   too_many_replacements: "自定义替换项数量超过允许上限。",
   replacement_too_large: "自定义替换项字段超过允许大小。",
+  invalid_regex: "正则替换无效，请检查语法与捕获组引用。",
+  regex_too_complex: "正则替换过于复杂，超出允许的编译大小限制。",
+  too_many_regex_replacements: "正则替换项数量超过允许上限（32 条）。",
+  invalid_preset_name: "预设名称无效。",
   settings_too_large: "设置文件超过允许大小。",
   settings_invalid: "设置文件无效，已拒绝写入。",
   settings_permission_denied: "没有权限保存设置文件。",
@@ -277,6 +299,35 @@ export async function getBuildCapabilities(): Promise<BuildCapabilities> {
   return invoke<BuildCapabilities>("get_build_capabilities");
 }
 
+/** 逐条校验自定义替换项（供 GUI 行内错误提示）；浏览器演示模式不伪造 Rust 校验。 */
+export async function validateReplacements(
+  replacements: ReplacementPair[],
+): Promise<ReplacementIssue[]> {
+  if (!isTauri()) return [];
+  return invoke<ReplacementIssue[]>("validate_replacements", { replacements });
+}
+
+/** 校验自定义预设名称；浏览器演示模式直接拒绝。 */
+export async function validateUserPresetName(
+  name: string,
+  existingNames: string[],
+): Promise<string> {
+  if (!isTauri()) {
+    throw {
+      code: "invalid_preset_name",
+      message: "演示模式不提供自定义预设（需桌面版 Rust 校验）。",
+    } satisfies CommandError;
+  }
+  try {
+    return await invoke<string>("validate_user_preset_name", { name, existingNames });
+  } catch (cause) {
+    if (typeof cause === "object" && cause !== null && "message" in cause && typeof (cause as CommandError).message === "string") {
+      throw { code: "invalid_preset_name", message: (cause as CommandError).message } satisfies CommandError;
+    }
+    throw normalizeCommandError(cause);
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // 用户设置持久化（由 Rust 端保存在 exe 同目录的 rules.yaml；
@@ -312,7 +363,8 @@ export type SettingsLoadNotice =
   | "primary_settings_corrupt_recovered_from_backup"
   | "primary_settings_corrupt_no_usable_backup"
   | "backup_settings_corrupt"
-  | "using_app_data_fallback";
+  | "using_app_data_fallback"
+  | "user_presets_sanitized";
 
 export interface UserSettings {
   enabled: string[];
@@ -328,6 +380,8 @@ export interface UserSettings {
   conversion: CharacterConversion;
   /** 启动时是否恢复上次输入正文（隐私开关，默认关闭；与 Rust UserSettings 对应）。 */
   restore_last_input?: boolean;
+  /** 用户自定义预设（可选）。 */
+  user_presets?: UserPreset[];
 }
 
 /** 隐私开关读取归一化：缺失/非法值一律按关闭处理（隐私优先默认）。 */
@@ -366,6 +420,7 @@ export async function getUserSettings(): Promise<LoadedUserSettings | null> {
         replacements: ensureReplacements(parsed.replacements),
         conversion: ensureCharacterConversion(parsed.conversion),
         restore_last_input: ensureRestoreLastInput(parsed.restore_last_input),
+        user_presets: ensureUserPresets(parsed.user_presets),
         notices: [],
       };
     } catch {
@@ -391,6 +446,7 @@ export async function getUserSettings(): Promise<LoadedUserSettings | null> {
     replacements: ensureReplacements(settings.replacements),
     conversion: ensureCharacterConversion(settings.conversion),
     restore_last_input: ensureRestoreLastInput(settings.restore_last_input),
+    user_presets: ensureUserPresets(settings.user_presets),
     notices: loaded.notices ?? [],
   };
 }
@@ -483,5 +539,18 @@ function ensureReplacements(value: unknown): ReplacementPair[] {
       from: typeof item.from === "string" ? item.from : "",
       to: typeof item.to === "string" ? item.to : "",
       active: typeof item.active === "boolean" ? item.active : true,
+      ...(item.is_regex === true ? { is_regex: true } : {}),
+    }));
+}
+
+function ensureUserPresets(value: unknown): UserPreset[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Partial<UserPreset> => typeof item === "object" && item !== null && typeof item.name === "string" && item.name.trim().length > 0)
+    .map((item) => ({
+      name: item.name!.trim(),
+      enabled: Array.isArray(item.enabled) ? item.enabled.filter((k): k is string => typeof k === "string") : [],
+      replacements: ensureReplacements(item.replacements),
+      conversion: ensureCharacterConversion(item.conversion),
     }));
 }
