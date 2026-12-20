@@ -89,12 +89,14 @@ Windows 版依赖系统的 WebView2 Evergreen Runtime。Windows 10/11 通常已�
 
 ## 当前支持的规则
 
-规则由后端注册表统一管理，当前内置 23 条（文本清洗规则和「专有名词使用正确的大小写」「不要使用不地道的缩写」「链接之间增加空格」「简体中文使用直角引号」「统一等价 Unicode 单位字符」「ASCII 字符使用半角形式」「修复数值标点异常空格」「修复康熙部首」「清理中文之间异常空格」「清理不可见字符」「不可断空格转为普通空格」默认关闭）。其中 `cleanup.cjk-internal-space` 目前仍是未经真实 PDF/CAJ 语料验收的保守试实现。
+规则由后端注册表统一管理，当前内置 25 条（文本清洗规则和「专有名词使用正确的大小写」「不要使用不地道的缩写」「链接之间增加空格」「简体中文使用直角引号」「统一等价 Unicode 单位字符」「ASCII 字符使用半角形式」「修复数值标点异常空格」「修复康熙部首」「清理中文之间异常空格」「清理不可见字符」「不可断空格转为普通空格」「清理双向控制符」「清理控制字符」默认关闭）。其中 `cleanup.cjk-internal-space` 目前仍是未经真实 PDF/CAJ 语料验收的保守试实现；`cleanup.bidi-controls` 与 `cleanup.control-chars` 受代码/URL/公式保护，不是源码 Trojan Source 扫描器。
 
 | 分类 | 类型 | 风险 | 规则 | 稳定 key |
 | --- | --- | --- | --- | --- |
 | 文本清洗 | 清洗 | 需复核 | 清理不可见字符，默认关闭 | `cleanup.invisible-chars` |
 | 文本清洗 | 清洗 | 需复核 | 不可断空格转为普通空格，默认关闭 | `cleanup.nbsp-to-space` |
+| 文本清洗 | 清洗 | 需复核 | 清理双向控制符，默认关闭 | `cleanup.bidi-controls` |
+| 文本清洗 | 清洗 | 需复核 | 清理控制字符，默认关闭 | `cleanup.control-chars` |
 | 文本清洗 | 清洗 | 需复核 | 删除方括号引用角标，默认关闭 | `cleanup.reference-square` |
 | 文本清洗 | 清洗 | 需复核 | 折叠连续空格，默认关闭 | `cleanup.collapse-horizontal-spaces` |
 | 文本清洗 | 清洗 | 需复核 | 限制连续空行，默认关闭 | `cleanup.limit-blank-lines` |

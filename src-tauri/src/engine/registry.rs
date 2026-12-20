@@ -11,12 +11,15 @@
 // =============================================================================
 
 use super::model::{RuleExample, RuleKind, RuleMeta, RuleRisk};
+use super::rule_controls;
 use super::rule_impls;
 use super::rule_invisible;
 use std::collections::{HashMap, HashSet};
 
 /// 稳定规则 key 常量。
 pub mod keys {
+    pub const CLEANUP_BIDI_CONTROLS: &str = "cleanup.bidi-controls";
+    pub const CLEANUP_CONTROL_CHARS: &str = "cleanup.control-chars";
     pub const CLEANUP_INVISIBLE_CHARS: &str = "cleanup.invisible-chars";
     pub const CLEANUP_NBSP_TO_SPACE: &str = "cleanup.nbsp-to-space";
     pub const CLEANUP_REFERENCE_SQUARE: &str = "cleanup.reference-square";
@@ -74,7 +77,9 @@ pub struct RuleDef {
 fn phase_for_key(key: &str) -> RulePhase {
     use keys::*;
     match key {
-        CLEANUP_INVISIBLE_CHARS
+        CLEANUP_BIDI_CONTROLS
+        | CLEANUP_CONTROL_CHARS
+        | CLEANUP_INVISIBLE_CHARS
         | CLEANUP_NBSP_TO_SPACE
         | CLEANUP_REFERENCE_SQUARE
         | CLEANUP_COLLAPSE_HORIZONTAL_SPACES
@@ -103,6 +108,16 @@ fn phase_for_key(key: &str) -> RulePhase {
 fn dependencies_for_key(key: &str) -> (&'static [&'static str], &'static [&'static str]) {
     use keys::*;
     match key {
+        CLEANUP_BIDI_CONTROLS | CLEANUP_CONTROL_CHARS => (
+            &[
+                CLEANUP_INVISIBLE_CHARS,
+                CLEANUP_NBSP_TO_SPACE,
+                CLEANUP_REFERENCE_SQUARE,
+                CLEANUP_COLLAPSE_HORIZONTAL_SPACES,
+                CLEANUP_CJK_INTERNAL_SPACE,
+            ][..],
+            &[],
+        ),
         CLEANUP_INVISIBLE_CHARS => (
             &[
                 CLEANUP_NBSP_TO_SPACE,
@@ -187,6 +202,16 @@ fn def(
 fn metadata_for_key(key: &str, _name: &str, disputed: bool) -> (&'static str, RuleKind, RuleRisk) {
     use keys::*;
     match key {
+        CLEANUP_BIDI_CONTROLS => (
+            "删除普通文本中的双向控制符（LRM、RLM、ALM、LRE–RLO、LRI–PDI）；若同一行包含希伯来语、阿拉伯语等强 RTL 字母则整行保留，且不改写代码、URL、公式与 Front Matter（本规则不是源码 Trojan Source 扫描器）。默认关闭。",
+            RuleKind::Cleanup,
+            RuleRisk::Contextual,
+        ),
+        CLEANUP_CONTROL_CHARS => (
+            "将普通文本中的 VT（U+000B）、FF（U+000C）、NEL（U+0085）归一为 ASCII 空格，并删除其余 C0（除制表符与换行）、DEL（U+007F）和 C1（U+0080–U+009F）控制字符；不改写代码、URL、公式与 Front Matter。默认关闭。",
+            RuleKind::Cleanup,
+            RuleRisk::Contextual,
+        ),
         CLEANUP_INVISIBLE_CHARS => (
             "清理普通文本中的零宽空格、词连接符、BOM 与软连字符等不可见噪声；严格保留 emoji ZWJ 序列、波斯语/天城文连接符、不可断空格及代码/URL/公式。默认关闭。",
             RuleKind::Cleanup,
@@ -320,6 +345,8 @@ fn metadata_for_key(key: &str, _name: &str, disputed: bool) -> (&'static str, Ru
 fn example_for_key(key: &str) -> (&'static str, &'static str) {
     use keys::*;
     match key {
+        CLEANUP_BIDI_CONTROLS => ("价格\u{202E}12\u{202C}元", "价格12元"),
+        CLEANUP_CONTROL_CHARS => ("复制\u{0007}文本\u{000C}结束", "复制文本 结束"),
         CLEANUP_INVISIBLE_CHARS => ("复制\u{200B}的文本\u{FEFF}", "复制的文本"),
         CLEANUP_NBSP_TO_SPACE => ("复制\u{00A0}文本", "复制 文本"),
         CLEANUP_REFERENCE_SQUARE => ("根据结果[1]得出", "根据结果得出"),
@@ -372,6 +399,24 @@ static RULES: std::sync::LazyLock<Vec<RuleDef>> = std::sync::LazyLock::new(|| {
             false,
             &[],
             rule_invisible::nbsp_to_space,
+        ),
+        def(
+            CLEANUP_BIDI_CONTROLS,
+            "文本清洗",
+            "清理双向控制符",
+            false,
+            false,
+            &[],
+            rule_controls::bidi_controls,
+        ),
+        def(
+            CLEANUP_CONTROL_CHARS,
+            "文本清洗",
+            "清理控制字符",
+            false,
+            false,
+            &[],
+            rule_controls::control_chars,
         ),
         def(
             CLEANUP_REFERENCE_SQUARE,
