@@ -18,6 +18,10 @@ pub enum CommandErrorCode {
     TooManyRules,
     TooManyReplacements,
     ReplacementTooLarge,
+    InvalidRegex,
+    RegexTooComplex,
+    TooManyRegexReplacements,
+    InvalidPresetName,
     SettingsTooLarge,
     SettingsInvalid,
     SettingsPermissionDenied,
@@ -53,6 +57,12 @@ fn map_engine_error(error: String) -> CommandError {
             "启用的规则数量超过允许上限。",
         );
     }
+    if error.contains("regex replacements exceed") {
+        return CommandError::new(
+            CommandErrorCode::TooManyRegexReplacements,
+            "正则替换项数量超过允许上限（32 条）。",
+        );
+    }
     if error.contains("replacements exceed") {
         return CommandError::new(
             CommandErrorCode::TooManyReplacements,
@@ -64,6 +74,32 @@ fn map_engine_error(error: String) -> CommandError {
             CommandErrorCode::ReplacementTooLarge,
             "自定义替换项字段超过允许大小。",
         );
+    }
+    if error.contains("exceeds the compiled size limit") {
+        return CommandError::new(
+            CommandErrorCode::RegexTooComplex,
+            "正则替换过于复杂，超出允许的编译大小限制。",
+        );
+    }
+    if error.contains("regex replacement pattern exceeds") {
+        return CommandError::new(
+            CommandErrorCode::InvalidRegex,
+            "正则表达式长度超过允许上限（1 KiB）。",
+        );
+    }
+    if error.contains("invalid regex replacement #")
+        || error.contains("references a missing capture group")
+    {
+        let seq = error
+            .split('#')
+            .nth(1)
+            .and_then(|rest| rest.split(|c: char| !c.is_ascii_digit()).next())
+            .filter(|s| !s.is_empty());
+        let message = match seq {
+            Some(n) => format!("第 {n} 条正则替换无效，请检查语法与捕获组引用。"),
+            None => "正则替换无效，请检查语法与捕获组引用。".to_string(),
+        };
+        return CommandError::new(CommandErrorCode::InvalidRegex, message);
     }
     CommandError::new(CommandErrorCode::Internal, "格式化失败，请检查输入后重试。")
 }
@@ -139,6 +175,38 @@ mod tests {
         let internal = map_engine_error("unexpected internal path /tmp/private/input".to_string());
         assert_eq!(internal.code, CommandErrorCode::Internal);
         assert!(!internal.message.contains("/tmp/private"));
+
+        let regex_err =
+            map_engine_error("invalid regex replacement #2: syntax (secret".to_string());
+        assert_eq!(regex_err.code, CommandErrorCode::InvalidRegex);
+        assert!(regex_err.message.contains("第 2 条"));
+        assert!(!regex_err.message.contains("secret"));
+
+        let complex =
+            map_engine_error("regex replacement #1 exceeds the compiled size limit".to_string());
+        assert_eq!(complex.code, CommandErrorCode::RegexTooComplex);
+
+        let too_many = map_engine_error("regex replacements exceed the 32 item limit".to_string());
+        assert_eq!(too_many.code, CommandErrorCode::TooManyRegexReplacements);
+    }
+
+    #[test]
+    fn validate_commands_work_via_command_layer() {
+        let issues = super::validate_replacements(vec![crate::engine::ReplacementPair {
+            from: "(".to_string(),
+            to: "".to_string(),
+            active: true,
+            is_regex: true,
+        }]);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].code, "invalid_regex");
+
+        let ok = super::validate_user_preset_name("  我的预设 ".to_string(), vec![]);
+        assert_eq!(ok.unwrap(), "我的预设");
+        let err =
+            super::validate_user_preset_name("我的预设".to_string(), vec!["我的预设".to_string()])
+                .unwrap_err();
+        assert_eq!(err.code, CommandErrorCode::InvalidPresetName);
     }
 
     #[test]
@@ -231,9 +299,25 @@ pub fn save_user_settings(
 ) -> Result<(), CommandError> {
     let mut settings = settings;
     settings.enabled = engine::normalize_rule_keys(&settings.enabled);
-    crate::user_settings::enforce_input_privacy(&mut settings);
+    let _ = crate::user_settings::sanitize_user_settings(&mut settings);
     crate::user_settings::validate_user_settings(&settings).map_err(map_settings_error)?;
     crate::user_settings::save(&settings).map_err(map_settings_error)
+}
+
+/// 逐条校验自定义替换项（供 GUI 行内错误提示）。
+#[tauri::command]
+pub fn validate_replacements(replacements: Vec<ReplacementPair>) -> Vec<engine::ReplacementIssue> {
+    engine::validate_replacements(&replacements)
+}
+
+/// 校验自定义预设名称（返回规范化后的名称或安全错误）。
+#[tauri::command]
+pub fn validate_user_preset_name(
+    name: String,
+    existing_names: Vec<String>,
+) -> Result<String, CommandError> {
+    crate::user_settings::validate_preset_name_with_existing(&name, &existing_names)
+        .map_err(|msg| CommandError::new(CommandErrorCode::InvalidPresetName, msg))
 }
 
 /// get_rules() -> Vec<RuleMeta>

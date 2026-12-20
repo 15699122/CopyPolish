@@ -33,6 +33,8 @@ pub fn run() {
             commands::get_user_settings,
             commands::get_settings_path,
             commands::save_user_settings,
+            commands::validate_replacements,
+            commands::validate_user_preset_name,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

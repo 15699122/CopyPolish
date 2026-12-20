@@ -20,9 +20,18 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
+pub mod presets;
+
+#[cfg(test)]
+pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
+pub use presets::{
+    validate_preset_name_with_existing, UserPreset, MAX_USER_PRESETS_HARD,
+    MAX_USER_PRESET_NAME_BYTES,
+};
+
 use crate::engine::{
-    CharacterConversion, ReplacementPair, MAX_REPLACEMENTS, MAX_REPLACEMENT_FIELD_BYTES,
-    MAX_RULE_SELECTION_KEYS,
+    CharacterConversion, ReplacementPair, MAX_REGEX_PATTERN_BYTES, MAX_REGEX_REPLACEMENTS,
+    MAX_REPLACEMENTS, MAX_REPLACEMENT_FIELD_BYTES, MAX_RULE_SELECTION_KEYS,
 };
 
 /// 用户设置文件名（exe 同目录，YAML 格式）。
@@ -262,6 +271,9 @@ pub struct UserSettings {
     /// `#[serde(default)]` 使旧版设置文件（无该字段）自动采用隐私默认。
     #[serde(default)]
     pub restore_last_input: bool,
+    /// 用户自定义预设（可选，空时不写入 YAML 以保持向后兼容）。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub user_presets: Vec<UserPreset>,
 }
 
 /// 按隐私开关归一化设置中的用户正文：未开启恢复时清空 `last_input`。
@@ -274,22 +286,27 @@ pub fn enforce_input_privacy(settings: &mut UserSettings) {
     }
 }
 
-/// 校验用户设置资源规模。保存入口和文件序列化入口都应调用，避免
-/// 恶意/损坏调用方通过设置文件制造无界的内存或磁盘增长。
-pub fn validate_user_settings(settings: &UserSettings) -> Result<(), String> {
-    if settings.enabled.len() > MAX_RULE_SELECTION_KEYS {
-        return Err(format!(
-            "enabled rules exceed the {} key limit",
-            MAX_RULE_SELECTION_KEYS
-        ));
+/// 对设置执行软归一化（不判整文件损坏）：
+/// 1. 按隐私开关清空 `last_input`（调用 `enforce_input_privacy`）；
+/// 2. 清理/去重/截断非法 `user_presets`，并返回对应 notice。
+pub fn sanitize_user_settings(settings: &mut UserSettings) -> Vec<SettingsLoadNotice> {
+    enforce_input_privacy(settings);
+    let mut notices = Vec::new();
+    if presets::sanitize_user_presets(&mut settings.user_presets) {
+        notices.push(SettingsLoadNotice::UserPresetsSanitized);
     }
-    if settings.replacements.len() > MAX_REPLACEMENTS {
+    notices
+}
+
+fn validate_replacements_hard(replacements: &[ReplacementPair]) -> Result<(), String> {
+    if replacements.len() > MAX_REPLACEMENTS {
         return Err(format!(
             "replacements exceed the {} item limit",
             MAX_REPLACEMENTS
         ));
     }
-    for pair in &settings.replacements {
+    let mut regex_count = 0usize;
+    for pair in replacements {
         if pair.from.len() > MAX_REPLACEMENT_FIELD_BYTES
             || pair.to.len() > MAX_REPLACEMENT_FIELD_BYTES
         {
@@ -298,6 +315,58 @@ pub fn validate_user_settings(settings: &UserSettings) -> Result<(), String> {
                 MAX_REPLACEMENT_FIELD_BYTES / 1024
             ));
         }
+        if pair.is_regex {
+            regex_count += 1;
+            if regex_count > MAX_REGEX_REPLACEMENTS {
+                return Err(format!(
+                    "regex replacements exceed the {} item limit",
+                    MAX_REGEX_REPLACEMENTS
+                ));
+            }
+            if pair.from.len() > MAX_REGEX_PATTERN_BYTES {
+                return Err(format!(
+                    "regex replacement pattern exceeds the {} KiB limit",
+                    MAX_REGEX_PATTERN_BYTES / 1024
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 校验用户设置资源规模。保存入口和文件序列化入口都应调用，避免
+/// 恶意/损坏调用方通过设置文件制造无界的内存或磁盘增长。
+///
+/// 注意：此处**不编译正则**，确保用户编辑中的非法正则不会导致整个
+/// `rules.yaml` 在启动时被判定为损坏。
+pub fn validate_user_settings(settings: &UserSettings) -> Result<(), String> {
+    if settings.enabled.len() > MAX_RULE_SELECTION_KEYS {
+        return Err(format!(
+            "enabled rules exceed the {} key limit",
+            MAX_RULE_SELECTION_KEYS
+        ));
+    }
+    validate_replacements_hard(&settings.replacements)?;
+    if settings.user_presets.len() > MAX_USER_PRESETS_HARD {
+        return Err(format!(
+            "user presets exceed the {} item limit",
+            MAX_USER_PRESETS_HARD
+        ));
+    }
+    for preset in &settings.user_presets {
+        if preset.name.len() > MAX_USER_PRESET_NAME_BYTES {
+            return Err(format!(
+                "user preset name exceeds the {} byte limit",
+                MAX_USER_PRESET_NAME_BYTES
+            ));
+        }
+        if preset.enabled.len() > MAX_RULE_SELECTION_KEYS {
+            return Err(format!(
+                "user preset enabled rules exceed the {} key limit",
+                MAX_RULE_SELECTION_KEYS
+            ));
+        }
+        validate_replacements_hard(&preset.replacements)?;
     }
     for binding in settings.shortcuts.bindings.values() {
         if binding.len() > MAX_SHORTCUT_BINDING_BYTES {
@@ -321,6 +390,8 @@ pub enum SettingsLoadNotice {
     BackupSettingsCorrupt,
     /// exe 目录不可写，设置已回退保存到平台应用数据目录。
     UsingAppDataFallback,
+    /// 部分自定义预设无效、冲突、重名或超出数量上限，已自动忽略。
+    UserPresetsSanitized,
 }
 
 /// 设置加载结果及加载阶段产生的提醒。
@@ -457,7 +528,23 @@ pub fn uses_app_data_fallback() -> bool {
     storage().uses_app_data_fallback
 }
 
+/// 从指定路径读取 YAML 设置，并返回加载过程中的软归一化提示。
+/// 文件缺失、超过 2 MiB、YAML 解析失败或超出硬资源上限时返回 None。
+pub fn load_from_with_notices(path: &Path) -> Option<(UserSettings, Vec<SettingsLoadNotice>)> {
+    let metadata = fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_SETTINGS_FILE_BYTES {
+        return None;
+    }
+    let text = fs::read_to_string(path).ok()?;
+    let mut settings: UserSettings = serde_yaml::from_str(&text).ok()?;
+    validate_user_settings(&settings).ok()?;
+    let notices = sanitize_user_settings(&mut settings);
+    Some((settings, notices))
+}
+
 /// 从指定路径读取 YAML 设置；文件缺失或解析失败时返回 None（调用方自行回落默认值）。
+///
+/// 仅执行 YAML 解析与硬资源上限校验（不静默清空 `last_input`，供隐私单测独立验证）。
 pub fn load_from(path: &Path) -> Option<UserSettings> {
     let metadata = fs::metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > MAX_SETTINGS_FILE_BYTES {
@@ -477,6 +564,12 @@ pub fn save_to(path: &Path, settings: &UserSettings) -> Result<(), String> {
     validate_user_settings(settings)?;
     let yaml = serde_yaml::to_string(settings)
         .map_err(|e| format!("serialize settings for {}: {e}", path.display()))?;
+    if yaml.len() as u64 > MAX_SETTINGS_FILE_BYTES {
+        return Err(format!(
+            "settings exceed the {} MiB limit",
+            MAX_SETTINGS_FILE_BYTES / (1024 * 1024)
+        ));
+    }
     let dir = path
         .parent()
         .ok_or_else(|| format!("settings path has no parent directory: {}", path.display()))?;
@@ -595,19 +688,19 @@ pub fn load_from_dir_with_status(dir: &Path) -> Option<LoadedUserSettings> {
     let primary_exists = path.exists();
     let backup_exists = backup_path.exists();
 
-    if let Some(settings) = load_from(&path) {
-        let mut notices = Vec::new();
+    if let Some((settings, mut notices)) = load_from_with_notices(&path) {
         if backup_exists && load_from(&backup_path).is_none() {
             notices.push(SettingsLoadNotice::BackupSettingsCorrupt);
         }
         return Some(LoadedUserSettings { settings, notices });
     }
 
-    if let Some(settings) = load_from(&backup_path) {
-        return Some(LoadedUserSettings {
-            settings,
-            notices: vec![SettingsLoadNotice::PrimarySettingsCorruptRecoveredFromBackup],
-        });
+    if let Some((settings, mut notices)) = load_from_with_notices(&backup_path) {
+        notices.insert(
+            0,
+            SettingsLoadNotice::PrimarySettingsCorruptRecoveredFromBackup,
+        );
+        return Some(LoadedUserSettings { settings, notices });
     }
 
     if legacy.exists() {

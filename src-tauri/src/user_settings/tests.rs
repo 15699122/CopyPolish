@@ -148,8 +148,10 @@ fn roundtrip_preserves_fields() {
             from: "TODO".to_string(),
             to: "待办".to_string(),
             active: true,
+            is_regex: false,
         }],
         conversion: CharacterConversion::SimplifiedToTraditional,
+        user_presets: Vec::new(),
     };
     save_to(&path, &settings).expect("save should succeed");
     assert_eq!(load_from(&path), Some(settings));
@@ -329,6 +331,7 @@ fn corrupt_primary_recovers_from_backup_with_status() {
     let path = dir.join(SETTINGS_FILE_NAME);
     let expected = UserSettings {
         last_input: "可恢复内容👍".to_string(),
+        restore_last_input: true,
         ..UserSettings::default()
     };
 
@@ -383,6 +386,7 @@ fn legacy_json_settings_are_migrated() {
         shortcuts: ShortcutSettings::default(),
         replacements: Vec::new(),
         conversion: CharacterConversion::None,
+        user_presets: Vec::new(),
     };
     fs::write(
         dir.join(LEGACY_SETTINGS_FILE_NAME),
@@ -560,6 +564,7 @@ fn roundtrip_preserves_utf8_multibyte() {
         },
         replacements: Vec::new(),
         conversion: CharacterConversion::None,
+        user_presets: Vec::new(),
     };
     save_to(&path, &settings).expect("save should succeed");
     // 文件字节必须是合法 UTF-8 且包含原始字符。
@@ -623,4 +628,141 @@ fn partial_shortcuts_fill_default_bindings() {
     assert!(!loaded.shortcuts.enabled);
     assert_eq!(loaded.shortcuts.bindings, default_shortcut_bindings());
     let _ = fs::remove_file(&path);
+}
+
+#[test]
+fn empty_user_presets_omitted_from_yaml_and_regex_false_omitted() {
+    let path = temp_settings_file("omit-defaults");
+    let settings = UserSettings {
+        replacements: vec![ReplacementPair {
+            from: "a".to_string(),
+            to: "b".to_string(),
+            active: true,
+            is_regex: false,
+        }],
+        ..UserSettings::default()
+    };
+    save_to(&path, &settings).expect("save should succeed");
+    let raw = fs::read_to_string(&path).expect("readable");
+    assert!(!raw.contains("user_presets"));
+    assert!(!raw.contains("is_regex"));
+    let _ = fs::remove_file(&path);
+    let _ = fs::remove_file(backup_path_for(&path));
+}
+
+#[test]
+fn user_presets_sanitize_reports_notice_without_corrupting_file() {
+    let dir = unique_dir("presets-sanitize");
+    let path = dir.join(SETTINGS_FILE_NAME);
+    let yaml = concat!(
+        "enabled: [spacing.cjk-latin]\n",
+        "last_input: 'secret'\n",
+        "user_presets:\n",
+        "  - name: '  公众号排版  '\n",
+        "    enabled: [中英文之间需要增加空格, unknown.rule]\n",
+        "  - name: '公众号排版'\n",
+        "    enabled: []\n",
+        "  - name: 'copywriting'\n",
+        "    enabled: []\n",
+        "  - name: 'PDF 清洗'\n",
+        "    enabled: []\n",
+        "  - name: 'user:bad'\n",
+        "    enabled: []\n",
+        "  - name: ''\n",
+        "    enabled: []\n",
+    );
+    fs::write(&path, yaml).unwrap();
+    let loaded = load_from_dir_with_status(&dir).expect("should not be treated as corrupt");
+    assert_eq!(loaded.settings.last_input, "");
+    assert_eq!(loaded.settings.user_presets.len(), 1);
+    assert_eq!(loaded.settings.user_presets[0].name, "公众号排版");
+    assert_eq!(
+        loaded.settings.user_presets[0].enabled,
+        vec!["spacing.cjk-latin".to_string()]
+    );
+    assert_eq!(
+        loaded.notices,
+        vec![SettingsLoadNotice::UserPresetsSanitized]
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn user_presets_validate_name_and_soft_hard_limits() {
+    assert!(validate_preset_name("我的预设").is_ok());
+    assert!(validate_preset_name("").is_err());
+    assert!(validate_preset_name("a".repeat(MAX_USER_PRESET_NAME_CHARS + 1).as_str()).is_err());
+    assert!(validate_preset_name("bad\nname").is_err());
+    assert!(validate_preset_name("user:custom").is_err());
+    assert!(validate_preset_name("technical-docs").is_err());
+    assert!(validate_preset_name("技术文档").is_err());
+    assert!(validate_preset_name_with_existing("Demo", &["demo".to_string()]).is_err());
+
+    let mut settings = UserSettings {
+        user_presets: (0..25)
+            .map(|i| UserPreset {
+                name: format!("preset-{i}"),
+                enabled: Vec::new(),
+                replacements: Vec::new(),
+                conversion: CharacterConversion::None,
+            })
+            .collect(),
+        ..UserSettings::default()
+    };
+    let notices = sanitize_user_settings(&mut settings);
+    assert_eq!(settings.user_presets.len(), MAX_USER_PRESETS);
+    assert_eq!(notices, vec![SettingsLoadNotice::UserPresetsSanitized]);
+
+    let hard_fail = UserSettings {
+        user_presets: (0..(MAX_USER_PRESETS_HARD + 1))
+            .map(|i| UserPreset {
+                name: format!("p-{i}"),
+                enabled: Vec::new(),
+                replacements: Vec::new(),
+                conversion: CharacterConversion::None,
+            })
+            .collect(),
+        ..UserSettings::default()
+    };
+    assert!(validate_user_settings(&hard_fail).is_err());
+}
+
+#[test]
+fn save_to_rejects_serialized_yaml_over_2mib() {
+    let path = temp_settings_file("save-oversized-yaml");
+    let big = "a".repeat(MAX_REPLACEMENT_FIELD_BYTES);
+    let settings = UserSettings {
+        replacements: vec![
+            ReplacementPair {
+                from: big.clone(),
+                to: big,
+                active: true,
+                is_regex: false,
+            };
+            100
+        ],
+        ..UserSettings::default()
+    };
+    let err = save_to(&path, &settings).expect_err("must reject > 2 MiB yaml");
+    assert!(err.contains("exceed the 2 MiB limit"), "err={err}");
+    let _ = fs::remove_file(&path);
+}
+
+#[test]
+fn invalid_regex_in_settings_still_loads_and_saves() {
+    let path = temp_settings_file("invalid-regex-roundtrip");
+    let settings = UserSettings {
+        replacements: vec![ReplacementPair {
+            from: "(unclosed".to_string(),
+            to: "$9".to_string(),
+            active: true,
+            is_regex: true,
+        }],
+        ..UserSettings::default()
+    };
+    save_to(&path, &settings).expect("settings layer must not compile regex");
+    let loaded = load_from(&path).expect("settings layer must load invalid regex");
+    assert_eq!(loaded.replacements, settings.replacements);
+    let _ = fs::remove_file(&path);
+    let _ = fs::remove_file(backup_path_for(&path));
 }
