@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 
 use crate::engine::{CharacterConversion, ReplacementPair, RuleMeta, RuleSelection};
-use crate::user_settings;
+use crate::user_settings::{self, UserPreset};
 
 /// 从共享设置加载出的、TUI 关心的配置子集。
 pub struct SharedConfig {
@@ -21,6 +21,7 @@ pub struct SharedConfig {
     pub last_input: String,
     pub replacements: Vec<ReplacementPair>,
     pub conversion: CharacterConversion,
+    pub user_presets: Vec<UserPreset>,
 }
 
 /// 注册表中全部规则 key 的集合。
@@ -103,6 +104,7 @@ pub fn load_shared(no_config: bool) -> Option<SharedConfig> {
         last_input: settings.last_input,
         replacements: settings.replacements,
         conversion: normalize_conversion(settings.conversion),
+        user_presets: settings.user_presets,
     })
 }
 
