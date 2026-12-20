@@ -59,6 +59,7 @@ pub struct App {
     pub selected_replacement: usize,
     pub request_field: RequestField,
     pub presets: Vec<Preset>,
+    pub builtin_preset_count: usize,
     pub selected_preset: usize,
     /// `--no-config`：跳过共享 rules.yaml 的读取与写入。
     pub no_config: bool,
@@ -92,6 +93,13 @@ impl App {
             .as_ref()
             .map(|config| settings::normalize_conversion(config.conversion))
             .unwrap_or_default();
+        let mut presets = engine::presets();
+        let builtin_preset_count = presets.len();
+        if let Some(config) = shared.as_ref() {
+            for user_preset in &config.user_presets {
+                presets.push(user_preset.to_preset(&rules));
+            }
+        }
         let mut app = Self {
             input: TextEditor::new(last_input),
             output: String::new(),
@@ -107,7 +115,8 @@ impl App {
             conversion,
             selected_replacement: 0,
             request_field: super::app::RequestField::From,
-            presets: engine::presets(),
+            presets,
+            builtin_preset_count,
             selected_preset: 0,
             no_config,
         };
@@ -405,6 +414,7 @@ mod tests {
             last_input: "在LeanCloud上".to_string(),
             replacements: vec![],
             conversion: CharacterConversion::None,
+            user_presets: vec![],
         };
         let app = App::with_config(Some(config), false);
         assert_eq!(app.input.text(), "在LeanCloud上");
@@ -418,6 +428,7 @@ mod tests {
             last_input: String::new(),
             replacements: vec![],
             conversion: CharacterConversion::None,
+            user_presets: vec![],
         };
         let app = App::with_config(Some(config), true);
         assert_eq!(app.input.text(), "");
@@ -434,13 +445,41 @@ mod tests {
                 from: "TODO".to_string(),
                 to: "待办".to_string(),
                 active: true,
+                is_regex: false,
             }],
             conversion: CharacterConversion::None,
+            user_presets: vec![],
         };
         let app = App::with_config(Some(config), true);
         assert_eq!(app.replacements[0].from, "TODO");
         assert_eq!(app.replacements[0].to, "待办");
         assert_eq!(app.output, "待办");
+    }
+
+    #[test]
+    fn shared_user_presets_appear_after_builtins_and_apply() {
+        let config = super::SharedConfig {
+            selection: RuleSelection::Defaults,
+            last_input: "v1.2".to_string(),
+            replacements: vec![],
+            conversion: CharacterConversion::None,
+            user_presets: vec![crate::user_settings::UserPreset {
+                name: "版本转换".to_string(),
+                enabled: vec![],
+                replacements: vec![ReplacementPair {
+                    from: r"v(\d+)\.(\d+)".to_string(),
+                    to: "版本 $1.$2".to_string(),
+                    active: true,
+                    is_regex: true,
+                }],
+                conversion: CharacterConversion::None,
+            }],
+        };
+        let mut app = App::with_config(Some(config), true);
+        assert_eq!(app.presets.len(), app.builtin_preset_count + 1);
+        app.selected_preset = app.builtin_preset_count;
+        app.apply_selected_preset();
+        assert_eq!(app.output, "版本 1.2");
     }
 
     #[test]

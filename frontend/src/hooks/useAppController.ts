@@ -21,6 +21,7 @@ import {
   type UiScale,
   type OutputMode,
   type LayoutMode,
+  type UserPreset,
   type UserSettings,
 } from "@/lib/tauri";
 
@@ -74,7 +75,10 @@ export interface SettingsDialogProps {
   onReplacementsChange: (replacements: ReplacementPair[]) => void;
   onConversionChange: (conversion: CharacterConversion) => void;
   presets: Preset[];
+  userPresets: UserPreset[];
   onApplyPreset: (preset: Preset) => void;
+  onSaveUserPreset: (name: string) => void;
+  onDeleteUserPreset: (name: string) => void;
   restoreLastInput: boolean;
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
@@ -194,6 +198,7 @@ export function useAppController(): UseAppControllerResult {
     layout_mode: "auto",
     replacements: settings.replacements,
     conversion: effectiveConversion,
+    ...(settings.userPresets.length > 0 ? { user_presets: settings.userPresets } : {}),
     shortcuts: { enabled: false, bindings: {} as ShortcutBindings },
   }));
   const persistence = useSettingsPersistence({
@@ -235,6 +240,8 @@ export function useAppController(): UseAppControllerResult {
     setReplacements: settings.setReplacements,
     conversion: effectiveConversion,
     setConversion: settings.setConversion,
+    userPresets: settings.userPresets,
+    setUserPresets: settings.setUserPresets,
     setShortcutsEnabled: settings.setShortcutsEnabled,
     setShortcutBindings: settings.setShortcutBindings,
     shortcutsEnabled: settings.shortcutsEnabled,
@@ -315,6 +322,7 @@ export function useAppController(): UseAppControllerResult {
       shortcuts: { enabled: settings.shortcutsEnabled, bindings: settings.shortcutBindings },
       replacements: settings.replacements,
       conversion: effectiveConversion,
+      ...(settings.userPresets.length > 0 ? { user_presets: settings.userPresets } : {}),
       ...next,
     }),
     [
@@ -328,6 +336,7 @@ export function useAppController(): UseAppControllerResult {
       settings.shortcutsEnabled,
       settings.shortcutBindings,
       settings.replacements,
+      settings.userPresets,
       effectiveConversion,
       input.input,
     ],
@@ -375,7 +384,10 @@ export function useAppController(): UseAppControllerResult {
       onRestoreLastInputChange: actions.onRestoreLastInputChange,
       onClearSavedInput: clearSavedInput,
       presets: rules.presets,
+      userPresets: settings.userPresets,
       onApplyPreset: actions.onApplyPreset,
+      onSaveUserPreset: actions.onSaveUserPreset,
+      onDeleteUserPreset: actions.onDeleteUserPreset,
       outputMode: settings.outputMode,
       layoutMode: settings.layoutMode,
       onOutputModeChange: actions.onOutputModeChange,
@@ -419,7 +431,10 @@ export function useAppController(): UseAppControllerResult {
       actions.onRestoreLastInputChange,
       clearSavedInput,
       rules.presets,
+      settings.userPresets,
       actions.onApplyPreset,
+      actions.onSaveUserPreset,
+      actions.onDeleteUserPreset,
       settings.outputMode,
       settings.layoutMode,
       actions.onOutputModeChange,

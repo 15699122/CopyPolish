@@ -25,10 +25,11 @@ pub fn presets() -> Vec<Preset> {
             key: PDF_CLEANING.to_string(),
             name: "PDF 清洗".to_string(),
             description:
-                "适合从 PDF/CAJ 复制的文本：启用不可见字符、不可断空格、来源空白和引用角标清洗。"
+                "适合从 PDF/CAJ 复制的文本：启用控制字符、不可见字符、不可断空格、来源空白和引用角标清洗。"
                     .to_string(),
             selection: RuleSelection::Only {
                 keys: vec![
+                    keys::CLEANUP_CONTROL_CHARS.to_string(),
                     keys::CLEANUP_INVISIBLE_CHARS.to_string(),
                     keys::CLEANUP_NBSP_TO_SPACE.to_string(),
                     keys::CLEANUP_REFERENCE_SQUARE.to_string(),
@@ -108,6 +109,8 @@ mod tests {
             .unwrap();
         match &pdf.selection {
             RuleSelection::Only { keys } => {
+                assert!(keys.iter().any(|key| key == keys::CLEANUP_CONTROL_CHARS));
+                assert!(!keys.iter().any(|key| key == keys::CLEANUP_BIDI_CONTROLS));
                 assert!(keys.iter().any(|key| key == keys::CLEANUP_INVISIBLE_CHARS));
                 assert!(keys.iter().any(|key| key == keys::CLEANUP_NBSP_TO_SPACE));
                 assert!(keys.iter().any(|key| key == keys::CLEANUP_REFERENCE_SQUARE));

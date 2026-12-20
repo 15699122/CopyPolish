@@ -155,8 +155,13 @@ fn render_presets(frame: &mut Frame, app: &App) {
         } else {
             " "
         };
+        let group = if index < app.builtin_preset_count {
+            "内置"
+        } else {
+            "自定义"
+        };
         ListItem::new(format!(
-            "{selected} {} · {}：{}",
+            "{selected} [{group}] {} · {}：{}",
             index + 1,
             preset.name,
             preset.description
@@ -200,13 +205,14 @@ fn render_request(frame: &mut Frame, app: &App) {
     } else {
         for (index, replacement) in app.replacements.iter().enumerate() {
             let marker = if replacement.active { "[x]" } else { "[ ]" };
+            let regex_tag = if replacement.is_regex { " [re]" } else { "" };
             let selected = if index == app.selected_replacement {
                 ">"
             } else {
                 " "
             };
             lines.push(Line::from(format!(
-                "{selected} {marker} {}: {} → {}",
+                "{selected} {marker}{regex_tag} {}: {} → {}",
                 index + 1,
                 if replacement.from.is_empty() {
                     "（空）"

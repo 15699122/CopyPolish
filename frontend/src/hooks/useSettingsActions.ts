@@ -15,6 +15,7 @@ import {
   type ShortcutBindings,
   type ThemeMode,
   type UiScale,
+  type UserPreset,
   type UserSettings,
 } from "@/lib/tauri";
 
@@ -36,6 +37,8 @@ export interface UseSettingsActionsOptions {
   setReplacements?: (replacements: ReplacementPair[]) => void;
   conversion?: CharacterConversion;
   setConversion?: (conversion: CharacterConversion) => void;
+  userPresets?: UserPreset[];
+  setUserPresets?: (presets: UserPreset[]) => void;
   setShortcutsEnabled: (enabled: boolean) => void;
   setShortcutBindings: (bindings: ShortcutBindings) => void;
   shortcutsEnabled: boolean;
@@ -69,6 +72,8 @@ export interface UseSettingsActionsResult {
   onReplacementsChange: (replacements: ReplacementPair[]) => void;
   onConversionChange: (conversion: CharacterConversion) => void;
   onApplyPreset: (preset: Preset) => void;
+  onSaveUserPreset: (name: string) => void;
+  onDeleteUserPreset: (name: string) => void;
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
 }
@@ -92,6 +97,8 @@ export function useSettingsActions({
   setReplacements,
   conversion,
   setConversion,
+  userPresets,
+  setUserPresets,
   setShortcutsEnabled,
   setShortcutBindings,
   shortcutsEnabled,
@@ -103,6 +110,7 @@ export function useSettingsActions({
 }: UseSettingsActionsOptions): UseSettingsActionsResult {
   const activeReplacements = replacements ?? [];
   const activeConversion = conversion ?? "none";
+  const activeUserPresets = userPresets ?? [];
   const conversionAvailable = buildCapabilities?.simplifiedTradConversion ?? false;
   const effectiveConversion = conversionAvailable ? activeConversion : "none";
 
@@ -392,6 +400,32 @@ export function useSettingsActions({
     ],
   );
 
+  const onSaveUserPreset = useCallback(
+    (name: string) => {
+      const next: UserPreset[] = [
+        ...activeUserPresets,
+        {
+          name,
+          enabled: [...enabled],
+          replacements: activeReplacements.map((item) => ({ ...item })),
+          conversion: effectiveConversion,
+        },
+      ];
+      setUserPresets?.(next);
+      persistSettings({ user_presets: next });
+    },
+    [activeReplacements, activeUserPresets, effectiveConversion, enabled, persistSettings, setUserPresets],
+  );
+
+  const onDeleteUserPreset = useCallback(
+    (name: string) => {
+      const next = activeUserPresets.filter((preset) => preset.name !== name);
+      setUserPresets?.(next);
+      persistSettings({ user_presets: next });
+    },
+    [activeUserPresets, persistSettings, setUserPresets],
+  );
+
   return {
     onToggleRule,
     onSetAll,
@@ -410,6 +444,8 @@ export function useSettingsActions({
     onReplacementsChange,
     onConversionChange,
     onApplyPreset,
+    onSaveUserPreset,
+    onDeleteUserPreset,
     onRestoreLastInputChange: handleRestoreLastInputChange,
     onClearSavedInput: handleClearSavedInput,
   };

@@ -108,6 +108,7 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q9 | E2E wdio provider 1.5.0（Rust + JS 同步升级，#98、#101） | `WINDOWS_PASS`（W2 embedded 3/3 与 W4 W3C smoke 2/2 通过） | P1 | 否 |
 | Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_PASS`（2026-12-19 复测：手动模式下纯空格高亮、浅色/深色主题对比度、按钮激活态与纯文本复制均正常） | P1 | 否 |
 | Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_PASS`（中文/空格路径、CRLF、`0`/`1`/`2`、`--diff`、`--stats=json`、mtime 保留与 NTFS junction 拒绝/跳过全部通过） | P1 | 否 |
+| Q12 | M3-1：GUI 自定义预设保存/应用/删除与 `rules.yaml` 持久化（exe 目录与 `%APPDATA%\CopyPolish` 回退、NTFS ACL 保持）；WebView2 中文 IME 在正则模式输入框的组合输入与内联错误显示；CLI `--preset <中文名>` 在 PowerShell / cmd 下的参数编码；Windows Terminal TUI 自定义预设浮层中文名显示；WebView2 粘贴含 NUL/C0/bidi 字符的文本后格式化与纯文本复制结果 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 
 当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
 

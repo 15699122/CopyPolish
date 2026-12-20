@@ -76,15 +76,22 @@ pub enum RuleSelection {
     None,
 }
 
-/// 自定义字面量替换对（有序）。
+/// 自定义替换对（有序）。
 ///
-/// 首版不支持用户正则；`from` 为字面量字符串，按向量顺序依次应用。
-/// 替换在 span 保护前执行，避免破坏 Markdown / URL / 代码结构。
+/// 默认为字面量替换（`is_regex = false`）；显式开启 `is_regex` 后使用 Rust
+/// `regex` 语法（`multi_line(true)`、无回溯、线性时间保证），替换模板支持
+/// `$1`、`${name}`、`$$`。替换在 span 保护前执行，避免破坏 Markdown / URL / 代码结构。
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ReplacementPair {
     pub from: String,
     pub to: String,
     pub active: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub is_regex: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// 字符转换模式。简转繁与繁转简互斥，由请求模型在类型层面保证。
@@ -115,6 +122,7 @@ impl Default for ReplacementPair {
             from: String::new(),
             to: String::new(),
             active: true,
+            is_regex: false,
         }
     }
 }
@@ -136,6 +144,11 @@ pub const MAX_FORMAT_INPUT_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_RULE_SELECTION_KEYS: usize = 500;
 pub const MAX_REPLACEMENTS: usize = 200;
 pub const MAX_REPLACEMENT_FIELD_BYTES: usize = 16 * 1024;
+pub const MAX_REGEX_REPLACEMENTS: usize = 32;
+pub const MAX_REGEX_PATTERN_BYTES: usize = 1024;
+pub const REGEX_SIZE_LIMIT: usize = 512 * 1024;
+pub const REGEX_DFA_SIZE_LIMIT: usize = 1024 * 1024;
+pub const REGEX_NEST_LIMIT: u32 = 64;
 
 impl FormatRequest {
     /// 校验请求资源规模，避免异常调用方造成无界内存/CPU 消耗。
@@ -160,6 +173,7 @@ impl FormatRequest {
                 MAX_REPLACEMENTS
             ));
         }
+        let mut regex_count = 0usize;
         for pair in &self.replacements {
             if pair.from.len() > MAX_REPLACEMENT_FIELD_BYTES
                 || pair.to.len() > MAX_REPLACEMENT_FIELD_BYTES
@@ -168,6 +182,20 @@ impl FormatRequest {
                     "replacement fields exceed the {} KiB limit",
                     MAX_REPLACEMENT_FIELD_BYTES / 1024
                 ));
+            }
+            if pair.is_regex {
+                regex_count += 1;
+                if regex_count > MAX_REGEX_REPLACEMENTS {
+                    return Err(format!(
+                        "regex replacements exceed the {MAX_REGEX_REPLACEMENTS} item limit"
+                    ));
+                }
+                if pair.from.len() > MAX_REGEX_PATTERN_BYTES {
+                    return Err(format!(
+                        "regex replacement pattern exceeds the {} KiB limit",
+                        MAX_REGEX_PATTERN_BYTES / 1024
+                    ));
+                }
             }
         }
         Ok(())
@@ -213,6 +241,7 @@ mod tests {
                     from: "a".repeat(MAX_REPLACEMENT_FIELD_BYTES),
                     to: "b".repeat(MAX_REPLACEMENT_FIELD_BYTES),
                     active: true,
+                    is_regex: false,
                 };
                 MAX_REPLACEMENTS
             ],

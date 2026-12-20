@@ -59,6 +59,7 @@ fn detailed_counts_blank_line_cleanup_and_custom_replacements() {
             from: "foo".to_string(),
             to: "bar".to_string(),
             active: true,
+            is_regex: false,
         }],
         conversion: CharacterConversion::None,
     };

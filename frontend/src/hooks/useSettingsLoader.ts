@@ -19,6 +19,7 @@ import {
   type UiScale,
   type OutputMode,
   type LayoutMode,
+  type UserPreset,
 } from "@/lib/tauri";
 
 export interface UseSettingsLoaderOptions {
@@ -55,6 +56,8 @@ export interface UseSettingsLoaderResult {
   setReplacements: (replacements: ReplacementPair[]) => void;
   conversion: CharacterConversion;
   setConversion: (conversion: CharacterConversion) => void;
+  userPresets: UserPreset[];
+  setUserPresets: (presets: UserPreset[]) => void;
   /** 启动时恢复上次输入的隐私开关（默认关闭）。 */
   restoreLastInput: boolean;
   setRestoreLastInput: (enabled: boolean) => void;
@@ -83,6 +86,7 @@ export function useSettingsLoader({
   );
   const [replacements, setReplacements] = useState<ReplacementPair[]>([]);
   const [conversion, setConversion] = useState<CharacterConversion>("none");
+  const [userPresets, setUserPresets] = useState<UserPreset[]>([]);
   const [restoreLastInput, setRestoreLastInput] = useState(false);
   const [settingsLoadNotices, setSettingsLoadNotices] = useState<SettingsLoadNotice[]>([]);
   const [settingsPath, setSettingsPath] = useState<string | null>(null);
@@ -169,6 +173,7 @@ export function useSettingsLoader({
         }
         setReplacements(saved.replacements ?? []);
         setConversion(restoredConversion);
+        setUserPresets(saved.user_presets ?? []);
         setSettingsLoadNotices(saved.notices ?? []);
         // 隐私默认：仅当用户显式开启“恢复上次输入”时才把正文放回输入框。
         const allowRestoreInput = saved.restore_last_input === true;
@@ -217,6 +222,8 @@ export function useSettingsLoader({
     setReplacements,
     conversion,
     setConversion,
+    userPresets,
+    setUserPresets,
     restoreLastInput,
     setRestoreLastInput,
     settingsLoadNotices,

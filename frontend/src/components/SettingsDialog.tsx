@@ -35,6 +35,7 @@ import type {
   UiScale,
   OutputMode,
   LayoutMode,
+  UserPreset,
 } from "@/lib/tauri";
 
 interface SettingsDialogProps {
@@ -76,7 +77,10 @@ interface SettingsDialogProps {
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
   presets: Preset[];
+  userPresets?: UserPreset[];
   onApplyPreset: (preset: Preset) => void;
+  onSaveUserPreset?: (name: string) => void;
+  onDeleteUserPreset?: (name: string) => void;
   outputMode: OutputMode;
   layoutMode: LayoutMode;
   onOutputModeChange: (mode: OutputMode) => void;
@@ -88,7 +92,7 @@ type SettingsCategoryId = "rules" | "transform" | "output" | "appearance" | "sho
 
 const SETTINGS_CATEGORIES: { id: SettingsCategoryId; title: string; description: string }[] = [
   { id: "rules", title: "排版规则", description: "先选工作流预设，再逐条微调规则" },
-  { id: "transform", title: "替换与转换", description: "按顺序管理字面量替换与简繁转换" },
+  { id: "transform", title: "替换与转换", description: "按顺序管理字面量或正则替换与简繁转换" },
   { id: "output", title: "编辑与输出", description: "选择输出刷新方式与输入输出布局" },
   { id: "appearance", title: "外观显示", description: "切换主题、字体、字号与界面缩放" },
   { id: "shortcuts", title: "快捷键", description: "启用、修改或恢复默认组合键" },
@@ -134,7 +138,10 @@ export function SettingsDialog({
   onRestoreLastInputChange,
   onClearSavedInput,
   presets,
+  userPresets,
   onApplyPreset,
+  onSaveUserPreset,
+  onDeleteUserPreset,
   outputMode,
   layoutMode,
   onOutputModeChange,
@@ -200,7 +207,13 @@ export function SettingsDialog({
             <div className="space-y-6 pb-4" key={activeCategory}>
               {activeCategory === "rules" && (
                 <section className="space-y-4" aria-label="排版规则">
-                  <PresetsSection presets={presets} onApplyPreset={onApplyPreset} />
+                  <PresetsSection
+                    presets={presets}
+                    userPresets={userPresets}
+                    onApplyPreset={onApplyPreset}
+                    onSaveUserPreset={onSaveUserPreset}
+                    onDeleteUserPreset={onDeleteUserPreset}
+                  />
                   <RulesSection rules={rules} enabledSet={enabledSet} onToggleRule={onToggleRule} />
                 </section>
               )}

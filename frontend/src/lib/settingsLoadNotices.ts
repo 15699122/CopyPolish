@@ -9,6 +9,7 @@ export const SETTINGS_LOAD_NOTICE_TEXT: Record<SettingsLoadNotice, string> = {
   backup_settings_corrupt: "备份文件损坏，当前 rules.yaml 仍可正常使用。",
   using_app_data_fallback:
     "程序目录不可写，设置已改用应用数据目录保存（设置窗口底部可见实际路径）。",
+  user_presets_sanitized: "部分自定义预设无效或重名，已自动忽略。",
 };
 
 export function settingsLoadNoticeText(notice: SettingsLoadNotice): string {

@@ -104,3 +104,19 @@
       - cleanup.nbsp-to-space
   input: "hello\u00A0world\u202F2026 与 `a\u00A0b`"
   expected: "hello world 2026 与 `a\u00A0b`"
+
+- name: 删除非 RTL 行的双向控制符并保护代码与 RTL 行
+  selection:
+    mode: only
+    keys:
+      - cleanup.bidi-controls
+  input: "价格\u202E12\u202C元\u200E\u061C与`a\u200Eb`\nשלום \u200E123\u200F"
+  expected: "价格12元与 `a\u200Eb`\nשלום \u200E123\u200F"
+
+- name: 将 VT/FF/NEL 转为普通空格并删除其他 C0/DEL/C1 控制符
+  selection:
+    mode: only
+    keys:
+      - cleanup.control-chars
+  input: "甲\u000B乙\u000C丙\u0085丁\u0007戊\u007F己\u0090与`a\u0007b`"
+  expected: "甲 乙 丙 丁戊己与 `a\u0007b`"
