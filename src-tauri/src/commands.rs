@@ -44,7 +44,7 @@ impl CommandError {
     }
 }
 
-fn map_engine_error(error: String) -> CommandError {
+pub(crate) fn map_engine_error(error: String) -> CommandError {
     if error.contains("input text exceeds") {
         return CommandError::new(
             CommandErrorCode::InputTooLarge,
@@ -293,15 +293,40 @@ pub fn get_settings_path() -> Result<String, CommandError> {
 
 /// save_user_settings(settings)：写入 exe 同目录设置文件；失败时返回 CommandError。
 /// 归一化规则 key：旧 key 迁移、未知 key 丢弃，避免无效数据被回写。
+/// 写入成功后同步托盘与全局热键运行态。
 #[tauri::command]
 pub fn save_user_settings(
+    app: tauri::AppHandle,
     settings: crate::user_settings::UserSettings,
 ) -> Result<(), CommandError> {
     let mut settings = settings;
     settings.enabled = engine::normalize_rule_keys(&settings.enabled);
     let _ = crate::user_settings::sanitize_user_settings(&mut settings);
     crate::user_settings::validate_user_settings(&settings).map_err(map_settings_error)?;
-    crate::user_settings::save(&settings).map_err(map_settings_error)
+    crate::user_settings::save(&settings).map_err(map_settings_error)?;
+    crate::desktop::sync_from_settings(&app, &settings);
+    Ok(())
+}
+
+/// 返回桌面运行态只读快照（托盘/全局热键状态），不含敏感信息。
+#[tauri::command]
+pub fn get_desktop_runtime_status(app: tauri::AppHandle) -> crate::desktop::DesktopRuntimeStatus {
+    use tauri::Manager;
+    app.try_state::<crate::desktop::DesktopRuntimeState>()
+        .map(|s| s.status_snapshot())
+        .unwrap_or(crate::desktop::DesktopRuntimeStatus {
+            tray_active: false,
+            tray_error: None,
+            hotkey_status: crate::desktop::HotkeyStatus::Disabled,
+            hotkey_binding: None,
+            hotkey_error: None,
+        })
+}
+
+/// 显式执行一次剪贴板排版并返回安全结果 DTO。
+#[tauri::command]
+pub fn format_clipboard_now(app: tauri::AppHandle) -> crate::desktop::ClipboardFormatOutcome {
+    crate::desktop::trigger_format_clipboard(&app)
 }
 
 /// 逐条校验自定义替换项（供 GUI 行内错误提示）。

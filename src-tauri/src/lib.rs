@@ -2,6 +2,7 @@
 // 不依赖任何 Python / PyO3，也不受历史 12 条规则清单的架构约束。
 
 mod commands;
+mod desktop;
 pub mod engine;
 mod user_settings;
 
@@ -12,7 +13,8 @@ compile_error!("e2e-wdio and e2e-webdriver cannot be enabled together");
 pub mod tui;
 
 pub fn run() {
-    let builder = tauri::Builder::default();
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_global_shortcut::Builder::new().build());
 
     #[cfg(feature = "e2e-wdio")]
     let builder = builder
@@ -23,6 +25,11 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_webdriver::init());
 
     builder
+        .setup(|app| {
+            desktop::setup(app.handle());
+            Ok(())
+        })
+        .on_window_event(desktop::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::get_build_capabilities,
             commands::format_text,
@@ -35,7 +42,14 @@ pub fn run() {
             commands::save_user_settings,
             commands::validate_replacements,
             commands::validate_user_preset_name,
+            commands::get_desktop_runtime_status,
+            commands::format_clipboard_now,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                desktop::cleanup_on_exit(app_handle);
+            }
+        });
 }
