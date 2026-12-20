@@ -41,7 +41,7 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 - [x] M3-1B 可选 Regex 替换（显式 `is_regex` 开关、Rust `regex` 线性时间与 `RegexBuilder` 上限、`$1`/`${name}`/`$$` 模板校验、严格报错 + `validate_replacements` 行内提示、保存侧 2 MiB 上限）；
 - [x] M3-1C 安全控制符清洗规则（拆分为默认关闭的 `cleanup.bidi-controls` 与 `cleanup.control-chars`，前者行级 RTL 守卫、后者 VT/FF/NEL 转空格并纳入 `pdf-cleaning`，规则总数 23 → 25）；
 - [ ] M3 后续候选：JSON 导入导出（暂不引入文件对话框依赖，`rules.yaml` 可直接备份）；
-- [ ] 显式全局热键 + 托盘（仅在用户按键时读取剪贴板，**不做后台剪贴板监听**）；
+- [x] M3-2 显式全局热键 + 系统托盘剪贴板排版（默认全部关闭纯 opt-in；后端直连纯文本 `arboard 3.6` + `tauri` `tray-icon` + `tauri-plugin-global-shortcut 2.4.1`，0 残留 `glib 0.18.5`；1 MiB 保护、空/非文本/无改动不回写、Linux Wayland 优雅降级、托盘 Tooltip + 窗口 Event Toast 双通道反馈；Windows 原生验收登记为 `Q13`）；
 - [ ] 简繁转换正式化（发布资产是否默认启用 `simplified-trad-conversion`，依赖 Q5 Windows 验证）；
 - [ ] TUI 脱离 Beta（Windows Terminal 交互 Q2 / `WIN-MANUAL-001` 通过为前置）。
 

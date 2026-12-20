@@ -109,6 +109,7 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_PASS`（2026-12-19 复测：手动模式下纯空格高亮、浅色/深色主题对比度、按钮激活态与纯文本复制均正常） | P1 | 否 |
 | Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_PASS`（中文/空格路径、CRLF、`0`/`1`/`2`、`--diff`、`--stats=json`、mtime 保留与 NTFS junction 拒绝/跳过全部通过） | P1 | 否 |
 | Q12 | M3-1：GUI 自定义预设保存/应用/删除与 `rules.yaml` 持久化（exe 目录与 `%APPDATA%\CopyPolish` 回退、NTFS ACL 保持）；WebView2 中文 IME 在正则模式输入框的组合输入与内联错误显示；CLI `--preset <中文名>` 在 PowerShell / cmd 下的参数编码；Windows Terminal TUI 自定义预设浮层中文名显示；WebView2 粘贴含 NUL/C0/bidi 字符的文本后格式化与纯文本复制结果 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q13 | M3-2：显式全局热键（失焦/最小化单次触发、冲突降级）、系统托盘图标/DPI/Tooltip/菜单、「关闭最小化到托盘」与彻底退出无残留（进程/幽灵图标/热键释放）、非文本剪贴板零破坏、中文/多行/Emoji 回写 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
 
 当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
 
@@ -212,6 +213,20 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 - exact behavior to verify：在 PowerShell 7 下对含中文/空格路径与 CRLF 文档执行 `copypolish-tui.exe --check`（核对 `$LASTEXITCODE` 为 `0`/`1`/`2`）、`--check --diff`、`--check --stats=json`（验证 stdout 为合法 UTF-8 JSON 可被 `ConvertFrom-Json` 解析）、目录递归 `--in-place`（验证 CRLF 保留与无改动文件 `LastWriteTime` 不变），以及对 NTFS junction 执行 `--in-place` 被拒绝（退出码 `2`）且目录遍历跳过 junction；
 - prerequisite：Windows 原生 checkout，执行 `cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui`；
 - expected result：路径、编码、CRLF、原子写入、junction 拒绝与退出码全部符合设计契约；可与 Q1 / Q2 在同一次 Windows Terminal 会话中合并验收。
+
+#### Q13 — M3-2 显式全局热键与系统托盘剪贴板排版原生验收
+
+- related change：M3-2 显式全局热键与系统托盘剪贴板排版（`docs/roadmap.md` M3-2）；
+- relevant files / modules：`src-tauri/src/desktop/`、`src-tauri/src/user_settings/desktop.rs`、`frontend/src/components/settings/GlobalHotkeySection.tsx`、`frontend/src/components/settings/TraySection.tsx`、`frontend/src/hooks/useClipboardFormatToast.ts`；
+- why Windows validation is required：Win32 `RegisterHotKey` 全局热键与冲突降级、系统托盘 DPI 与 Tooltip 刷新、无边框窗口 `CloseRequested` 最小化到托盘、彻底退出后任务管理器无残留进程 / 任务栏无幽灵托盘图标 / 热键释放、以及真实 Windows 剪贴板非文本（图片/文件）零破坏均只能在 Windows 原生桌面验收；
+- exact behavior to verify：
+  1. 开启全局热键后，在主窗口失焦或最小化状态下于记事本/浏览器中按下组合键，验证单次触发排版；测试与系统/其他应用冲突时的降级提示不崩溃；
+  2. 托盘图标正常显示（DPI 清晰）、悬停 Tooltip 随排版结果更新、左键唤醒主窗口、右键菜单「显示 / 隐藏主窗口」「立即排版剪贴板」「退出文案净排」均正常；
+  3. `close_to_tray=false` 时点关闭直接退出；`close_to_tray=true` 时点关闭隐藏至托盘，点托盘「退出文案净排」后任务管理器确认无残留 `CopyPolish.exe`、任务栏无幽灵托盘图标、全局热键已释放；
+  4. 截图/复制图片或文件后触发热键或托盘菜单，确认跳过且原图片/文件仍可正常粘贴；
+  5. 复制含中英混排、CRLF 多行与 Emoji 的纯文本，验证排版后准确回写且粘贴无乱码；对已规范文本再次触发确认不重复覆盖。
+- prerequisite：Windows 原生 checkout，构建桌面版应用（`npm run build:app --prefix e2e` 或 `npm run tauri:build`）；
+- expected result：全局热键、托盘生命周期、非文本保护与纯文本回写全部符合安全契约，无崩溃与资源残留。
 
 ### 4.3 集中验证计划（Windows Validation Preparation 输出）
 
