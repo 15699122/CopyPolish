@@ -1,5 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 /**
  * Tauri command 薄封装（唯一合法入口）。
@@ -364,7 +365,108 @@ export type SettingsLoadNotice =
   | "primary_settings_corrupt_no_usable_backup"
   | "backup_settings_corrupt"
   | "using_app_data_fallback"
-  | "user_presets_sanitized";
+  | "user_presets_sanitized"
+  | "desktop_settings_sanitized";
+
+export interface GlobalHotkeySettings {
+  enabled: boolean;
+  binding: string;
+  target: string;
+}
+
+export interface TraySettings {
+  enabled: boolean;
+  close_to_tray: boolean;
+}
+
+export const DEFAULT_GLOBAL_HOTKEY_SETTINGS: GlobalHotkeySettings = {
+  enabled: false,
+  binding: "CtrlOrCmd+Alt+Shift+KeyF",
+  target: "current",
+};
+
+export const DEFAULT_TRAY_SETTINGS: TraySettings = {
+  enabled: false,
+  close_to_tray: false,
+};
+
+export function isDefaultGlobalHotkeySettings(value: GlobalHotkeySettings): boolean {
+  return (
+    value.enabled === DEFAULT_GLOBAL_HOTKEY_SETTINGS.enabled &&
+    value.binding === DEFAULT_GLOBAL_HOTKEY_SETTINGS.binding &&
+    value.target === DEFAULT_GLOBAL_HOTKEY_SETTINGS.target
+  );
+}
+
+export function isDefaultTraySettings(value: TraySettings): boolean {
+  return (
+    value.enabled === DEFAULT_TRAY_SETTINGS.enabled &&
+    value.close_to_tray === DEFAULT_TRAY_SETTINGS.close_to_tray
+  );
+}
+
+export type HotkeyStatus = "disabled" | "active" | "failed" | "unsupported";
+
+export interface DesktopRuntimeStatus {
+  trayActive: boolean;
+  trayError: string | null;
+  hotkeyStatus: HotkeyStatus;
+  hotkeyBinding: string | null;
+  hotkeyError: string | null;
+}
+
+export type ClipboardFormatStatus =
+  | "formatted"
+  | "unchanged"
+  | "skipped_empty"
+  | "skipped_non_text"
+  | "skipped_too_large"
+  | "busy"
+  | "error";
+
+export interface ClipboardFormatOutcome {
+  status: ClipboardFormatStatus;
+  totalChanges: number;
+  message: string;
+  errorCode?: string;
+}
+
+/** 读取桌面端托盘与全局热键运行态；浏览器演示模式返回静态默认态。 */
+export async function getDesktopRuntimeStatus(): Promise<DesktopRuntimeStatus> {
+  if (!isTauri()) {
+    return {
+      trayActive: false,
+      trayError: null,
+      hotkeyStatus: "disabled",
+      hotkeyBinding: null,
+      hotkeyError: null,
+    };
+  }
+  return invoke<DesktopRuntimeStatus>("get_desktop_runtime_status");
+}
+
+/** 显式触发一次后端剪贴板排版；浏览器演示模式返回安全提示。 */
+export async function formatClipboardNow(): Promise<ClipboardFormatOutcome> {
+  if (!isTauri()) {
+    return {
+      status: "error",
+      totalChanges: 0,
+      message: "浏览器演示模式不支持剪贴板全局排版。",
+      errorCode: "internal",
+    };
+  }
+  return invoke<ClipboardFormatOutcome>("format_clipboard_now");
+}
+
+/** 监听后端剪贴板排版结果事件（载荷不含正文）；浏览器演示模式返回空清理函数。 */
+export async function onClipboardFormatResult(
+  handler: (outcome: ClipboardFormatOutcome) => void,
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<ClipboardFormatOutcome>("clipboard-format-result", (event) => {
+    handler(event.payload);
+  });
+}
 
 export interface UserSettings {
   enabled: string[];
@@ -382,6 +484,10 @@ export interface UserSettings {
   restore_last_input?: boolean;
   /** 用户自定义预设（可选）。 */
   user_presets?: UserPreset[];
+  /** 全局剪贴板排版热键（可选，默认关闭）。 */
+  global_hotkey?: GlobalHotkeySettings;
+  /** 系统托盘与关闭行为（可选，默认关闭）。 */
+  tray?: TraySettings;
 }
 
 /** 隐私开关读取归一化：缺失/非法值一律按关闭处理（隐私优先默认）。 */
@@ -421,6 +527,8 @@ export async function getUserSettings(): Promise<LoadedUserSettings | null> {
         conversion: ensureCharacterConversion(parsed.conversion),
         restore_last_input: ensureRestoreLastInput(parsed.restore_last_input),
         user_presets: ensureUserPresets(parsed.user_presets),
+        global_hotkey: ensureGlobalHotkeySettings(parsed.global_hotkey),
+        tray: ensureTraySettings(parsed.tray),
         notices: [],
       };
     } catch {
@@ -447,6 +555,8 @@ export async function getUserSettings(): Promise<LoadedUserSettings | null> {
     conversion: ensureCharacterConversion(settings.conversion),
     restore_last_input: ensureRestoreLastInput(settings.restore_last_input),
     user_presets: ensureUserPresets(settings.user_presets),
+    global_hotkey: ensureGlobalHotkeySettings(settings.global_hotkey),
+    tray: ensureTraySettings(settings.tray),
     notices: loaded.notices ?? [],
   };
 }
@@ -553,4 +663,30 @@ function ensureUserPresets(value: unknown): UserPreset[] {
       replacements: ensureReplacements(item.replacements),
       conversion: ensureCharacterConversion(item.conversion),
     }));
+}
+
+function ensureGlobalHotkeySettings(value: unknown): GlobalHotkeySettings {
+  if (typeof value !== "object" || value === null) return { ...DEFAULT_GLOBAL_HOTKEY_SETTINGS };
+  const raw = value as Partial<GlobalHotkeySettings>;
+  return {
+    enabled: raw.enabled === true,
+    binding:
+      typeof raw.binding === "string" && raw.binding.trim().length > 0
+        ? raw.binding.trim()
+        : DEFAULT_GLOBAL_HOTKEY_SETTINGS.binding,
+    target:
+      typeof raw.target === "string" && raw.target.trim().length > 0
+        ? raw.target.trim()
+        : DEFAULT_GLOBAL_HOTKEY_SETTINGS.target,
+  };
+}
+
+function ensureTraySettings(value: unknown): TraySettings {
+  if (typeof value !== "object" || value === null) return { ...DEFAULT_TRAY_SETTINGS };
+  const raw = value as Partial<TraySettings>;
+  const enabled = raw.enabled === true;
+  return {
+    enabled,
+    close_to_tray: enabled && raw.close_to_tray === true,
+  };
 }

@@ -6,6 +6,12 @@
 
 ### Added
 
+- M3-2 显式全局热键与系统托盘剪贴板排版（默认关闭，纯 opt-in）：
+  - **依赖与安全基线**：启用 `tauri` `tray-icon` feature，桌面端新增 `tauri-plugin-global-shortcut 2.4.1` 与纯文本 `arboard 3.6`（`default-features = false`，Linux 启用 `wayland-data-control`，无 `image` 编解码链）；验证 `glib` 仅保留 `0.22.9`（0 残留 `glib 0.18.5`），0 新增 npm 包与 WebView 插件权限；同步刷新 `docs/licenses.md`。
+  - **显式单次剪贴板排版**：仅在用户按下全局热键（默认 `CtrlOrCmd+Alt+Shift+KeyF`，支持目标配置选择「当前规则配置」/内置预设/M3-1 自定义预设）或点击托盘菜单「立即排版剪贴板」时读取一次剪贴板（严禁后台轮询/监听）；内建重入守卫与 250ms 节流、1 MiB UTF-8 保护阈值，空/纯空白、非纯文本（图片/文件）、超阈值、引擎报错（含非法正则）或无改动时绝不覆盖原剪贴板。
+  - **系统托盘与退出清理**：复用 `app.default_window_icon()` 动态创建/销毁托盘，提供「显示 / 隐藏主窗口」「立即排版剪贴板」「退出文案净排」菜单；`close_to_tray` 默认 `false` 且仅在托盘确实可用时拦截关闭；彻底退出时注销热键并移除托盘图标，零残留。Linux Wayland 下优雅降级并提示。
+  - **轻量双通道反馈与设置 UI**：更新托盘 Tooltip 并向可见主窗口发送 `clipboard-format-result` 事件展示 3 秒轻量状态条（载荷不含正文，不引入 `tauri-plugin-notification`）。`rules.yaml` 新增可选字段 `global_hotkey` 与 `tray`（默认态不写入 YAML，配合 `sanitize_user_settings()` 与 `desktop_settings_sanitized` 软归一化）；全局热键位于「快捷键」分类，托盘与关闭行为位于「编辑与输出」分类底部（浏览器演示模式禁用并提示）。
+  - `docs/validation/windows.md` 新增 `Q13`（`WINDOWS_VERIFICATION_PENDING`）。
 - M3-1 自定义预设、可选 Regex 替换与安全控制符清洗：
   - **M3-1C（规则 23 → 25）**：新增两条默认关闭的清洗规则：`cleanup.bidi-controls`（删除 `U+200E`/`U+200F`/`U+061C`/`U+202A–U+202E`/`U+2066–U+2069`，同行含希伯来语/阿拉伯语等强 RTL 字母时整行保留；不进 `pdf-cleaning`）与 `cleanup.control-chars`（VT/FF/NEL 转 ASCII 空格，其余 C0 除 `\t`/`\n`、DEL、C1 删除；纳入 `pdf-cleaning`）。两者均排在 `cleanup.invisible-chars` 之前，受代码/URL/公式/Front Matter 保护，不是源码 Trojan Source 扫描器。
   - **M3-1B（可选 Regex 替换）**：`ReplacementPair` 新增可选字段 `is_regex`（默认 `false` 且为 `false` 时不写入 YAML）。开启后使用线性时间 Rust `regex`（`multi_line(true)`、`size_limit=512 KiB`、`dfa_size_limit=1 MiB`、`nest_limit=64`、上限 32 条 / 1 KiB），模板支持 `$1`/`${name}`/`$$` 并在编译期校验缺失捕获组，零长度匹配不替换；非法正则在格式化时严格报错（CLI 退出码 `2`，GUI 保留上次结果并提示），设置层不编译正则以免损坏整份 `rules.yaml`。新增 `validate_replacements` IPC 命令与 GUI 防抖行内提示。

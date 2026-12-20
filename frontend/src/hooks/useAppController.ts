@@ -1,13 +1,21 @@
-import { useCallback, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import {
+  DEFAULT_GLOBAL_HOTKEY_SETTINGS,
+  DEFAULT_TRAY_SETTINGS,
+  getDesktopRuntimeStatus,
+  isDefaultGlobalHotkeySettings,
+  isDefaultTraySettings,
   isTauri,
   type CharacterConversion,
   type BuildCapabilities,
+  type ClipboardFormatOutcome,
+  type DesktopRuntimeStatus,
   type DiffSegment,
   type DiffSkipReason,
   type EditorFontSize,
   type FontFamily,
+  type GlobalHotkeySettings,
   type RequestHits,
   type Rule,
   type RuleHit,
@@ -18,6 +26,7 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
   type ThemeMode,
+  type TraySettings,
   type UiScale,
   type OutputMode,
   type LayoutMode,
@@ -26,6 +35,7 @@ import {
 } from "@/lib/tauri";
 
 import { useClearFeedback } from "./useClearFeedback";
+import { useClipboardFormatToast } from "./useClipboardFormatToast";
 import { useClipboardStatus } from "./useClipboardStatus";
 import { useDiffHighlightPreference } from "./useDiffHighlightPreference";
 import { useFormatter } from "./useFormatter";
@@ -86,6 +96,12 @@ export interface SettingsDialogProps {
   layoutMode: LayoutMode;
   onOutputModeChange: (mode: OutputMode) => void;
   onLayoutModeChange: (mode: LayoutMode) => void;
+  globalHotkey: GlobalHotkeySettings;
+  onGlobalHotkeyChange: (next: GlobalHotkeySettings) => void;
+  tray: TraySettings;
+  onTrayChange: (next: TraySettings) => void;
+  desktopRuntimeStatus: DesktopRuntimeStatus;
+  isDemoMode: boolean;
 }
 
 export interface UseAppControllerResult {
@@ -115,6 +131,7 @@ export interface UseAppControllerResult {
   copyAndClear: () => Promise<void>;
   cleared: boolean;
   onClear: () => void;
+  clipboardToast: ClipboardFormatOutcome | null;
   settingsDialogProps: SettingsDialogProps;
   onMinimize: () => Promise<void>;
   onToggleMaximize: () => Promise<void>;
@@ -131,6 +148,14 @@ export function useAppController(): UseAppControllerResult {
   const dialog = useSettingsDialog();
   const diffHighlightPref = useDiffHighlightPreference();
   const isDemoMode = !isTauri();
+  const clipboardToast = useClipboardFormatToast();
+  const [desktopRuntimeStatus, setDesktopRuntimeStatus] = useState<DesktopRuntimeStatus>({
+    trayActive: false,
+    trayError: null,
+    hotkeyStatus: "disabled",
+    hotkeyBinding: null,
+    hotkeyError: null,
+  });
 
   // ---- 2. 格式化 ----
   const rulesRef = useRef<Rule[]>([]);
@@ -242,6 +267,8 @@ export function useAppController(): UseAppControllerResult {
     setConversion: settings.setConversion,
     userPresets: settings.userPresets,
     setUserPresets: settings.setUserPresets,
+    setGlobalHotkey: settings.setGlobalHotkey,
+    setTray: settings.setTray,
     setShortcutsEnabled: settings.setShortcutsEnabled,
     setShortcutBindings: settings.setShortcutBindings,
     shortcutsEnabled: settings.shortcutsEnabled,
@@ -283,8 +310,32 @@ export function useAppController(): UseAppControllerResult {
     uiScale: settings.uiScale,
   });
 
-  // ---- 11. 窗口控制 ----
+  // ---- 11. 窗口控制与桌面运行态刷新 ----
   const windowControls = useWindowControls({ onError: formatter.reportError });
+  useEffect(() => {
+    if (isDemoMode) return;
+    let active = true;
+    const refresh = () => {
+      void getDesktopRuntimeStatus()
+        .then((status) => {
+          if (active) setDesktopRuntimeStatus(status);
+        })
+        .catch(() => {
+          // 忽略运行态读取异常，避免影响主编辑流程。
+        });
+    };
+    refresh();
+    if (persistence.settingsStatus === "saved" || dialog.open) {
+      const timer = window.setTimeout(refresh, 150);
+      return () => {
+        active = false;
+        window.clearTimeout(timer);
+      };
+    }
+    return () => {
+      active = false;
+    };
+  }, [isDemoMode, persistence.settingsStatus, dialog.open]);
 
   // ---- 12. 快捷键 ----
   const formatNow = useCallback(() => {
@@ -323,6 +374,10 @@ export function useAppController(): UseAppControllerResult {
       replacements: settings.replacements,
       conversion: effectiveConversion,
       ...(settings.userPresets.length > 0 ? { user_presets: settings.userPresets } : {}),
+      ...(!isDefaultGlobalHotkeySettings(settings.globalHotkey)
+        ? { global_hotkey: settings.globalHotkey }
+        : {}),
+      ...(!isDefaultTraySettings(settings.tray) ? { tray: settings.tray } : {}),
       ...next,
     }),
     [
@@ -337,6 +392,8 @@ export function useAppController(): UseAppControllerResult {
       settings.shortcutBindings,
       settings.replacements,
       settings.userPresets,
+      settings.globalHotkey,
+      settings.tray,
       effectiveConversion,
       input.input,
     ],
@@ -392,6 +449,12 @@ export function useAppController(): UseAppControllerResult {
       layoutMode: settings.layoutMode,
       onOutputModeChange: actions.onOutputModeChange,
       onLayoutModeChange: actions.onLayoutModeChange,
+      globalHotkey: settings.globalHotkey ?? DEFAULT_GLOBAL_HOTKEY_SETTINGS,
+      onGlobalHotkeyChange: actions.onGlobalHotkeyChange,
+      tray: settings.tray ?? DEFAULT_TRAY_SETTINGS,
+      onTrayChange: actions.onTrayChange,
+      desktopRuntimeStatus,
+      isDemoMode,
     }),
     [
       dialog.open,
@@ -439,6 +502,12 @@ export function useAppController(): UseAppControllerResult {
       settings.layoutMode,
       actions.onOutputModeChange,
       actions.onLayoutModeChange,
+      settings.globalHotkey,
+      actions.onGlobalHotkeyChange,
+      settings.tray,
+      actions.onTrayChange,
+      desktopRuntimeStatus,
+      isDemoMode,
     ],
   );
 
@@ -490,6 +559,7 @@ export function useAppController(): UseAppControllerResult {
     copyAndClear,
     cleared: clear.cleared,
     onClear: clear.clear,
+    clipboardToast,
     settingsDialogProps,
     onMinimize: windowControls.onMinimize,
     onToggleMaximize: windowControls.onToggleMaximize,

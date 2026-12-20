@@ -6,6 +6,7 @@ import {
   type CharacterConversion,
   type EditorFontSize,
   type FontFamily,
+  type GlobalHotkeySettings,
   type LayoutMode,
   type OutputMode,
   type Preset,
@@ -14,6 +15,7 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
   type ThemeMode,
+  type TraySettings,
   type UiScale,
   type UserPreset,
   type UserSettings,
@@ -39,6 +41,8 @@ export interface UseSettingsActionsOptions {
   setConversion?: (conversion: CharacterConversion) => void;
   userPresets?: UserPreset[];
   setUserPresets?: (presets: UserPreset[]) => void;
+  setGlobalHotkey?: (next: GlobalHotkeySettings) => void;
+  setTray?: (next: TraySettings) => void;
   setShortcutsEnabled: (enabled: boolean) => void;
   setShortcutBindings: (bindings: ShortcutBindings) => void;
   shortcutsEnabled: boolean;
@@ -74,6 +78,8 @@ export interface UseSettingsActionsResult {
   onApplyPreset: (preset: Preset) => void;
   onSaveUserPreset: (name: string) => void;
   onDeleteUserPreset: (name: string) => void;
+  onGlobalHotkeyChange: (next: GlobalHotkeySettings) => void;
+  onTrayChange: (next: TraySettings) => void;
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
 }
@@ -99,6 +105,8 @@ export function useSettingsActions({
   setConversion,
   userPresets,
   setUserPresets,
+  setGlobalHotkey,
+  setTray,
   setShortcutsEnabled,
   setShortcutBindings,
   shortcutsEnabled,
@@ -426,6 +434,26 @@ export function useSettingsActions({
     [activeUserPresets, persistSettings, setUserPresets],
   );
 
+  const onGlobalHotkeyChange = useCallback(
+    (next: GlobalHotkeySettings) => {
+      setGlobalHotkey?.(next);
+      persistSettings({ global_hotkey: next });
+    },
+    [persistSettings, setGlobalHotkey],
+  );
+
+  const onTrayChange = useCallback(
+    (next: TraySettings) => {
+      const normalized: TraySettings = {
+        enabled: next.enabled,
+        close_to_tray: next.enabled && next.close_to_tray,
+      };
+      setTray?.(normalized);
+      persistSettings({ tray: normalized });
+    },
+    [persistSettings, setTray],
+  );
+
   return {
     onToggleRule,
     onSetAll,
@@ -446,6 +474,8 @@ export function useSettingsActions({
     onApplyPreset,
     onSaveUserPreset,
     onDeleteUserPreset,
+    onGlobalHotkeyChange,
+    onTrayChange,
     onRestoreLastInputChange: handleRestoreLastInputChange,
     onClearSavedInput: handleClearSavedInput,
   };

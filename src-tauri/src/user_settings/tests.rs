@@ -152,6 +152,7 @@ fn roundtrip_preserves_fields() {
         }],
         conversion: CharacterConversion::SimplifiedToTraditional,
         user_presets: Vec::new(),
+        ..UserSettings::default()
     };
     save_to(&path, &settings).expect("save should succeed");
     assert_eq!(load_from(&path), Some(settings));
@@ -387,6 +388,7 @@ fn legacy_json_settings_are_migrated() {
         replacements: Vec::new(),
         conversion: CharacterConversion::None,
         user_presets: Vec::new(),
+        ..UserSettings::default()
     };
     fs::write(
         dir.join(LEGACY_SETTINGS_FILE_NAME),
@@ -565,6 +567,7 @@ fn roundtrip_preserves_utf8_multibyte() {
         replacements: Vec::new(),
         conversion: CharacterConversion::None,
         user_presets: Vec::new(),
+        ..UserSettings::default()
     };
     save_to(&path, &settings).expect("save should succeed");
     // 文件字节必须是合法 UTF-8 且包含原始字符。

@@ -172,6 +172,50 @@ export function validateBinding(
   return null;
 }
 
+const GLOBAL_HOTKEY_CODE_PATTERN = /^(F[1-9]|F1[0-2]|Key[A-Z]|Digit[0-9])$/;
+const GLOBAL_HOTKEY_BLACKLIST = new Set([
+  "CtrlOrCmd+Alt+Delete",
+  "Alt+F4",
+  "CtrlOrCmd+Shift+Escape",
+  "CtrlOrCmd+KeyW",
+  "CtrlOrCmd+KeyQ",
+  "CtrlOrCmd+KeyT",
+  "CtrlOrCmd+KeyN",
+]);
+
+/**
+ * 校验全局热键绑定（与 Rust `validate_global_hotkey_binding` 同构）。
+ * 若提供已启用的应用内快捷键绑定，重复时给出提示并拒绝保存。
+ */
+export function validateGlobalHotkeyBinding(
+  binding: string,
+  appBindings?: Partial<Record<ShortcutAction, string>>,
+): string | null {
+  const parsed = parseCombo(binding);
+  if (!parsed) return "无法识别的全局热键组合";
+  const modCount =
+    Number(parsed.ctrlOrCmd) + Number(parsed.alt) + Number(parsed.shift);
+  if (!parsed.ctrlOrCmd || modCount < 2) {
+    return "全局热键必须包含 Ctrl/Cmd 及至少两个修饰键";
+  }
+  const normalized = serializeCombo(parsed);
+  if (GLOBAL_HOTKEY_BLACKLIST.has(normalized)) {
+    return "不能使用系统保留的高危快捷键作为全局热键";
+  }
+  if (!GLOBAL_HOTKEY_CODE_PATTERN.test(parsed.code)) {
+    return "全局热键主键仅支持字母（A–Z）、数字（0–9）或功能键（F1–F12）";
+  }
+  if (appBindings) {
+    for (const [action, existing] of Object.entries(appBindings)) {
+      if (existing && parseCombo(existing) && serializeCombo(parseCombo(existing)!) === normalized) {
+        const label = SHORTCUT_ACTION_LABELS[action as ShortcutAction] ?? action;
+        return `该组合键与已启用的应用快捷键「${label}」重复`;
+      }
+    }
+  }
+  return null;
+}
+
 const CODE_DISPLAY_LABELS: Record<string, string> = {
   Enter: "Enter",
   Comma: ",",

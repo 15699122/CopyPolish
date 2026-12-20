@@ -9,6 +9,7 @@ import {
   parseCombo,
   serializeCombo,
   validateBinding,
+  validateGlobalHotkeyBinding,
 } from "./shortcuts";
 
 function keyEvent(
@@ -133,5 +134,24 @@ describe("formatComboForDisplay", () => {
 
   it("非法字符串原样返回", () => {
     expect(formatComboForDisplay("nonsense")).toBe("nonsense");
+  });
+});
+
+describe("validateGlobalHotkeyBinding", () => {
+  it("接受含 CtrlOrCmd 与至少两个修饰键的合法组合", () => {
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+Alt+Shift+KeyF")).toBeNull();
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+Shift+Digit1")).toBeNull();
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+Alt+F9")).toBeNull();
+  });
+
+  it("拒绝单修饰键、系统黑名单、非法键码及与应用快捷键冲突", () => {
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+KeyC")).toContain("至少两个修饰键");
+    expect(validateGlobalHotkeyBinding("Alt+Shift+KeyF")).toContain("至少两个修饰键");
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+Alt+Delete")).toContain("高危");
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+Shift+Escape")).toContain("高危");
+    expect(validateGlobalHotkeyBinding("CtrlOrCmd+Alt+Space")).toContain("仅支持");
+    expect(
+      validateGlobalHotkeyBinding("CtrlOrCmd+Shift+KeyC", DEFAULT_SHORTCUT_BINDINGS),
+    ).toContain("复制结果");
   });
 });

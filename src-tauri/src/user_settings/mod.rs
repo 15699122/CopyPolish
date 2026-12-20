@@ -20,8 +20,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
+pub mod desktop;
 pub mod presets;
 
+pub use desktop::{
+    validate_global_hotkey_binding, GlobalHotkeySettings, TraySettings, DEFAULT_CLIPBOARD_TARGET,
+    MAX_CLIPBOARD_TARGET_BYTES,
+};
 #[cfg(test)]
 pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
 pub use presets::{
@@ -274,6 +279,12 @@ pub struct UserSettings {
     /// 用户自定义预设（可选，空时不写入 YAML 以保持向后兼容）。
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub user_presets: Vec<UserPreset>,
+    /// 全局剪贴板排版热键（可选，默认关闭且默认态不写入 YAML）。
+    #[serde(default, skip_serializing_if = "GlobalHotkeySettings::is_default")]
+    pub global_hotkey: GlobalHotkeySettings,
+    /// 系统托盘与关闭行为（可选，默认关闭且默认态不写入 YAML）。
+    #[serde(default, skip_serializing_if = "TraySettings::is_default")]
+    pub tray: TraySettings,
 }
 
 /// 按隐私开关归一化设置中的用户正文：未开启恢复时清空 `last_input`。
@@ -294,6 +305,9 @@ pub fn sanitize_user_settings(settings: &mut UserSettings) -> Vec<SettingsLoadNo
     let mut notices = Vec::new();
     if presets::sanitize_user_presets(&mut settings.user_presets) {
         notices.push(SettingsLoadNotice::UserPresetsSanitized);
+    }
+    if desktop::sanitize_desktop_settings(settings) {
+        notices.push(SettingsLoadNotice::DesktopSettingsSanitized);
     }
     notices
 }
@@ -376,6 +390,18 @@ pub fn validate_user_settings(settings: &UserSettings) -> Result<(), String> {
             ));
         }
     }
+    if settings.global_hotkey.binding.len() > MAX_SHORTCUT_BINDING_BYTES {
+        return Err(format!(
+            "global hotkey binding exceeds the {} byte limit",
+            MAX_SHORTCUT_BINDING_BYTES
+        ));
+    }
+    if settings.global_hotkey.target.len() > MAX_CLIPBOARD_TARGET_BYTES {
+        return Err(format!(
+            "global hotkey target exceeds the {} byte limit",
+            MAX_CLIPBOARD_TARGET_BYTES
+        ));
+    }
     Ok(())
 }
 
@@ -392,6 +418,8 @@ pub enum SettingsLoadNotice {
     UsingAppDataFallback,
     /// 部分自定义预设无效、冲突、重名或超出数量上限，已自动忽略。
     UserPresetsSanitized,
+    /// 全局热键或托盘设置无效或存在依赖冲突，已自动重置为安全默认值。
+    DesktopSettingsSanitized,
 }
 
 /// 设置加载结果及加载阶段产生的提醒。
