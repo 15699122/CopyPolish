@@ -22,7 +22,7 @@ use super::outcome::{build_outcome, FormatOptions, FormatOutcome, HitRecorder};
 use super::protection::{
     placeholder, restore, space_around_inline_placeholders, space_around_math_placeholders,
 };
-use super::replacements::apply_replacements;
+use super::replacements::{apply_compiled_replacements, compile_replacements, CompiledReplacement};
 use super::spans::{scan_all_spans, TextSpan};
 
 #[cfg(feature = "simplified-trad-conversion")]
@@ -31,7 +31,8 @@ use opencc_fmmseg::{OpenCC, OpenccConfig};
 /// 格式化文本的正式入口。
 pub fn format_text(req: &FormatRequest) -> Result<String, String> {
     req.validate()?;
-    format_text_impl(req, None)
+    let compiled = compile_replacements(&req.replacements)?;
+    format_text_impl(req, &compiled, None)
 }
 
 /// 带命中统计与可选结构化 diff 的详细格式化入口。
@@ -42,8 +43,9 @@ pub fn format_text_detailed(
     opts: &FormatOptions,
 ) -> Result<FormatOutcome, String> {
     req.validate()?;
+    let compiled = compile_replacements(&req.replacements)?;
     let mut recorder = HitRecorder::new();
-    let formatted = format_text_impl(req, Some(&mut recorder))?;
+    let formatted = format_text_impl(req, &compiled, Some(&mut recorder))?;
     Ok(build_outcome(&req.text, formatted, recorder, opts))
 }
 
@@ -242,6 +244,7 @@ fn protect_spans(text: &str, spans: &[TextSpan]) -> ProtectedSpans {
 /// 用 span 划分不可编辑区间，再格式化可编辑内容。
 fn format_text_impl(
     req: &FormatRequest,
+    compiled_replacements: &[CompiledReplacement<'_>],
     mut recorder: Option<&mut HitRecorder>,
 ) -> Result<String, String> {
     let (text, newline) = normalize_newlines(&req.text);
@@ -249,9 +252,9 @@ fn format_text_impl(
     // 1. 跨行来源清洗先处理（连续空行）。
     let text = apply_blank_line_cleanup(&text, &req.selection, recorder.as_deref_mut())?;
 
-    // 2. 请求层：自定义字面量替换与字符转换（均在 span 保护前执行，
+    // 2. 请求层：自定义字面量/正则替换与字符转换（均在 span 保护前执行，
     //    避免破坏 Markdown / URL / 代码结构）。
-    let text = apply_replacements(&text, &req.replacements, recorder.as_deref_mut());
+    let text = apply_compiled_replacements(&text, compiled_replacements, recorder.as_deref_mut());
     let text = apply_character_conversion(&text, req.conversion, recorder.as_deref_mut());
 
     // 3. 在可编辑区间通过 TextEdit 应用清洗、标点/名词规范化规则。
@@ -301,7 +304,8 @@ pub fn format_text_stage_timings(
     timings.push(("blank_line_cleanup", t.elapsed()));
 
     let t = Instant::now();
-    let text = apply_replacements(&text, &req.replacements, None);
+    let compiled = compile_replacements(&req.replacements)?;
+    let text = apply_compiled_replacements(&text, &compiled, None);
     timings.push(("replacements", t.elapsed()));
 
     let t = Instant::now();
