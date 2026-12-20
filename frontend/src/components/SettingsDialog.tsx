@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { ThemeSection } from "@/components/settings/ThemeSection";
 import { DisplaySection } from "@/components/settings/DisplaySection";
 import { ShortcutsSection } from "@/components/settings/ShortcutsSection";
+import { GlobalHotkeySection } from "@/components/settings/GlobalHotkeySection";
+import { TraySection } from "@/components/settings/TraySection";
 import { RulesSection } from "@/components/settings/RulesSection";
 import { ReplacementsSection } from "@/components/settings/ReplacementsSection";
 import { PresetsSection } from "@/components/settings/PresetsSection";
@@ -20,22 +22,27 @@ import { OutputSection } from "@/components/settings/OutputSection";
 import { PrivacySection } from "@/components/settings/PrivacySection";
 import { SettingsFooter, type SettingsStatus } from "@/components/settings/SettingsFooter";
 import { cn } from "@/lib/utils";
-import type {
-  EditorFontSize,
-  FontFamily,
-  CharacterConversion,
-  BuildCapabilities,
-  ReplacementPair,
-  Preset,
-  Rule,
-  SettingsLoadNotice,
-  ShortcutAction,
-  ShortcutBindings,
-  ThemeMode,
-  UiScale,
-  OutputMode,
-  LayoutMode,
-  UserPreset,
+import {
+  DEFAULT_GLOBAL_HOTKEY_SETTINGS,
+  DEFAULT_TRAY_SETTINGS,
+  type DesktopRuntimeStatus,
+  type EditorFontSize,
+  type FontFamily,
+  type GlobalHotkeySettings,
+  type CharacterConversion,
+  type BuildCapabilities,
+  type ReplacementPair,
+  type Preset,
+  type Rule,
+  type SettingsLoadNotice,
+  type ShortcutAction,
+  type ShortcutBindings,
+  type ThemeMode,
+  type TraySettings,
+  type UiScale,
+  type OutputMode,
+  type LayoutMode,
+  type UserPreset,
 } from "@/lib/tauri";
 
 interface SettingsDialogProps {
@@ -85,6 +92,12 @@ interface SettingsDialogProps {
   layoutMode: LayoutMode;
   onOutputModeChange: (mode: OutputMode) => void;
   onLayoutModeChange: (mode: LayoutMode) => void;
+  globalHotkey?: GlobalHotkeySettings;
+  onGlobalHotkeyChange?: (next: GlobalHotkeySettings) => void;
+  tray?: TraySettings;
+  onTrayChange?: (next: TraySettings) => void;
+  desktopRuntimeStatus?: DesktopRuntimeStatus;
+  isDemoMode?: boolean;
 }
 
 /** 设置弹窗编排容器；各分区与状态/持久化行为由 App 注入。 */
@@ -146,7 +159,20 @@ export function SettingsDialog({
   layoutMode,
   onOutputModeChange,
   onLayoutModeChange,
+  globalHotkey,
+  onGlobalHotkeyChange,
+  tray,
+  onTrayChange,
+  desktopRuntimeStatus,
+  isDemoMode = false,
 }: SettingsDialogProps) {
+  const effectiveRuntimeStatus: DesktopRuntimeStatus = desktopRuntimeStatus ?? {
+    trayActive: false,
+    trayError: null,
+    hotkeyStatus: "disabled",
+    hotkeyBinding: null,
+    hotkeyError: null,
+  };
   const [activeCategory, setActiveCategory] = useState<SettingsCategoryId>("rules");
   const activeCategoryMeta = SETTINGS_CATEGORIES.find((category) => category.id === activeCategory)
     ?? SETTINGS_CATEGORIES[0];
@@ -227,12 +253,22 @@ export function SettingsDialog({
                 />
               )}
               {activeCategory === "output" && (
-                <OutputSection
-                  outputMode={outputMode}
-                  layoutMode={layoutMode}
-                  onOutputModeChange={onOutputModeChange}
-                  onLayoutModeChange={onLayoutModeChange}
-                />
+                <>
+                  <OutputSection
+                    outputMode={outputMode}
+                    layoutMode={layoutMode}
+                    onOutputModeChange={onOutputModeChange}
+                    onLayoutModeChange={onLayoutModeChange}
+                  />
+                  {onTrayChange && (
+                    <TraySection
+                      tray={tray ?? DEFAULT_TRAY_SETTINGS}
+                      runtimeStatus={effectiveRuntimeStatus}
+                      isDemoMode={isDemoMode}
+                      onChange={onTrayChange}
+                    />
+                  )}
+                </>
               )}
               {activeCategory === "appearance" && (
                 <>
@@ -253,13 +289,27 @@ export function SettingsDialog({
                 </>
               )}
               {activeCategory === "shortcuts" && (
-                <ShortcutsSection
-                  shortcutsEnabled={shortcutsEnabled}
-                  shortcutBindings={shortcutBindings}
-                  onShortcutsEnabledChange={onShortcutsEnabledChange}
-                  onSaveShortcutBinding={onSaveShortcutBinding}
-                  onResetShortcuts={onResetShortcuts}
-                />
+                <>
+                  <ShortcutsSection
+                    shortcutsEnabled={shortcutsEnabled}
+                    shortcutBindings={shortcutBindings}
+                    onShortcutsEnabledChange={onShortcutsEnabledChange}
+                    onSaveShortcutBinding={onSaveShortcutBinding}
+                    onResetShortcuts={onResetShortcuts}
+                  />
+                  {onGlobalHotkeyChange && (
+                    <GlobalHotkeySection
+                      globalHotkey={globalHotkey ?? DEFAULT_GLOBAL_HOTKEY_SETTINGS}
+                      shortcutsEnabled={shortcutsEnabled}
+                      shortcutBindings={shortcutBindings}
+                      presets={presets}
+                      userPresets={userPresets ?? []}
+                      runtimeStatus={effectiveRuntimeStatus}
+                      isDemoMode={isDemoMode}
+                      onChange={onGlobalHotkeyChange}
+                    />
+                  )}
+                </>
               )}
               {activeCategory === "privacy" && (
                 <PrivacySection

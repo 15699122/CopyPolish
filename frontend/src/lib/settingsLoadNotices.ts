@@ -10,6 +10,7 @@ export const SETTINGS_LOAD_NOTICE_TEXT: Record<SettingsLoadNotice, string> = {
   using_app_data_fallback:
     "程序目录不可写，设置已改用应用数据目录保存（设置窗口底部可见实际路径）。",
   user_presets_sanitized: "部分自定义预设无效或重名，已自动忽略。",
+  desktop_settings_sanitized: "部分全局热键或托盘设置无效或存在冲突，已恢复安全默认值。",
 };
 
 export function settingsLoadNoticeText(notice: SettingsLoadNotice): string {
