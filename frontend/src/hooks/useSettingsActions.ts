@@ -6,6 +6,7 @@ import {
   type CharacterConversion,
   type EditorFontSize,
   type FontFamily,
+  type GlobalHotkeySettings,
   type LayoutMode,
   type OutputMode,
   type Preset,
@@ -14,7 +15,9 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
   type ThemeMode,
+  type TraySettings,
   type UiScale,
+  type UserPreset,
   type UserSettings,
 } from "@/lib/tauri";
 
@@ -36,6 +39,10 @@ export interface UseSettingsActionsOptions {
   setReplacements?: (replacements: ReplacementPair[]) => void;
   conversion?: CharacterConversion;
   setConversion?: (conversion: CharacterConversion) => void;
+  userPresets?: UserPreset[];
+  setUserPresets?: (presets: UserPreset[]) => void;
+  setGlobalHotkey?: (next: GlobalHotkeySettings) => void;
+  setTray?: (next: TraySettings) => void;
   setShortcutsEnabled: (enabled: boolean) => void;
   setShortcutBindings: (bindings: ShortcutBindings) => void;
   shortcutsEnabled: boolean;
@@ -69,6 +76,10 @@ export interface UseSettingsActionsResult {
   onReplacementsChange: (replacements: ReplacementPair[]) => void;
   onConversionChange: (conversion: CharacterConversion) => void;
   onApplyPreset: (preset: Preset) => void;
+  onSaveUserPreset: (name: string) => void;
+  onDeleteUserPreset: (name: string) => void;
+  onGlobalHotkeyChange: (next: GlobalHotkeySettings) => void;
+  onTrayChange: (next: TraySettings) => void;
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
 }
@@ -92,6 +103,10 @@ export function useSettingsActions({
   setReplacements,
   conversion,
   setConversion,
+  userPresets,
+  setUserPresets,
+  setGlobalHotkey,
+  setTray,
   setShortcutsEnabled,
   setShortcutBindings,
   shortcutsEnabled,
@@ -103,6 +118,7 @@ export function useSettingsActions({
 }: UseSettingsActionsOptions): UseSettingsActionsResult {
   const activeReplacements = replacements ?? [];
   const activeConversion = conversion ?? "none";
+  const activeUserPresets = userPresets ?? [];
   const conversionAvailable = buildCapabilities?.simplifiedTradConversion ?? false;
   const effectiveConversion = conversionAvailable ? activeConversion : "none";
 
@@ -392,6 +408,52 @@ export function useSettingsActions({
     ],
   );
 
+  const onSaveUserPreset = useCallback(
+    (name: string) => {
+      const next: UserPreset[] = [
+        ...activeUserPresets,
+        {
+          name,
+          enabled: [...enabled],
+          replacements: activeReplacements.map((item) => ({ ...item })),
+          conversion: effectiveConversion,
+        },
+      ];
+      setUserPresets?.(next);
+      persistSettings({ user_presets: next });
+    },
+    [activeReplacements, activeUserPresets, effectiveConversion, enabled, persistSettings, setUserPresets],
+  );
+
+  const onDeleteUserPreset = useCallback(
+    (name: string) => {
+      const next = activeUserPresets.filter((preset) => preset.name !== name);
+      setUserPresets?.(next);
+      persistSettings({ user_presets: next });
+    },
+    [activeUserPresets, persistSettings, setUserPresets],
+  );
+
+  const onGlobalHotkeyChange = useCallback(
+    (next: GlobalHotkeySettings) => {
+      setGlobalHotkey?.(next);
+      persistSettings({ global_hotkey: next });
+    },
+    [persistSettings, setGlobalHotkey],
+  );
+
+  const onTrayChange = useCallback(
+    (next: TraySettings) => {
+      const normalized: TraySettings = {
+        enabled: next.enabled,
+        close_to_tray: next.enabled && next.close_to_tray,
+      };
+      setTray?.(normalized);
+      persistSettings({ tray: normalized });
+    },
+    [persistSettings, setTray],
+  );
+
   return {
     onToggleRule,
     onSetAll,
@@ -410,6 +472,10 @@ export function useSettingsActions({
     onReplacementsChange,
     onConversionChange,
     onApplyPreset,
+    onSaveUserPreset,
+    onDeleteUserPreset,
+    onGlobalHotkeyChange,
+    onTrayChange,
     onRestoreLastInputChange: handleRestoreLastInputChange,
     onClearSavedInput: handleClearSavedInput,
   };

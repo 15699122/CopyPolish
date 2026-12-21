@@ -54,7 +54,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30  # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with:
           cache-workspaces: src-tauri
 
@@ -93,15 +93,8 @@ jobs:
       - name: Dependency audit
         run: python3 scripts/verify.py --profile audit
 
-      - name: Simplified/Traditional feature checks
-        run: |
-          cargo clippy \
-            --manifest-path src-tauri/Cargo.toml \
-            --features simplified-trad-conversion \
-            --all-targets -- -D warnings
-          cargo test \
-            --manifest-path src-tauri/Cargo.toml \
-            --features simplified-trad-conversion
+      - name: Capability-disabled checks (--no-default-features)
+        run: python3 scripts/verify.py --profile feature
 
   build-linux:
     name: Build Linux assets
@@ -116,7 +109,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30  # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with:
           cache-workspaces: src-tauri
 
@@ -153,7 +146,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30  # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with:
           cache-workspaces: src-tauri
 
@@ -347,7 +340,7 @@ jobs:
           # 含预发布后缀的 tag 必须标记 prerelease 且**不占用 latest**。
           # 不能对预发布使用 --latest，否则会覆盖上一个稳定版。
           release_flags=(--title "$RELEASE_TAG" --notes-file "docs/archive/releases/${RELEASE_TAG}.md")
-          if [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+- ]]; then
+          if [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+- ]]; then
             echo "检测到预发布 tag: $RELEASE_TAG —— 标记为 prerelease，不占用 latest"
             release_flags+=(--prerelease --latest=false)
           else

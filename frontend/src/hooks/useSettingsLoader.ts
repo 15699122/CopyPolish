@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  DEFAULT_GLOBAL_HOTKEY_SETTINGS,
   DEFAULT_SHORTCUT_SETTINGS,
+  DEFAULT_TRAY_SETTINGS,
   getBuildCapabilities,
   getAppVersion,
   getSettingsPath,
   getUserSettings,
   type EditorFontSize,
   type FontFamily,
+  type GlobalHotkeySettings,
   type LoadedUserSettings,
   type CharacterConversion,
   type BuildCapabilities,
@@ -16,9 +19,11 @@ import {
   type SettingsLoadNotice,
   type ShortcutBindings,
   type ThemeMode,
+  type TraySettings,
   type UiScale,
   type OutputMode,
   type LayoutMode,
+  type UserPreset,
 } from "@/lib/tauri";
 
 export interface UseSettingsLoaderOptions {
@@ -55,6 +60,12 @@ export interface UseSettingsLoaderResult {
   setReplacements: (replacements: ReplacementPair[]) => void;
   conversion: CharacterConversion;
   setConversion: (conversion: CharacterConversion) => void;
+  userPresets: UserPreset[];
+  setUserPresets: (presets: UserPreset[]) => void;
+  globalHotkey: GlobalHotkeySettings;
+  setGlobalHotkey: (next: GlobalHotkeySettings) => void;
+  tray: TraySettings;
+  setTray: (next: TraySettings) => void;
   /** 启动时恢复上次输入的隐私开关（默认关闭）。 */
   restoreLastInput: boolean;
   setRestoreLastInput: (enabled: boolean) => void;
@@ -83,6 +94,11 @@ export function useSettingsLoader({
   );
   const [replacements, setReplacements] = useState<ReplacementPair[]>([]);
   const [conversion, setConversion] = useState<CharacterConversion>("none");
+  const [userPresets, setUserPresets] = useState<UserPreset[]>([]);
+  const [globalHotkey, setGlobalHotkey] = useState<GlobalHotkeySettings>(
+    DEFAULT_GLOBAL_HOTKEY_SETTINGS,
+  );
+  const [tray, setTray] = useState<TraySettings>(DEFAULT_TRAY_SETTINGS);
   const [restoreLastInput, setRestoreLastInput] = useState(false);
   const [settingsLoadNotices, setSettingsLoadNotices] = useState<SettingsLoadNotice[]>([]);
   const [settingsPath, setSettingsPath] = useState<string | null>(null);
@@ -169,6 +185,9 @@ export function useSettingsLoader({
         }
         setReplacements(saved.replacements ?? []);
         setConversion(restoredConversion);
+        setUserPresets(saved.user_presets ?? []);
+        if (saved.global_hotkey) setGlobalHotkey(saved.global_hotkey);
+        if (saved.tray) setTray(saved.tray);
         setSettingsLoadNotices(saved.notices ?? []);
         // 隐私默认：仅当用户显式开启“恢复上次输入”时才把正文放回输入框。
         const allowRestoreInput = saved.restore_last_input === true;
@@ -217,6 +236,12 @@ export function useSettingsLoader({
     setReplacements,
     conversion,
     setConversion,
+    userPresets,
+    setUserPresets,
+    globalHotkey,
+    setGlobalHotkey,
+    tray,
+    setTray,
     restoreLastInput,
     setRestoreLastInput,
     settingsLoadNotices,

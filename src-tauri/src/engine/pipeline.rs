@@ -16,11 +16,13 @@
 use super::edit_plan::{
     apply_blank_line_cleanup, apply_editable_rules, apply_protected_text_rules,
 };
-use super::model::{CharacterConversion, FormatRequest, ReplacementPair};
+use super::model::CharacterConversion;
+use super::model::FormatRequest;
 use super::outcome::{build_outcome, FormatOptions, FormatOutcome, HitRecorder};
 use super::protection::{
     placeholder, restore, space_around_inline_placeholders, space_around_math_placeholders,
 };
+use super::replacements::{apply_compiled_replacements, compile_replacements, CompiledReplacement};
 use super::spans::{scan_all_spans, TextSpan};
 
 #[cfg(feature = "simplified-trad-conversion")]
@@ -29,7 +31,8 @@ use opencc_fmmseg::{OpenCC, OpenccConfig};
 /// 格式化文本的正式入口。
 pub fn format_text(req: &FormatRequest) -> Result<String, String> {
     req.validate()?;
-    format_text_impl(req, None)
+    let compiled = compile_replacements(&req.replacements)?;
+    format_text_impl(req, &compiled, None)
 }
 
 /// 带命中统计与可选结构化 diff 的详细格式化入口。
@@ -40,15 +43,16 @@ pub fn format_text_detailed(
     opts: &FormatOptions,
 ) -> Result<FormatOutcome, String> {
     req.validate()?;
+    let compiled = compile_replacements(&req.replacements)?;
     let mut recorder = HitRecorder::new();
-    let formatted = format_text_impl(req, Some(&mut recorder))?;
+    let formatted = format_text_impl(req, &compiled, Some(&mut recorder))?;
     Ok(build_outcome(&req.text, formatted, recorder, opts))
 }
 
 /// 返回当前文本中应受结构保护、禁止清洗/转换改写的不透明区间。
 /// 与 `apply_replacements` / `apply_character_conversion` 共用，保证
 /// 自定义替换与字符转换都不会改写 Markdown 链接、URL、代码、公式或化学式内部。
-fn opaque_ranges(text: &str) -> Vec<(usize, usize)> {
+pub(super) fn opaque_ranges(text: &str) -> Vec<(usize, usize)> {
     scan_all_spans(text)
         .into_iter()
         .filter(|span| {
@@ -57,54 +61,6 @@ fn opaque_ranges(text: &str) -> Vec<(usize, usize)> {
         })
         .map(|span| (span.start, span.end))
         .collect()
-}
-
-/// 应用自定义字面量替换（有序、仅 active 项）。
-///
-/// 替换在 span 保护前执行，但先扫描当前文本中的不透明结构，
-/// 只改写可编辑区间；因此不会改写 Markdown 链接、URL、代码、公式或化学式内部。
-/// `from` 为字面量字符串（非正则），按向量顺序依次应用。空 `from` 项被安全跳过。
-fn apply_replacements(
-    text: &str,
-    replacements: &[ReplacementPair],
-    mut recorder: Option<&mut HitRecorder>,
-) -> String {
-    let mut out = text.to_string();
-    for pair in replacements {
-        if !pair.active || pair.from.is_empty() {
-            continue;
-        }
-        let protected_ranges = opaque_ranges(&out);
-        let mut next = String::with_capacity(out.len());
-        let mut cursor = 0usize;
-        let mut hits = 0u32;
-        while let Some(relative_start) = out[cursor..].find(&pair.from) {
-            let start = cursor + relative_start;
-            let end = start + pair.from.len();
-            let overlaps_protected =
-                protected_ranges
-                    .iter()
-                    .any(|&(protected_start, protected_end)| {
-                        start < protected_end && protected_start < end
-                    });
-            if overlaps_protected {
-                next.push_str(&out[cursor..end]);
-            } else {
-                next.push_str(&out[cursor..start]);
-                next.push_str(&pair.to);
-                if pair.from != pair.to {
-                    hits = hits.saturating_add(1);
-                }
-            }
-            cursor = end;
-        }
-        if let Some(rec) = recorder.as_deref_mut() {
-            rec.record_replacements(hits);
-        }
-        next.push_str(&out[cursor..]);
-        out = next;
-    }
-    out
 }
 
 /// 应用字符转换（简繁）。
@@ -288,6 +244,7 @@ fn protect_spans(text: &str, spans: &[TextSpan]) -> ProtectedSpans {
 /// 用 span 划分不可编辑区间，再格式化可编辑内容。
 fn format_text_impl(
     req: &FormatRequest,
+    compiled_replacements: &[CompiledReplacement<'_>],
     mut recorder: Option<&mut HitRecorder>,
 ) -> Result<String, String> {
     let (text, newline) = normalize_newlines(&req.text);
@@ -295,9 +252,9 @@ fn format_text_impl(
     // 1. 跨行来源清洗先处理（连续空行）。
     let text = apply_blank_line_cleanup(&text, &req.selection, recorder.as_deref_mut())?;
 
-    // 2. 请求层：自定义字面量替换与字符转换（均在 span 保护前执行，
+    // 2. 请求层：自定义字面量/正则替换与字符转换（均在 span 保护前执行，
     //    避免破坏 Markdown / URL / 代码结构）。
-    let text = apply_replacements(&text, &req.replacements, recorder.as_deref_mut());
+    let text = apply_compiled_replacements(&text, compiled_replacements, recorder.as_deref_mut());
     let text = apply_character_conversion(&text, req.conversion, recorder.as_deref_mut());
 
     // 3. 在可编辑区间通过 TextEdit 应用清洗、标点/名词规范化规则。
@@ -347,7 +304,8 @@ pub fn format_text_stage_timings(
     timings.push(("blank_line_cleanup", t.elapsed()));
 
     let t = Instant::now();
-    let text = apply_replacements(&text, &req.replacements, None);
+    let compiled = compile_replacements(&req.replacements)?;
+    let text = apply_compiled_replacements(&text, &compiled, None);
     timings.push(("replacements", t.elapsed()));
 
     let t = Instant::now();

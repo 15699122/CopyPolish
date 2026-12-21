@@ -6,6 +6,7 @@
 
 mod io_batch;
 mod report;
+mod request;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -329,35 +330,45 @@ pub fn run_non_interactive(cli: &Cli) -> i32 {
     }
 }
 
-fn resolve_selection(
+fn resolve_request_config(
     cli: &Cli,
     stderr: &mut dyn Write,
-) -> Result<crate::engine::RuleSelection, String> {
+) -> Result<request::ResolvedRequestConfig, String> {
     let rules = crate::engine::default_rules();
     for key in unknown_filter_keys(cli, &rules) {
         let _ = writeln!(stderr, "警告：未知的规则 key：{key}");
     }
 
-    let shared = if cli.no_config {
+    let shared_config = if cli.no_config {
         None
     } else {
-        settings::load_shared(false).map(|config| config.selection)
+        settings::load_shared(false)
     };
-    let preset_selection = match &cli.preset {
-        Some(preset_key) => {
-            let preset = crate::engine::presets()
-                .into_iter()
-                .find(|preset| preset.key == *preset_key)
-                .ok_or_else(|| {
-                    format!(
-                        "未知预设：{preset_key}（可选：copywriting、pdf-cleaning、technical-docs）"
-                    )
-                })?;
-            Some(preset.selection)
+    let shared_selection = shared_config
+        .as_ref()
+        .map(|config| config.selection.clone());
+    let empty_presets = Vec::new();
+    let user_presets = shared_config
+        .as_ref()
+        .map(|config| config.user_presets.as_slice())
+        .unwrap_or(&empty_presets);
+
+    let (preset_selection, replacements, conversion) = match &cli.preset {
+        Some(preset_name) => {
+            let preset = request::resolve_preset(preset_name, user_presets, &rules, cli.no_config)?;
+            (
+                Some(preset.selection),
+                preset.replacements,
+                settings::normalize_conversion(preset.conversion),
+            )
         }
-        None => None,
+        None => (None, Vec::new(), crate::engine::CharacterConversion::None),
     };
-    Ok(build_selection(cli, &rules, shared, preset_selection))
+    Ok(request::ResolvedRequestConfig {
+        selection: build_selection(cli, &rules, shared_selection, preset_selection),
+        replacements,
+        conversion,
+    })
 }
 
 fn write_body_to_stdout(output: &str, stdout: &mut dyn Write) -> Result<(), String> {
@@ -444,7 +455,7 @@ fn run_with_writers(
     stderr: &mut dyn Write,
 ) -> Result<i32, String> {
     cli.validate()?;
-    let selection = resolve_selection(cli, stderr)?;
+    let request_config = resolve_request_config(cli, stderr)?;
     let opts = FormatOptions {
         include_diff: false,
     };
@@ -463,8 +474,9 @@ fn run_with_writers(
 
         let request = FormatRequest {
             text: original.clone(),
-            selection,
-            ..Default::default()
+            selection: request_config.selection.clone(),
+            replacements: request_config.replacements.clone(),
+            conversion: request_config.conversion,
         };
         let outcome = crate::engine::format_text_detailed(&request, &opts)?;
 
@@ -507,8 +519,9 @@ fn run_with_writers(
 
         let request = FormatRequest {
             text: original.clone(),
-            selection: selection.clone(),
-            ..Default::default()
+            selection: request_config.selection.clone(),
+            replacements: request_config.replacements.clone(),
+            conversion: request_config.conversion,
         };
         let outcome = crate::engine::format_text_detailed(&request, &opts)?;
         let changed = outcome.text != original;

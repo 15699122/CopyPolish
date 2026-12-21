@@ -81,6 +81,27 @@ vi.mock("@/lib/tauri", () => ({
       open_settings: "CtrlOrCmd+Comma",
     },
   },
+  DEFAULT_GLOBAL_HOTKEY_SETTINGS: {
+    enabled: false,
+    binding: "CtrlOrCmd+Alt+Shift+KeyF",
+    target: "current",
+  },
+  DEFAULT_TRAY_SETTINGS: {
+    enabled: false,
+    close_to_tray: false,
+  },
+  isDefaultGlobalHotkeySettings: (v: { enabled: boolean; binding: string; target: string } | undefined) =>
+    !v || (!v.enabled && v.binding === "CtrlOrCmd+Alt+Shift+KeyF" && v.target === "current"),
+  isDefaultTraySettings: (v: { enabled: boolean; close_to_tray: boolean } | undefined) =>
+    !v || (!v.enabled && !v.close_to_tray),
+  getDesktopRuntimeStatus: vi.fn(async () => ({
+    trayActive: false,
+    trayError: null,
+    hotkeyStatus: "disabled",
+    hotkeyBinding: null,
+    hotkeyError: null,
+  })),
+  onClipboardFormatResult: vi.fn(async () => () => {}),
 }));
 
 // 默认排版实现：模拟引擎输出，便于断言防抖后的结果。

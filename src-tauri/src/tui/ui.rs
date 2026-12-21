@@ -155,8 +155,13 @@ fn render_presets(frame: &mut Frame, app: &App) {
         } else {
             " "
         };
+        let group = if index < app.builtin_preset_count {
+            "内置"
+        } else {
+            "自定义"
+        };
         ListItem::new(format!(
-            "{selected} {} · {}：{}",
+            "{selected} [{group}] {} · {}：{}",
             index + 1,
             preset.name,
             preset.description
@@ -186,9 +191,9 @@ fn render_request(frame: &mut Frame, app: &App) {
         crate::engine::CharacterConversion::SimplifiedToTraditional => "简体转繁体（s2t）",
     };
     let capability = if cfg!(feature = "simplified-trad-conversion") {
-        "feature 已启用"
+        "已启用（按 v 切换）"
     } else {
-        "默认构建不可用，v 不改变模式"
+        "当前构建未包含简繁转换，v 不改变模式"
     };
     let mut lines = vec![
         Line::from("替换与字符转换"),
@@ -200,13 +205,14 @@ fn render_request(frame: &mut Frame, app: &App) {
     } else {
         for (index, replacement) in app.replacements.iter().enumerate() {
             let marker = if replacement.active { "[x]" } else { "[ ]" };
+            let regex_tag = if replacement.is_regex { " [re]" } else { "" };
             let selected = if index == app.selected_replacement {
                 ">"
             } else {
                 " "
             };
             lines.push(Line::from(format!(
-                "{selected} {marker} {}: {} → {}",
+                "{selected} {marker}{regex_tag} {}: {} → {}",
                 index + 1,
                 if replacement.from.is_empty() {
                     "（空）"
@@ -285,18 +291,18 @@ fn render_help(frame: &mut Frame) {
     let help = [
         "快捷键",
         "",
-        "Tab / Shift+Tab  切换输入、输出和规则区域",
-        "Ctrl+Enter       立即排版",
-        "Ctrl+R           打开规则面板（非输入区也可用 r）",
-        "Ctrl+E           打开替换与字符转换面板（非输入区也可用 e）",
-        "Ctrl+P           打开工作流预设面板（非输入区也可用 p）",
-        "Space / Enter     切换当前规则",
+        "Tab / Shift+Tab    切换输入、输出和规则区域",
+        "Ctrl+Enter         立即排版",
+        "Ctrl+R             打开规则面板（非输入区也可用 r）",
+        "Ctrl+E             打开替换与字符转换面板（非输入区也可用 e）",
+        "Ctrl+P             打开工作流预设面板（非输入区也可用 p）",
+        "Space / Enter      切换当前规则",
         "a / d / n          全选 / 恢复默认 / 全不选",
-        "c                复制输出（OSC 52）",
-        "Ctrl+S           保存规则与最近输入到 rules.yaml",
-        "Ctrl+X           清空输入",
-        "F1 / Ctrl+/ / Esc 帮助（兼容 Ctrl+?） / 关闭覆盖层",
-        "Ctrl+Q           退出（退出时自动保存设置）",
+        "c                  复制输出（OSC 52）",
+        "Ctrl+S             保存规则与最近输入到 rules.yaml",
+        "Ctrl+X             清空输入",
+        "F1 / Ctrl+/ / Esc  帮助（兼容 Ctrl+?） / 关闭覆盖层",
+        "Ctrl+Q             退出（退出时自动保存设置）",
         "",
         "Esc 关闭此帮助",
     ];

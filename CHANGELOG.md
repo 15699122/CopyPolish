@@ -4,8 +4,25 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
 ### Added
 
+- M3-3 简繁转换默认启用与 TUI 正式脱离 Beta：
+  - **M3-3A（简繁转换 GA）**：`src-tauri/Cargo.toml` 将 `simplified-trad-conversion` 纳入默认 features（GUI 与 TUI 统一开箱可用），保留 `--no-default-features` 裁剪构建与 `get_build_capabilities()` 运行时守卫；`scripts/verify.py --profile feature` 与 `.github/workflows/release.yml` 调整为反向验证 `--no-default-features`（含 `+ tui`）；E2E 新增 `build:app:no-simplified-trad` 并按 capability 分支断言；同步刷新 `docs/licenses.md`（426 Rust / 293 npm）与 `docs/decisions/simplified-trad-capability.md`。
+  - **M3-3B（TUI Windows Emoji 与正式去 Beta）**：新增零依赖 `src-tauri/src/tui/win_input.rs`，在 Windows 上通过 `ReadConsoleInputW`（4 个 `kernel32` FFI）忽略代理 key-up、成对解码高低代理并批量聚合连续字符为 `Event::Paste`；`terminal.rs` 仅在非 Windows 端发送 `EnableBracketedPaste` / `DisableBracketedPaste`；`clipboard.rs` 为 `OpenClipboard` 增加 5×10 ms 有界重试（保持 `48 KiB` 上限）。经 2026-12-21 Windows Terminal 实测（含右键/`Ctrl+Shift+V`/`Ctrl+V` 粘贴 `🙂🚀`、`Win+.` 输入 emoji、`Tab`+`c` 复制往返及默认简繁 `乌龟 → 烏龜` 转换）全部通过，TUI 正式脱离 Beta。
+- M3-2 显式全局热键与系统托盘剪贴板排版（默认关闭，纯 opt-in）：
+  - **依赖与安全基线**：启用 `tauri` `tray-icon` feature，桌面端新增 `tauri-plugin-global-shortcut 2.4.1` 与纯文本 `arboard 3.6`（`default-features = false`，Linux 启用 `wayland-data-control`，无 `image` 编解码链）；验证 `glib` 仅保留 `0.22.9`（0 残留 `glib 0.18.5`），0 新增 npm 包与 WebView 插件权限；同步刷新 `docs/licenses.md`。
+  - **显式单次剪贴板排版**：仅在用户按下全局热键（默认 `CtrlOrCmd+Alt+Shift+KeyF`，支持目标配置选择「当前规则配置」/内置预设/M3-1 自定义预设）或点击托盘菜单「立即排版剪贴板」时读取一次剪贴板（严禁后台轮询/监听）；内建重入守卫与 250ms 节流、1 MiB UTF-8 保护阈值，空/纯空白、非纯文本（图片/文件）、超阈值、引擎报错（含非法正则）或无改动时绝不覆盖原剪贴板。
+  - **系统托盘与退出清理**：复用 `app.default_window_icon()` 动态创建/销毁托盘，提供「显示 / 隐藏主窗口」「立即排版剪贴板」「退出文案净排」菜单；`close_to_tray` 默认 `false` 且仅在托盘确实可用时拦截关闭；彻底退出时注销热键并移除托盘图标，零残留。Linux Wayland 下优雅降级并提示。
+  - **轻量双通道反馈与设置 UI**：更新托盘 Tooltip 并向可见主窗口发送 `clipboard-format-result` 事件展示 3 秒轻量状态条（载荷不含正文，不引入 `tauri-plugin-notification`）。`rules.yaml` 新增可选字段 `global_hotkey` 与 `tray`（默认态不写入 YAML，配合 `sanitize_user_settings()` 与 `desktop_settings_sanitized` 软归一化）；全局热键位于「快捷键」分类，托盘与关闭行为位于「编辑与输出」分类底部（浏览器演示模式禁用并提示）。
+  - `docs/validation/windows.md` 新增 `Q13`（`WINDOWS_VERIFICATION_PENDING`）。
+- M3-1 自定义预设、可选 Regex 替换与安全控制符清洗：
+  - **M3-1C（规则 23 → 25）**：新增两条默认关闭的清洗规则：`cleanup.bidi-controls`（删除 `U+200E`/`U+200F`/`U+061C`/`U+202A–U+202E`/`U+2066–U+2069`，同行含希伯来语/阿拉伯语等强 RTL 字母时整行保留；不进 `pdf-cleaning`）与 `cleanup.control-chars`（VT/FF/NEL 转 ASCII 空格，其余 C0 除 `\t`/`\n`、DEL、C1 删除；纳入 `pdf-cleaning`）。两者均排在 `cleanup.invisible-chars` 之前，受代码/URL/公式/Front Matter 保护，不是源码 Trojan Source 扫描器。
+  - **M3-1B（可选 Regex 替换）**：`ReplacementPair` 新增可选字段 `is_regex`（默认 `false` 且为 `false` 时不写入 YAML）。开启后使用线性时间 Rust `regex`（`multi_line(true)`、`size_limit=512 KiB`、`dfa_size_limit=1 MiB`、`nest_limit=64`、上限 32 条 / 1 KiB），模板支持 `$1`/`${name}`/`$$` 并在编译期校验缺失捕获组，零长度匹配不替换；非法正则在格式化时严格报错（CLI 退出码 `2`，GUI 保留上次结果并提示），设置层不编译正则以免损坏整份 `rules.yaml`。新增 `validate_replacements` IPC 命令与 GUI 防抖行内提示。
+  - **M3-1A（自定义预设）**：`UserSettings` 新增可选字段 `user_presets`（空时不写入 YAML），保存启用规则快照 `enabled`、`replacements`、`conversion`。名称 1–32 字符、不可重名（ASCII 大小写不敏感）、禁与内置预设 key/显示名冲突且不可 `user:` 开头，软上限 20 / 硬上限 100；新增 `sanitize_user_settings()`（软修复非法/冲突/重名/超限预设并产生 `user_presets_sanitized` 提示，同时调用 `enforce_input_privacy`）与 `validate_user_preset_name` 命令；`save_to()` 补齐序列化后 2 MiB 上限校验。GUI 支持保存/应用/删除（演示模式只读禁用），TUI 浮层分组展示并应用（只读），CLI `--preset` 支持内置优先→自定义名并完整展开预设（`--no-config` 仅认内置预设）。
+  - **降级说明**：旧版本二进制读取含 `user_presets` 或 `is_regex: true` 的 `rules.yaml` 时可安全解析但保存会丢弃新字段，`is_regex: true` 会被当作字面量处理。
+  - `docs/validation/windows.md` 新增 `Q12`（`WINDOWS_VERIFICATION_PENDING`）。
 - M2 CLI 校验与批处理：
   - 引擎新增 `engine::render_unified_diff`，直接复用 M1 的 `similar` 算法及长度上限（200,000 code points）/超时（200 ms）降级保护；
   - `copypolish-tui` 非交互模式新增 `--check`（退出码 `0`=无需改动、`1`=存在改动、`2`=参数/IO/安全拒绝或运行时错误，stderr 打印可读命中摘要）、`--diff`（向 stdout 输出标准 unified diff）、`--stats` / `--stats=json` / `--stats-format <text|json>`（按规则与文件汇总 `rule_hits`，无正文且无 `--diff` 时输出到 stdout，与正文或 `--diff` 共存时输出到 stderr）；
@@ -23,6 +40,7 @@
 
 ### Changed
 
+- **`pdf-cleaning` 预设行为变更（M3-1C）**：将 `cleanup.control-chars` 纳入内置 `pdf-cleaning` 预设（`cleanup.bidi-controls` 不纳入）；默认规则集、`copywriting` 与 `technical-docs` 预设行为不变。
 - **`pdf-cleaning` 预设行为变更**：将 `cleanup.invisible-chars` 与 `cleanup.nbsp-to-space` 纳入内置 `pdf-cleaning` 预设，从 PDF/CAJ 复制的文本在应用该预设时会自动清理不可见噪声并将不可断空格归一为普通空格（默认规则集、`copywriting` 与 `technical-docs` 预设行为不变）。
 - 依赖与许可证同步：引入纯 Rust `similar` 2.7.0（Apache-2.0，零传递依赖）用于结构化差异计算，同步刷新 `docs/licenses.md`（387 Rust / 293 npm）。
 - 路线图调整（2026-12-19）：将 PDF 真实语料收集、`cleanup.cjk-internal-space` 正式验收与段内软换行标记为 Deferred（保留既有试实现与语料评测框架），规划 M1–M3 新主线里程碑，并在 `docs/validation/windows.md` 登记 Q10（M1 GUI 高亮渲染、DPI、剪贴板与 TUI 摘要，`WINDOWS_VERIFICATION_PENDING`）。
@@ -56,8 +74,7 @@
 ### Release policy
 
 - v0.6.2 已于 **2026-09-07** 正式发布，tag 指向 `master` 的 `0.6.2` commit，GitHub Release 同步上线。
-- 当前开发基线已提升为 `0.7.0-dev.1`，v0.7.0 功能开发恢复。后续功能计划见 [roadmap.md](docs/roadmap.md)。
-- `v0.7.0-pre1` 发布准备进行中，计划见 [roadmap.md](docs/roadmap.md)「P0：v0.7.0-pre1 发布准备」；Windows 验证队列见 [validation/windows.md](docs/validation/windows.md) Q8。准备完成不等于授权发布。
+- v0.7.0 正式发布（自 `v0.6.2` 演进）：完成 M1/M2/M3 主线、Tauri 2.13.1 迁移与 Windows 原生最终集中验收（`Q12`/`Q13` 均为 `WINDOWS_PASS`）。后续计划见 [roadmap.md](docs/roadmap.md)。
 
 ## [0.6.2] - 2026-09-07
 
@@ -89,7 +106,7 @@
 
 ### Security
 
-- **隐私默认变更**：`restore_last_input` 默认关闭，用户输入正文不再默认持久化到 `rules.yaml`。所有持久化路径（输入防抖、设置动作、清空反馈）在开关关闭时强制清空 `last_input`；后端 `sanitize_user_settings` 提供同语义兜底。
+- **隐私默认变更**：`restore_last_input` 默认关闭，用户输入正文不再默认持久化到 `rules.yaml`。所有持久化路径（输入防抖、设置动作、清空反馈）在开关关闭时强制清空 `last_input`；后端 `enforce_input_privacy` 提供同语义兜底（注：真正的 `sanitize_user_settings()` 函数自 M3-1 起引入并内部调用 `enforce_input_privacy`）。
 - 新增"清除已保存正文"按钮：关闭恢复开关并立即持久化清空后的正文。
 - 新增 `docs/privacy.md` 用户隐私说明文档。
 

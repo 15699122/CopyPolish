@@ -4,12 +4,12 @@
 `src-tauri/Cargo.lock` 对应的 `cargo metadata --locked`；npm 依赖来自
 `frontend/package-lock.json` 的 `packages` 条目。
 
-> 生成日期：2026-12-19；依赖升级后必须重新生成并审阅差异。
+> 生成日期：2026-12-21；依赖升级后必须重新生成并审阅差异。
 
 ## 汇总
 
-- Rust 依赖：387 条（含不同版本的同名包）；
-- npm 依赖：293 条；
+- Rust 依赖：426 条（含不同版本的同名包）；
+- npm 依赖：283 条；
 - 许可证字段缺失：0 条。
 
 | 许可证字段 | 数量 |
@@ -17,35 +17,36 @@
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 |
 | `0BSD` | 1 |
 | `0BSD OR MIT OR Apache-2.0` | 1 |
-| `Apache-2.0` | 29 |
+| `Apache-2.0` | 30 |
 | `Apache-2.0 / MIT` | 1 |
 | `Apache-2.0 AND MIT` | 1 |
 | `Apache-2.0 OR BSL-1.0` | 1 |
-| `Apache-2.0 OR MIT` | 46 |
+| `Apache-2.0 OR MIT` | 50 |
 | `Apache-2.0 WITH LLVM-exception` | 1 |
-| `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | 3 |
+| `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | 5 |
 | `Apache-2.0/MIT` | 3 |
 | `BSD-2-Clause` | 2 |
 | `BSD-3-Clause` | 5 |
 | `BSD-3-Clause AND MIT` | 1 |
 | `BSD-3-Clause OR MIT OR Apache-2.0` | 2 |
 | `BSD-3-Clause/MIT` | 1 |
-| `BlueOak-1.0.0` | 1 |
+| `BSL-1.0` | 2 |
+| `BlueOak-1.0.0` | 2 |
 | `CC0-1.0` | 1 |
 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | 1 |
-| `ISC` | 6 |
-| `MIT` | 308 |
-| `MIT OR Apache-2.0` | 177 |
+| `ISC` | 5 |
+| `MIT` | 320 |
+| `MIT OR Apache-2.0` | 193 |
 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | 2 |
-| `MIT OR Apache-2.0 OR Zlib` | 2 |
+| `MIT OR Apache-2.0 OR Zlib` | 3 |
 | `MIT OR Zlib OR Apache-2.0` | 1 |
 | `MIT-0` | 2 |
-| `MIT/Apache-2.0` | 11 |
-| `MPL-2.0` | 29 |
+| `MIT/Apache-2.0` | 13 |
+| `MPL-2.0` | 17 |
 | `Unicode-3.0` | 18 |
 | `Unlicense OR MIT` | 4 |
 | `Unlicense/MIT` | 2 |
-| `Zlib` | 1 |
+| `Zlib` | 2 |
 | `Zlib OR Apache-2.0 OR MIT` | 15 |
 
 ## Rust 依赖
@@ -57,6 +58,7 @@
 | `alloc-no-stdlib` | `3.0.0` | `BSD-3-Clause` |
 | `alloc-stdlib` | `0.3.0` | `BSD-3-Clause` |
 | `anyhow` | `1.0.104` | `MIT OR Apache-2.0` |
+| `arboard` | `3.7.0` | `MIT OR Apache-2.0` |
 | `async-channel` | `2.5.0` | `Apache-2.0 OR MIT` |
 | `atk` | `0.19.0` | `MIT` |
 | `atk-sys` | `0.19.0` | `MIT` |
@@ -86,6 +88,7 @@
 | `cfb` | `0.14.0` | `MIT` |
 | `cfg-expr` | `0.20.9` | `MIT OR Apache-2.0` |
 | `cfg-if` | `1.0.4` | `MIT OR Apache-2.0` |
+| `clipboard-win` | `5.5.0` | `BSL-1.0` |
 | `combine` | `4.6.7` | `MIT` |
 | `concurrent-queue` | `2.5.0` | `Apache-2.0 OR MIT` |
 | `const-oid` | `0.10.3` | `Apache-2.0 OR MIT` |
@@ -97,6 +100,8 @@
 | `cpufeatures` | `0.3.2` | `MIT OR Apache-2.0` |
 | `crc32fast` | `1.5.0` | `MIT OR Apache-2.0` |
 | `crossbeam-channel` | `0.5.16` | `MIT OR Apache-2.0` |
+| `crossbeam-deque` | `0.8.7` | `MIT OR Apache-2.0` |
+| `crossbeam-epoch` | `0.9.20` | `MIT OR Apache-2.0` |
 | `crossbeam-utils` | `0.8.22` | `MIT OR Apache-2.0` |
 | `crypto-common` | `0.2.2` | `MIT OR Apache-2.0` |
 | `cssparser` | `0.38.0` | `MPL-2.0` |
@@ -117,23 +122,29 @@
 | `dlopen2` | `0.8.2` | `MIT` |
 | `dlopen2_derive` | `0.4.3` | `MIT` |
 | `dom_query` | `0.30.0` | `MIT` |
+| `downcast-rs` | `1.2.1` | `MIT/Apache-2.0` |
 | `dpi` | `0.1.2` | `Apache-2.0 AND MIT` |
 | `dtoa` | `1.0.11` | `MIT OR Apache-2.0` |
 | `dtoa-short` | `0.3.5` | `MPL-2.0` |
 | `dunce` | `1.0.5` | `CC0-1.0 OR MIT-0 OR Apache-2.0` |
 | `dyn-clone` | `1.0.20` | `MIT OR Apache-2.0` |
+| `either` | `1.18.0` | `MIT OR Apache-2.0` |
 | `embed-resource` | `3.0.11` | `MIT` |
 | `embed_plist` | `1.2.2` | `MIT OR Apache-2.0` |
 | `equivalent` | `1.0.2` | `Apache-2.0 OR MIT` |
 | `erased-serde` | `0.4.10` | `MIT OR Apache-2.0` |
+| `errno` | `0.3.14` | `MIT OR Apache-2.0` |
+| `error-code` | `3.4.0` | `BSL-1.0` |
 | `event-listener` | `5.4.2` | `Apache-2.0 OR MIT` |
 | `event-listener-strategy` | `0.5.4` | `Apache-2.0 OR MIT` |
 | `fastrand` | `2.5.0` | `Apache-2.0 OR MIT` |
 | `fdeflate` | `0.3.7` | `MIT OR Apache-2.0` |
 | `field-offset` | `0.3.6` | `MIT OR Apache-2.0` |
 | `find-msvc-tools` | `0.1.11` | `MIT OR Apache-2.0` |
+| `fixedbitset` | `0.5.9` | `MIT OR Apache-2.0` |
 | `flate2` | `1.1.9` | `MIT OR Apache-2.0` |
 | `fnv` | `1.0.7` | `Apache-2.0 / MIT` |
+| `foldhash` | `0.1.5` | `Zlib` |
 | `foldhash` | `0.2.0` | `Zlib` |
 | `foreign-types` | `0.5.0` | `MIT/Apache-2.0` |
 | `foreign-types-macros` | `0.2.4` | `MIT/Apache-2.0` |
@@ -154,6 +165,7 @@
 | `gdkwayland-sys` | `0.19.0` | `MIT` |
 | `gdkx11` | `0.19.0` | `MIT` |
 | `gdkx11-sys` | `0.19.0` | `MIT` |
+| `gethostname` | `1.1.0` | `Apache-2.0` |
 | `getrandom` | `0.2.17` | `MIT OR Apache-2.0` |
 | `getrandom` | `0.3.4` | `MIT OR Apache-2.0` |
 | `getrandom` | `0.4.3` | `MIT OR Apache-2.0` |
@@ -163,10 +175,14 @@
 | `glib-macros` | `0.22.9` | `MIT` |
 | `glib-sys` | `0.22.9` | `MIT` |
 | `glob` | `0.3.4` | `MIT OR Apache-2.0` |
+| `global-hotkey` | `0.8.0` | `Apache-2.0 OR MIT` |
 | `gobject-sys` | `0.22.9` | `MIT` |
 | `gtk` | `0.19.0` | `MIT` |
 | `gtk-sys` | `0.19.0` | `MIT` |
 | `gtk3-macros` | `0.19.0` | `MIT` |
+| `half` | `1.8.3` | `MIT OR Apache-2.0` |
+| `hashbrown` | `0.12.3` | `MIT OR Apache-2.0` |
+| `hashbrown` | `0.15.5` | `MIT OR Apache-2.0` |
 | `hashbrown` | `0.17.1` | `MIT OR Apache-2.0` |
 | `heck` | `0.5.0` | `MIT OR Apache-2.0` |
 | `html5ever` | `0.40.1` | `MIT OR Apache-2.0` |
@@ -188,6 +204,7 @@
 | `ident_case` | `1.0.1` | `MIT/Apache-2.0` |
 | `idna` | `1.1.0` | `MIT OR Apache-2.0` |
 | `idna_adapter` | `1.2.2` | `Apache-2.0 OR MIT` |
+| `indexmap` | `1.9.3` | `Apache-2.0 OR MIT` |
 | `indexmap` | `2.14.0` | `Apache-2.0 OR MIT` |
 | `infer` | `0.22.0` | `MIT` |
 | `ipnet` | `2.12.1` | `MIT OR Apache-2.0` |
@@ -201,6 +218,7 @@
 | `js-sys` | `0.3.104` | `MIT OR Apache-2.0` |
 | `json-patch` | `5.0.0` | `MIT/Apache-2.0` |
 | `jsonptr` | `0.8.2` | `MIT OR Apache-2.0` |
+| `keyboard-types` | `0.7.0` | `MIT OR Apache-2.0` |
 | `keyboard-types` | `0.8.3` | `MIT OR Apache-2.0` |
 | `libappindicator` | `0.10.0` | `Apache-2.0 OR MIT` |
 | `libappindicator-sys` | `0.10.0` | `Apache-2.0 OR MIT` |
@@ -208,6 +226,7 @@
 | `libdbus-sys` | `0.2.7` | `Apache-2.0/MIT` |
 | `libloading` | `0.9.1` | `ISC` |
 | `libredox` | `0.1.20` | `MIT` |
+| `linux-raw-sys` | `0.12.1` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
 | `litemap` | `0.8.3` | `Unicode-3.0` |
 | `lock_api` | `0.4.14` | `MIT OR Apache-2.0` |
 | `log` | `0.4.33` | `MIT OR Apache-2.0` |
@@ -222,6 +241,7 @@
 | `ndk-context` | `0.1.1` | `MIT OR Apache-2.0` |
 | `ndk-sys` | `0.6.0+11769913` | `MIT OR Apache-2.0` |
 | `new_debug_unreachable` | `1.0.6` | `MIT` |
+| `nom` | `8.0.0` | `MIT` |
 | `num-conv` | `0.2.2` | `MIT OR Apache-2.0` |
 | `num_enum` | `0.7.6` | `BSD-3-Clause OR MIT OR Apache-2.0` |
 | `num_enum_derive` | `0.7.6` | `BSD-3-Clause OR MIT OR Apache-2.0` |
@@ -243,13 +263,16 @@
 | `objc2-user-notifications` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-web-kit` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `once_cell` | `1.21.4` | `MIT OR Apache-2.0` |
+| `opencc-fmmseg` | `0.13.1` | `MIT` |
 | `option-ext` | `0.2.0` | `MPL-2.0` |
+| `os_pipe` | `1.2.4` | `MIT` |
 | `pango` | `0.22.9` | `MIT` |
 | `pango-sys` | `0.22.11` | `MIT` |
 | `parking` | `2.2.1` | `Apache-2.0 OR MIT` |
 | `parking_lot` | `0.12.5` | `MIT OR Apache-2.0` |
 | `parking_lot_core` | `0.9.12` | `MIT OR Apache-2.0` |
 | `percent-encoding` | `2.3.2` | `MIT OR Apache-2.0` |
+| `petgraph` | `0.8.3` | `MIT OR Apache-2.0` |
 | `phf` | `0.14.0` | `MIT` |
 | `phf_codegen` | `0.14.0` | `MIT` |
 | `phf_generator` | `0.14.0` | `MIT` |
@@ -269,14 +292,17 @@
 | `r-efi` | `5.3.0` | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` |
 | `r-efi` | `6.0.0` | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` |
 | `raw-window-handle` | `0.6.2` | `MIT OR Apache-2.0 OR Zlib` |
+| `rayon` | `1.10.0` | `MIT OR Apache-2.0` |
+| `rayon-core` | `1.12.1` | `MIT OR Apache-2.0` |
 | `redox_syscall` | `0.5.18` | `MIT` |
 | `redox_users` | `0.5.2` | `MIT` |
-| `regex` | `1.13.1` | `MIT OR Apache-2.0` |
-| `regex-automata` | `0.4.18` | `MIT OR Apache-2.0` |
-| `regex-syntax` | `0.8.11` | `MIT OR Apache-2.0` |
+| `regex` | `1.13.2` | `MIT OR Apache-2.0` |
+| `regex-automata` | `0.4.19` | `MIT OR Apache-2.0` |
+| `regex-syntax` | `0.8.12` | `MIT OR Apache-2.0` |
 | `reqwest` | `0.13.4` | `MIT OR Apache-2.0` |
 | `rustc-hash` | `2.1.1` | `Apache-2.0 OR MIT` |
 | `rustc_version` | `0.4.1` | `MIT OR Apache-2.0` |
+| `rustix` | `1.1.6` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
 | `rustversion` | `1.0.23` | `MIT OR Apache-2.0` |
 | `ryu` | `1.0.23` | `Apache-2.0 OR BSL-1.0` |
 | `same-file` | `1.0.6` | `Unlicense/MIT` |
@@ -287,6 +313,7 @@
 | `semver` | `1.0.28` | `MIT OR Apache-2.0` |
 | `serde` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde-untagged` | `0.1.9` | `MIT OR Apache-2.0` |
+| `serde_cbor` | `0.11.2` | `MIT/Apache-2.0` |
 | `serde_core` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde_derive` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde_derive_internals` | `0.29.1` | `MIT OR Apache-2.0` |
@@ -328,6 +355,8 @@
 | `tauri-build` | `2.8.1` | `Apache-2.0 OR MIT` |
 | `tauri-codegen` | `2.8.1` | `Apache-2.0 OR MIT` |
 | `tauri-macros` | `2.8.1` | `Apache-2.0 OR MIT` |
+| `tauri-plugin` | `2.8.1` | `Apache-2.0 OR MIT` |
+| `tauri-plugin-global-shortcut` | `2.4.1` | `Apache-2.0 OR MIT` |
 | `tauri-runtime` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `tauri-runtime-wry` | `2.14.0` | `Apache-2.0 OR MIT` |
 | `tauri-utils` | `2.11.1` | `Apache-2.0 OR MIT` |
@@ -355,11 +384,12 @@
 | `tracing` | `0.1.44` | `MIT` |
 | `tracing-core` | `0.1.36` | `MIT` |
 | `tray-icon` | `0.27.0` | `MIT OR Apache-2.0` |
+| `tree_magic_mini` | `3.2.2` | `MIT` |
 | `try-lock` | `0.2.5` | `MIT` |
 | `typeid` | `1.0.3` | `MIT OR Apache-2.0` |
 | `typenum` | `1.20.1` | `MIT OR Apache-2.0` |
 | `unicode-ident` | `1.0.24` | `(MIT OR Apache-2.0) AND Unicode-3.0` |
-| `unicode-segmentation` | `1.13.3` | `MIT OR Apache-2.0` |
+| `unicode-segmentation` | `1.14.0` | `MIT OR Apache-2.0` |
 | `unsafe-libyaml` | `0.2.11` | `MIT` |
 | `url` | `2.5.9` | `MIT OR Apache-2.0` |
 | `urlpattern` | `0.6.0` | `MIT` |
@@ -379,6 +409,12 @@
 | `wasm-bindgen-macro-support` | `0.2.127` | `MIT OR Apache-2.0` |
 | `wasm-bindgen-shared` | `0.2.127` | `MIT OR Apache-2.0` |
 | `wasm-streams` | `0.5.0` | `MIT OR Apache-2.0` |
+| `wayland-backend` | `0.3.17` | `MIT` |
+| `wayland-client` | `0.31.15` | `MIT` |
+| `wayland-protocols` | `0.32.13` | `MIT` |
+| `wayland-protocols-wlr` | `0.3.12` | `MIT` |
+| `wayland-scanner` | `0.31.11` | `MIT` |
+| `wayland-sys` | `0.31.11` | `MIT` |
 | `web-sys` | `0.3.104` | `MIT OR Apache-2.0` |
 | `web-time` | `1.1.0` | `MIT OR Apache-2.0` |
 | `web_atoms` | `0.3.0` | `MIT OR Apache-2.0` |
@@ -427,10 +463,14 @@
 | `winnow` | `1.0.4` | `MIT` |
 | `winreg` | `0.55.0` | `MIT` |
 | `wit-bindgen` | `0.57.1` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
+| `wl-clipboard-rs` | `0.9.5` | `MIT OR Apache-2.0` |
 | `writeable` | `0.6.4` | `Unicode-3.0` |
 | `wry` | `0.58.2` | `Apache-2.0 OR MIT` |
 | `x11` | `2.21.0` | `MIT` |
 | `x11-dl` | `2.21.0` | `MIT` |
+| `x11rb` | `0.13.2` | `MIT OR Apache-2.0` |
+| `x11rb-protocol` | `0.13.2` | `MIT OR Apache-2.0` |
+| `xkeysym` | `0.2.1` | `MIT OR Apache-2.0 OR Zlib` |
 | `yoke` | `0.8.3` | `Unicode-3.0` |
 | `yoke-derive` | `0.8.2` | `Unicode-3.0` |
 | `zerofrom` | `0.1.8` | `Unicode-3.0` |
@@ -457,9 +497,9 @@
 | `@csstools/css-parser-algorithms` | `4.0.3` | `MIT` |
 | `@csstools/css-syntax-patches-for-csstree` | `1.1.17` | `MIT-0` |
 | `@csstools/css-tokenizer` | `4.0.3` | `MIT` |
-| `@emnapi/core` | `1.11.1` | `MIT` |
-| `@emnapi/runtime` | `1.11.1` | `MIT` |
-| `@emnapi/wasi-threads` | `1.2.2` | `MIT` |
+| `@emnapi/core` | `1.11.3` | `MIT` |
+| `@emnapi/runtime` | `1.11.3` | `MIT` |
+| `@emnapi/wasi-threads` | `1.2.3` | `MIT` |
 | `@esbuild/aix-ppc64` | `0.28.2` | `MIT` |
 | `@esbuild/android-arm` | `0.28.2` | `MIT` |
 | `@esbuild/android-arm64` | `0.28.2` | `MIT` |
@@ -492,13 +532,14 @@
 | `@jridgewell/resolve-uri` | `3.1.2` | `MIT` |
 | `@jridgewell/sourcemap-codec` | `1.6.0` | `MIT` |
 | `@jridgewell/trace-mapping` | `0.3.31` | `MIT` |
-| `@napi-rs/wasm-runtime` | `1.1.4` | `MIT` |
+| `@napi-rs/wasm-runtime` | `1.2.2` | `MIT` |
 | `@oxc-project/types` | `0.163.0` | `MIT` |
 | `@radix-ui/number` | `1.1.3` | `MIT` |
 | `@radix-ui/primitive` | `1.1.7` | `MIT` |
 | `@radix-ui/primitive` | `1.2.0` | `MIT` |
 | `@radix-ui/react-checkbox` | `1.4.1` | `MIT` |
 | `@radix-ui/react-compose-refs` | `1.1.5` | `MIT` |
+| `@radix-ui/react-compose-refs` | `1.1.7` | `MIT` |
 | `@radix-ui/react-context` | `1.2.2` | `MIT` |
 | `@radix-ui/react-context` | `1.3.0` | `MIT` |
 | `@radix-ui/react-dialog` | `1.1.23` | `MIT` |
@@ -507,15 +548,17 @@
 | `@radix-ui/react-focus-guards` | `1.1.6` | `MIT` |
 | `@radix-ui/react-focus-scope` | `1.1.16` | `MIT` |
 | `@radix-ui/react-id` | `1.1.4` | `MIT` |
-| `@radix-ui/react-label` | `2.1.15` | `MIT` |
+| `@radix-ui/react-label` | `2.1.20` | `MIT` |
 | `@radix-ui/react-portal` | `1.1.17` | `MIT` |
 | `@radix-ui/react-presence` | `1.1.10` | `MIT` |
 | `@radix-ui/react-presence` | `1.1.11` | `MIT` |
 | `@radix-ui/react-primitive` | `2.1.10` | `MIT` |
 | `@radix-ui/react-primitive` | `2.2.0` | `MIT` |
+| `@radix-ui/react-primitive` | `2.2.3` | `MIT` |
 | `@radix-ui/react-scroll-area` | `1.4.0` | `MIT` |
 | `@radix-ui/react-slot` | `1.3.3` | `MIT` |
 | `@radix-ui/react-slot` | `1.5.0` | `MIT` |
+| `@radix-ui/react-slot` | `1.5.3` | `MIT` |
 | `@radix-ui/react-use-callback-ref` | `1.1.4` | `MIT` |
 | `@radix-ui/react-use-callback-ref` | `1.1.5` | `MIT` |
 | `@radix-ui/react-use-controllable-state` | `1.2.6` | `MIT` |
@@ -523,6 +566,7 @@
 | `@radix-ui/react-use-effect-event` | `0.0.5` | `MIT` |
 | `@radix-ui/react-use-layout-effect` | `1.1.4` | `MIT` |
 | `@radix-ui/react-use-size` | `1.1.5` | `MIT` |
+| `@radix-ui/utils` | `0.0.5` | `MIT` |
 | `@rolldown/binding-android-arm-eabi` | `1.5.1` | `MIT` |
 | `@rolldown/binding-android-arm64` | `1.5.1` | `MIT` |
 | `@rolldown/binding-darwin-arm64` | `1.5.1` | `MIT` |
@@ -540,21 +584,21 @@
 | `@rolldown/binding-win32-arm64-msvc` | `1.5.1` | `MIT` |
 | `@rolldown/binding-win32-x64-msvc` | `1.5.1` | `MIT` |
 | `@rolldown/pluginutils` | `1.0.1` | `MIT` |
-| `@tailwindcss/node` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-android-arm64` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-darwin-arm64` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-darwin-x64` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-freebsd-x64` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-linux-arm-gnueabihf` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-linux-arm64-gnu` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-linux-arm64-musl` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-linux-x64-gnu` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-linux-x64-musl` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-wasm32-wasi` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-win32-arm64-msvc` | `4.3.3` | `MIT` |
-| `@tailwindcss/oxide-win32-x64-msvc` | `4.3.3` | `MIT` |
-| `@tailwindcss/vite` | `4.3.3` | `MIT` |
+| `@tailwindcss/node` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-android-arm64` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-darwin-arm64` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-darwin-x64` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-freebsd-x64` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-linux-arm-gnueabihf` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-linux-arm64-gnu` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-linux-arm64-musl` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-linux-x64-gnu` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-linux-x64-musl` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-wasm32-wasi` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-win32-arm64-msvc` | `4.3.5` | `MIT` |
+| `@tailwindcss/oxide-win32-x64-msvc` | `4.3.5` | `MIT` |
+| `@tailwindcss/vite` | `4.3.5` | `MIT` |
 | `@tauri-apps/api` | `2.12.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/api` | `2.13.0` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli` | `2.13.1` | `Apache-2.0 OR MIT` |
@@ -569,12 +613,12 @@
 | `@tauri-apps/cli-win32-arm64-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli-win32-ia32-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli-win32-x64-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
-| `@tauri-apps/plugin-log` | `2.10.0` | `MIT OR Apache-2.0` |
+| `@tauri-apps/plugin-log` | `2.10.1` | `MIT OR Apache-2.0` |
 | `@testing-library/dom` | `10.4.1` | `MIT` |
 | `@testing-library/jest-dom` | `7.0.1` | `MIT` |
 | `@testing-library/react` | `16.3.3` | `MIT` |
 | `@testing-library/user-event` | `14.6.7` | `MIT` |
-| `@tybys/wasm-util` | `0.10.2` | `MIT` |
+| `@tybys/wasm-util` | `0.10.3` | `MIT` |
 | `@types/aria-query` | `5.0.4` | `MIT` |
 | `@types/chai` | `5.2.3` | `MIT` |
 | `@types/deep-eql` | `4.0.2` | `MIT` |
@@ -606,11 +650,11 @@
 | `@vitest/mocker` | `5.0.3` | `MIT` |
 | `@vitest/spy` | `5.0.3` | `MIT` |
 | `@wdio/logger` | `9.29.1` | `MIT` |
-| `@wdio/native-spy` | `1.4.0` | `MIT` |
-| `@wdio/native-utils` | `2.8.0` | `MIT` |
-| `@wdio/tauri-plugin` | `1.5.0` | `MIT` |
+| `@wdio/native-spy` | `1.4.1` | `MIT` |
+| `@wdio/native-utils` | `2.8.1` | `MIT` |
+| `@wdio/tauri-plugin` | `1.5.1` | `MIT` |
 | `ansi-regex` | `5.0.1` | `MIT` |
-| `ansi-regex` | `6.4.0` | `MIT` |
+| `ansi-regex` | `6.6.0` | `MIT` |
 | `ansi-styles` | `5.2.0` | `MIT` |
 | `aria-hidden` | `1.2.6` | `MIT` |
 | `aria-query` | `5.3.0` | `Apache-2.0` |
@@ -631,7 +675,7 @@
 | `detect-node-es` | `1.1.0` | `MIT` |
 | `dom-accessibility-api` | `0.5.16` | `MIT` |
 | `dom-accessibility-api` | `0.6.3` | `MIT` |
-| `enhanced-resolve` | `5.24.5` | `MIT` |
+| `enhanced-resolve` | `5.27.3` | `MIT` |
 | `entities` | `8.0.0` | `BSD-2-Clause` |
 | `es-module-lexer` | `2.3.2` | `MIT` |
 | `esbuild` | `0.28.2` | `MIT` |
@@ -641,7 +685,7 @@
 | `find-up-simple` | `1.0.1` | `MIT` |
 | `fsevents` | `2.3.3` | `MIT` |
 | `get-nonce` | `1.0.1` | `MIT` |
-| `graceful-fs` | `4.2.11` | `ISC` |
+| `graceful-fs` | `4.2.12` | `BlueOak-1.0.0` |
 | `html-encoding-sniffer` | `7.0.0` | `MIT` |
 | `indent-string` | `4.0.0` | `MIT` |
 | `is-potential-custom-element-name` | `1.0.1` | `MIT` |
@@ -649,38 +693,24 @@
 | `js-tokens` | `4.0.0` | `MIT` |
 | `jsdom` | `30.1.3` | `MIT` |
 | `json5` | `2.2.3` | `MIT` |
-| `lightningcss` | `1.32.0` | `MPL-2.0` |
 | `lightningcss` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-android-arm64` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-android-arm64` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-darwin-arm64` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-darwin-arm64` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-darwin-x64` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-darwin-x64` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-freebsd-x64` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-freebsd-x64` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-linux-arm-gnueabihf` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-linux-arm-gnueabihf` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-linux-arm64-gnu` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-linux-arm64-gnu` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-linux-arm64-musl` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-linux-arm64-musl` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-linux-x64-gnu` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-linux-x64-gnu` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-linux-x64-musl` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-linux-x64-musl` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-win32-arm64-msvc` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-win32-arm64-msvc` | `1.33.0` | `MPL-2.0` |
-| `lightningcss-win32-x64-msvc` | `1.32.0` | `MPL-2.0` |
 | `lightningcss-win32-x64-msvc` | `1.33.0` | `MPL-2.0` |
 | `loglevel` | `1.9.2` | `MIT` |
 | `loglevel-plugin-prefix` | `0.8.4` | `MIT` |
 | `lru-cache` | `11.6.0` | `BlueOak-1.0.0` |
-| `lucide-react` | `1.64.0` | `ISC` |
+| `lucide-react` | `1.93.0` | `ISC` |
 | `lz-string` | `1.5.0` | `MIT` |
-| `magic-string` | `0.30.21` | `MIT` |
-| `magic-string` | `1.4.1` | `MIT` |
-| `magic-string` | `1.4.3` | `MIT` |
+| `magic-string` | `1.5.2` | `MIT` |
 | `mdn-data` | `2.27.1` | `CC0-1.0` |
 | `min-indent` | `1.0.1` | `MIT` |
 | `ms` | `2.1.3` | `MIT` |
@@ -693,15 +723,15 @@
 | `postcss` | `8.5.35` | `MIT` |
 | `pretty-format` | `27.5.1` | `MIT` |
 | `punycode` | `2.3.1` | `MIT` |
-| `react` | `19.3.0` | `MIT` |
-| `react-dom` | `19.3.0` | `MIT` |
+| `react` | `19.3.1` | `MIT` |
+| `react-dom` | `19.3.1` | `MIT` |
 | `react-is` | `17.0.2` | `MIT` |
 | `react-remove-scroll` | `2.7.2` | `MIT` |
 | `react-remove-scroll-bar` | `2.3.8` | `MIT` |
 | `react-style-singleton` | `2.2.3` | `MIT` |
 | `redent` | `3.0.0` | `MIT` |
 | `require-from-string` | `2.0.2` | `MIT` |
-| `ret` | `0.5.0` | `MIT` |
+| `ret` | `0.5.1` | `MIT` |
 | `rolldown` | `1.5.1` | `MIT` |
 | `safe-regex2` | `5.1.2` | `MIT` |
 | `saxes` | `6.0.0` | `ISC` |
@@ -711,9 +741,9 @@
 | `std-env` | `4.2.0` | `MIT` |
 | `strip-ansi` | `7.2.0` | `MIT` |
 | `strip-indent` | `3.0.0` | `MIT` |
-| `tailwind-merge` | `3.7.0` | `MIT` |
-| `tailwindcss` | `4.3.3` | `MIT` |
-| `tapable` | `2.3.3` | `MIT` |
+| `tailwind-merge` | `3.7.3` | `MIT` |
+| `tailwindcss` | `4.3.5` | `MIT` |
+| `tapable` | `2.3.6` | `MIT` |
 | `tinybench` | `6.1.4` | `MIT` |
 | `tinyexec` | `1.3.0` | `MIT` |
 | `tinyglobby` | `0.2.17` | `MIT` |

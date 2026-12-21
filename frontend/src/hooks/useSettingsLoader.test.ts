@@ -17,6 +17,15 @@ vi.mock("@/lib/tauri", () => ({
       open_settings: "CtrlOrCmd+Comma",
     },
   },
+  DEFAULT_GLOBAL_HOTKEY_SETTINGS: {
+    enabled: false,
+    binding: "CtrlOrCmd+Alt+Shift+KeyF",
+    target: "current",
+  },
+  DEFAULT_TRAY_SETTINGS: {
+    enabled: false,
+    close_to_tray: false,
+  },
   getUserSettings: mocks.getUserSettings,
   getSettingsPath: mocks.getSettingsPath,
   getAppVersion: mocks.getAppVersion,

@@ -56,6 +56,7 @@ export default function App() {
     copyAndClear,
     cleared,
     onClear,
+    clipboardToast,
     settingsDialogProps,
     onMinimize,
     onToggleMaximize,
@@ -88,6 +89,21 @@ export default function App() {
           data-testid="settings-load-notices"
         >
           {settingsDialogProps.settingsLoadNotices.map(settingsLoadNoticeText).join(" ")}
+        </div>
+      )}
+
+      {clipboardToast && (
+        <div
+          className={
+            clipboardToast.status === "error"
+              ? "border-b border-destructive/30 bg-destructive/10 px-6 py-2 text-sm text-destructive"
+              : "border-b border-emerald-200 bg-emerald-50 px-6 py-2 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100"
+          }
+          role="status"
+          aria-live="polite"
+          data-testid="clipboard-format-toast"
+        >
+          {clipboardToast.message}
         </div>
       )}
 

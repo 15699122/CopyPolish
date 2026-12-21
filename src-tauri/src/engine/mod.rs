@@ -20,6 +20,8 @@ pub mod pipeline;
 pub mod presets;
 pub mod protection;
 pub mod registry;
+mod replacements;
+mod rule_controls;
 mod rule_impls;
 mod rule_invisible;
 // TextEdit 迁移模块：全部规则阶段（标点/名词/结构边界/文本边界/清理）均已
@@ -38,8 +40,9 @@ pub(crate) mod unit_lexicon;
 
 pub use model::{
     CharacterConversion, FormatRequest, Preset, ReplacementPair, RuleExample, RuleKind, RuleMeta,
-    RuleRisk, RuleSelection, MAX_FORMAT_INPUT_BYTES, MAX_REPLACEMENTS, MAX_REPLACEMENT_FIELD_BYTES,
-    MAX_RULE_SELECTION_KEYS,
+    RuleRisk, RuleSelection, MAX_FORMAT_INPUT_BYTES, MAX_REGEX_PATTERN_BYTES,
+    MAX_REGEX_REPLACEMENTS, MAX_REPLACEMENTS, MAX_REPLACEMENT_FIELD_BYTES, MAX_RULE_SELECTION_KEYS,
+    REGEX_DFA_SIZE_LIMIT, REGEX_NEST_LIMIT, REGEX_SIZE_LIMIT,
 };
 pub use outcome::{
     render_unified_diff, DiffOp, DiffSegment, DiffSkipReason, FormatOptions, FormatOutcome,
@@ -55,6 +58,7 @@ pub use registry::{
     default_rules, enabled_defaults, execution_rules, normalize_rule_keys, rules, RuleDef,
     RulePhase,
 };
+pub use replacements::{validate_replacements, ReplacementIssue};
 pub use tokenizer::detect_chemical_formulas;
 
 #[cfg(test)]

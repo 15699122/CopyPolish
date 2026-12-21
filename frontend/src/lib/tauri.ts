@@ -1,5 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 /**
  * Tauri command 薄封装（唯一合法入口）。
@@ -27,6 +28,20 @@ export interface ReplacementPair {
   from: string;
   to: string;
   active: boolean;
+  is_regex?: boolean;
+}
+
+export interface ReplacementIssue {
+  index: number;
+  code: string;
+  message: string;
+}
+
+export interface UserPreset {
+  name: string;
+  enabled: string[];
+  replacements: ReplacementPair[];
+  conversion: CharacterConversion;
 }
 
 export type CharacterConversion = "none" | "t2s" | "s2t";
@@ -40,6 +55,10 @@ export type CommandErrorCode =
   | "too_many_rules"
   | "too_many_replacements"
   | "replacement_too_large"
+  | "invalid_regex"
+  | "regex_too_complex"
+  | "too_many_regex_replacements"
+  | "invalid_preset_name"
   | "settings_too_large"
   | "settings_invalid"
   | "settings_permission_denied"
@@ -56,6 +75,10 @@ const SAFE_COMMAND_ERROR_MESSAGES: Record<CommandErrorCode, string> = {
   too_many_rules: "启用的规则数量超过允许上限。",
   too_many_replacements: "自定义替换项数量超过允许上限。",
   replacement_too_large: "自定义替换项字段超过允许大小。",
+  invalid_regex: "正则替换无效，请检查语法与捕获组引用。",
+  regex_too_complex: "正则替换过于复杂，超出允许的编译大小限制。",
+  too_many_regex_replacements: "正则替换项数量超过允许上限（32 条）。",
+  invalid_preset_name: "预设名称无效。",
   settings_too_large: "设置文件超过允许大小。",
   settings_invalid: "设置文件无效，已拒绝写入。",
   settings_permission_denied: "没有权限保存设置文件。",
@@ -277,6 +300,35 @@ export async function getBuildCapabilities(): Promise<BuildCapabilities> {
   return invoke<BuildCapabilities>("get_build_capabilities");
 }
 
+/** 逐条校验自定义替换项（供 GUI 行内错误提示）；浏览器演示模式不伪造 Rust 校验。 */
+export async function validateReplacements(
+  replacements: ReplacementPair[],
+): Promise<ReplacementIssue[]> {
+  if (!isTauri()) return [];
+  return invoke<ReplacementIssue[]>("validate_replacements", { replacements });
+}
+
+/** 校验自定义预设名称；浏览器演示模式直接拒绝。 */
+export async function validateUserPresetName(
+  name: string,
+  existingNames: string[],
+): Promise<string> {
+  if (!isTauri()) {
+    throw {
+      code: "invalid_preset_name",
+      message: "演示模式不提供自定义预设（需桌面版 Rust 校验）。",
+    } satisfies CommandError;
+  }
+  try {
+    return await invoke<string>("validate_user_preset_name", { name, existingNames });
+  } catch (cause) {
+    if (typeof cause === "object" && cause !== null && "message" in cause && typeof (cause as CommandError).message === "string") {
+      throw { code: "invalid_preset_name", message: (cause as CommandError).message } satisfies CommandError;
+    }
+    throw normalizeCommandError(cause);
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // 用户设置持久化（由 Rust 端保存在 exe 同目录的 rules.yaml；
@@ -312,7 +364,109 @@ export type SettingsLoadNotice =
   | "primary_settings_corrupt_recovered_from_backup"
   | "primary_settings_corrupt_no_usable_backup"
   | "backup_settings_corrupt"
-  | "using_app_data_fallback";
+  | "using_app_data_fallback"
+  | "user_presets_sanitized"
+  | "desktop_settings_sanitized";
+
+export interface GlobalHotkeySettings {
+  enabled: boolean;
+  binding: string;
+  target: string;
+}
+
+export interface TraySettings {
+  enabled: boolean;
+  close_to_tray: boolean;
+}
+
+export const DEFAULT_GLOBAL_HOTKEY_SETTINGS: GlobalHotkeySettings = {
+  enabled: false,
+  binding: "CtrlOrCmd+Alt+Shift+KeyF",
+  target: "current",
+};
+
+export const DEFAULT_TRAY_SETTINGS: TraySettings = {
+  enabled: false,
+  close_to_tray: false,
+};
+
+export function isDefaultGlobalHotkeySettings(value: GlobalHotkeySettings): boolean {
+  return (
+    value.enabled === DEFAULT_GLOBAL_HOTKEY_SETTINGS.enabled &&
+    value.binding === DEFAULT_GLOBAL_HOTKEY_SETTINGS.binding &&
+    value.target === DEFAULT_GLOBAL_HOTKEY_SETTINGS.target
+  );
+}
+
+export function isDefaultTraySettings(value: TraySettings): boolean {
+  return (
+    value.enabled === DEFAULT_TRAY_SETTINGS.enabled &&
+    value.close_to_tray === DEFAULT_TRAY_SETTINGS.close_to_tray
+  );
+}
+
+export type HotkeyStatus = "disabled" | "active" | "failed" | "unsupported";
+
+export interface DesktopRuntimeStatus {
+  trayActive: boolean;
+  trayError: string | null;
+  hotkeyStatus: HotkeyStatus;
+  hotkeyBinding: string | null;
+  hotkeyError: string | null;
+}
+
+export type ClipboardFormatStatus =
+  | "formatted"
+  | "unchanged"
+  | "skipped_empty"
+  | "skipped_non_text"
+  | "skipped_too_large"
+  | "busy"
+  | "error";
+
+export interface ClipboardFormatOutcome {
+  status: ClipboardFormatStatus;
+  totalChanges: number;
+  message: string;
+  errorCode?: string;
+}
+
+/** 读取桌面端托盘与全局热键运行态；浏览器演示模式返回静态默认态。 */
+export async function getDesktopRuntimeStatus(): Promise<DesktopRuntimeStatus> {
+  if (!isTauri()) {
+    return {
+      trayActive: false,
+      trayError: null,
+      hotkeyStatus: "disabled",
+      hotkeyBinding: null,
+      hotkeyError: null,
+    };
+  }
+  return invoke<DesktopRuntimeStatus>("get_desktop_runtime_status");
+}
+
+/** 显式触发一次后端剪贴板排版；浏览器演示模式返回安全提示。 */
+export async function formatClipboardNow(): Promise<ClipboardFormatOutcome> {
+  if (!isTauri()) {
+    return {
+      status: "error",
+      totalChanges: 0,
+      message: "浏览器演示模式不支持剪贴板全局排版。",
+      errorCode: "internal",
+    };
+  }
+  return invoke<ClipboardFormatOutcome>("format_clipboard_now");
+}
+
+/** 监听后端剪贴板排版结果事件（载荷不含正文）；浏览器演示模式返回空清理函数。 */
+export async function onClipboardFormatResult(
+  handler: (outcome: ClipboardFormatOutcome) => void,
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<ClipboardFormatOutcome>("clipboard-format-result", (event) => {
+    handler(event.payload);
+  });
+}
 
 export interface UserSettings {
   enabled: string[];
@@ -328,6 +482,12 @@ export interface UserSettings {
   conversion: CharacterConversion;
   /** 启动时是否恢复上次输入正文（隐私开关，默认关闭；与 Rust UserSettings 对应）。 */
   restore_last_input?: boolean;
+  /** 用户自定义预设（可选）。 */
+  user_presets?: UserPreset[];
+  /** 全局剪贴板排版热键（可选，默认关闭）。 */
+  global_hotkey?: GlobalHotkeySettings;
+  /** 系统托盘与关闭行为（可选，默认关闭）。 */
+  tray?: TraySettings;
 }
 
 /** 隐私开关读取归一化：缺失/非法值一律按关闭处理（隐私优先默认）。 */
@@ -366,6 +526,9 @@ export async function getUserSettings(): Promise<LoadedUserSettings | null> {
         replacements: ensureReplacements(parsed.replacements),
         conversion: ensureCharacterConversion(parsed.conversion),
         restore_last_input: ensureRestoreLastInput(parsed.restore_last_input),
+        user_presets: ensureUserPresets(parsed.user_presets),
+        global_hotkey: ensureGlobalHotkeySettings(parsed.global_hotkey),
+        tray: ensureTraySettings(parsed.tray),
         notices: [],
       };
     } catch {
@@ -391,6 +554,9 @@ export async function getUserSettings(): Promise<LoadedUserSettings | null> {
     replacements: ensureReplacements(settings.replacements),
     conversion: ensureCharacterConversion(settings.conversion),
     restore_last_input: ensureRestoreLastInput(settings.restore_last_input),
+    user_presets: ensureUserPresets(settings.user_presets),
+    global_hotkey: ensureGlobalHotkeySettings(settings.global_hotkey),
+    tray: ensureTraySettings(settings.tray),
     notices: loaded.notices ?? [],
   };
 }
@@ -483,5 +649,44 @@ function ensureReplacements(value: unknown): ReplacementPair[] {
       from: typeof item.from === "string" ? item.from : "",
       to: typeof item.to === "string" ? item.to : "",
       active: typeof item.active === "boolean" ? item.active : true,
+      ...(item.is_regex === true ? { is_regex: true } : {}),
     }));
+}
+
+function ensureUserPresets(value: unknown): UserPreset[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Partial<UserPreset> => typeof item === "object" && item !== null && typeof item.name === "string" && item.name.trim().length > 0)
+    .map((item) => ({
+      name: item.name!.trim(),
+      enabled: Array.isArray(item.enabled) ? item.enabled.filter((k): k is string => typeof k === "string") : [],
+      replacements: ensureReplacements(item.replacements),
+      conversion: ensureCharacterConversion(item.conversion),
+    }));
+}
+
+function ensureGlobalHotkeySettings(value: unknown): GlobalHotkeySettings {
+  if (typeof value !== "object" || value === null) return { ...DEFAULT_GLOBAL_HOTKEY_SETTINGS };
+  const raw = value as Partial<GlobalHotkeySettings>;
+  return {
+    enabled: raw.enabled === true,
+    binding:
+      typeof raw.binding === "string" && raw.binding.trim().length > 0
+        ? raw.binding.trim()
+        : DEFAULT_GLOBAL_HOTKEY_SETTINGS.binding,
+    target:
+      typeof raw.target === "string" && raw.target.trim().length > 0
+        ? raw.target.trim()
+        : DEFAULT_GLOBAL_HOTKEY_SETTINGS.target,
+  };
+}
+
+function ensureTraySettings(value: unknown): TraySettings {
+  if (typeof value !== "object" || value === null) return { ...DEFAULT_TRAY_SETTINGS };
+  const raw = value as Partial<TraySettings>;
+  const enabled = raw.enabled === true;
+  return {
+    enabled,
+    close_to_tray: enabled && raw.close_to_tray === true,
+  };
 }

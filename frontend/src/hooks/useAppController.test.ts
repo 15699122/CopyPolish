@@ -124,6 +124,27 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/lib/tauri", () => ({
   isTauri: mocks.isTauri,
+  DEFAULT_GLOBAL_HOTKEY_SETTINGS: {
+    enabled: false,
+    binding: "CtrlOrCmd+Alt+Shift+KeyF",
+    target: "current",
+  },
+  DEFAULT_TRAY_SETTINGS: {
+    enabled: false,
+    close_to_tray: false,
+  },
+  isDefaultGlobalHotkeySettings: (v: { enabled: boolean; binding: string; target: string } | undefined) =>
+    !v || (!v.enabled && v.binding === "CtrlOrCmd+Alt+Shift+KeyF" && v.target === "current"),
+  isDefaultTraySettings: (v: { enabled: boolean; close_to_tray: boolean } | undefined) =>
+    !v || (!v.enabled && !v.close_to_tray),
+  getDesktopRuntimeStatus: vi.fn(async () => ({
+    trayActive: false,
+    trayError: null,
+    hotkeyStatus: "disabled",
+    hotkeyBinding: null,
+    hotkeyError: null,
+  })),
+  onClipboardFormatResult: vi.fn(async () => () => {}),
 }));
 
 vi.mock("./useClearFeedback", () => ({
