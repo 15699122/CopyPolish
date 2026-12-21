@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
 ### Added
 
 - M3-3 简繁转换默认启用与 TUI 正式脱离 Beta：
@@ -72,8 +74,7 @@
 ### Release policy
 
 - v0.6.2 已于 **2026-09-07** 正式发布，tag 指向 `master` 的 `0.6.2` commit，GitHub Release 同步上线。
-- 当前开发基线已提升为 `0.7.0-dev.1`，v0.7.0 功能开发恢复。后续功能计划见 [roadmap.md](docs/roadmap.md)。
-- `v0.7.0-pre1` 发布准备进行中，计划见 [roadmap.md](docs/roadmap.md)「P0：v0.7.0-pre1 发布准备」；Windows 验证队列见 [validation/windows.md](docs/validation/windows.md) Q8。准备完成不等于授权发布。
+- v0.7.0 正式发布（自 `v0.6.2` 演进）：完成 M1/M2/M3 主线、Tauri 2.13.1 迁移与 Windows 原生最终集中验收（`Q12`/`Q13` 均为 `WINDOWS_PASS`）。后续计划见 [roadmap.md](docs/roadmap.md)。
 
 ## [0.6.2] - 2026-09-07
 
