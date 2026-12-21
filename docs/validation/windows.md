@@ -108,8 +108,8 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q9 | E2E wdio provider 1.5.0（Rust + JS 同步升级，#98、#101） | `WINDOWS_PASS`（W2 embedded 3/3 与 W4 W3C smoke 2/2 通过） | P1 | 否 |
 | Q10 | M1 GUI 差异高亮渲染、DPI 缩放、剪贴板纯文本复验与 TUI 状态栏摘要 | `WINDOWS_PASS`（2026-12-19 复测：手动模式下纯空格高亮、浅色/深色主题对比度、按钮激活态与纯文本复制均正常） | P1 | 否 |
 | Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_PASS`（中文/空格路径、CRLF、`0`/`1`/`2`、`--diff`、`--stats=json`、mtime 保留与 NTFS junction 拒绝/跳过全部通过） | P1 | 否 |
-| Q12 | M3-1：GUI 自定义预设保存/应用/删除与 `rules.yaml` 持久化（exe 目录与 `%APPDATA%\CopyPolish` 回退、NTFS ACL 保持）；WebView2 中文 IME 在正则模式输入框的组合输入与内联错误显示；CLI `--preset <中文名>` 在 PowerShell / cmd 下的参数编码；Windows Terminal TUI 自定义预设浮层中文名显示；WebView2 粘贴含 NUL/C0/bidi 字符的文本后格式化与纯文本复制结果 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
-| Q13 | M3-2：显式全局热键（失焦/最小化单次触发、冲突降级）、系统托盘图标/DPI/Tooltip/菜单、「关闭最小化到托盘」与彻底退出无残留（进程/幽灵图标/热键释放）、非文本剪贴板零破坏、中文/多行/Emoji 回写 | `WINDOWS_VERIFICATION_PENDING` | P1 | 否 |
+| Q12 | M3-1：GUI 自定义预设保存/应用/删除与 `rules.yaml` 持久化（exe 目录与 `%APPDATA%\CopyPolish` 回退、NTFS ACL 保持）；WebView2 中文 IME 在正则模式输入框的组合输入与内联错误显示；CLI `--preset <中文名>` 在 PowerShell / cmd 下的参数编码；Windows Terminal TUI 自定义预设浮层中文名显示；WebView2 粘贴含 NUL/C0/bidi 字符的文本后格式化与纯文本复制结果 | `WINDOWS_PASS`（2026-12-21 实测：PowerShell 7 `--preset 公众号排期` + 正则 + bidi/C0 清洗自动化与 GUI/TUI 人工项均通过；TUI 帮助浮层对齐已随本轮微修） | P1 | 否 |
+| Q13 | M3-2：显式全局热键（失焦/最小化单次触发、冲突降级）、系统托盘图标/DPI/Tooltip/菜单、「关闭最小化到托盘」与彻底退出无残留（进程/幽灵图标/热键释放）、非文本剪贴板零破坏、中文/多行/Emoji 回写 | `WINDOWS_PASS`（2026-12-21 人工实测：热键、托盘图标/DPI/菜单、非文本保护、中文/多行/Emoji 回写、最小化与彻底退出无残留均通过） | P1 | 否 |
 
 当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
 
@@ -343,12 +343,12 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 
 Windows 验证阶段结束时按以下四组汇报，Manual validation required 不得只给名称：
 
-| 组 | 含义 | 当前（截至 2026-12-19，基线 `eb1d51a` + `Q10`/`WIN-MANUAL-001` 定向修复复测） |
+| 组 | 含义 | 当前（截至 2026-12-21，基线 `903b8e5` v0.7.0 发布前集中验收） |
 | --- | --- | --- |
-| Automated PASS | 自动完成并通过的测试 | `checks`、`frontend`（124/124）、`audit`（Allowed RustSec: 2）、`W1`、`rust`/`W5`、`feature`/`Q5`（`opencc-fmmseg 0.13.1`）、`W2`（3/3）、`W3`（2/2）、`W4`/`Q9`（2/2）、`A3` `test:restart-settings`（write 1/1 + read 1/1）、`A5`（1/1）、`W6`（`corrupt-settings` 3/3、`acl-settings` 1/1、`gui-visual-artifacts` 1/1 DPI 200%、`tui-transcript` 4/4）、`Q1`、`Q11`（CLI 全量） |
-| Automated FAIL | 实际执行但发现项目问题 | 无（`b189f30` 初跑 3 处滞后 E2E 已于 PR `#145` 修复；本次修复后自动化门禁全部通过） |
-| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py v0.7.0-pre1`（仓库基线仍为 `0.7.0-dev.1` 导致版本一致性校验失败，且本机无 `7z.exe`；`.7z` 打包与根目录结构已改用 Bandizip `bz.exe 8.0` 完成替代核验）；`WIN-MANUAL-003`（Deferred） |
-| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `WIN-MANUAL-002`、`WIN-MANUAL-004`、`Q10`：`PASS`；`WIN-MANUAL-001`：`PASS`（`F1` / `Ctrl+/` 帮助开关、中文粘贴及复制均完整；**已知限制**：Windows Terminal 下 emoji 粘贴/复制仍存在问题，待后续专项跟进） |
+| Automated PASS | 自动完成并通过的测试 | `W1`（`frontend`/`e2e` `npm ci` + `typecheck`）、`build:app`（默认含简繁）、`startup-formatting`（1/1）、`selection-and-persistence`（默认 3/3 + `--no-default-features` 3/3）、`simplified-trad-conversion`（2/2）、`corrupt-settings`（3/3）、`restart-settings`（2/2）、`acl-settings`（1/1）、`gui-visual-artifacts`（1/1 DPI 200%）、`settings-shortcut-console`（1/1）、`tui-transcript`（4/4）、`Q12` PowerShell 7 CLI 实测 |
+| Automated FAIL | 实际执行但发现项目问题 | 无 |
+| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py`（待候选 tag 确定后执行 `release.yml` 演练）；`WIN-MANUAL-003`（Deferred） |
+| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `WIN-MANUAL-001`、`WIN-MANUAL-002`、`WIN-MANUAL-004`、`Q10`、`Q12`、`Q13`：`PASS`（本轮人工发现 TUI 帮助浮层列未对齐，已于 `src-tauri/src/tui/ui.rs` 修复） |
 
 在用户实际执行人工测试并反馈结果前，Manual validation required 项目不得标记为 `PASS`。
 
@@ -506,6 +506,51 @@ Windows 验证阶段结束时按以下四组汇报，Manual validation required 
 | 项目 | 原因类别 | 说明 |
 | --- | --- | --- |
 | `verify_release_assets.py v0.7.0-pre1`（完整通过） | 前置条件缺失 | 待 `dev → master` 与候选 tag 确定后执行 `release.yml`（`publish=false`）演练 |
+| `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
+
+### 5.5 2026-12-21 — v0.7.0 发布前 Windows 最终集中验收（`Q12` / `Q13` / M3-3 + 依赖升级，基线 `origin/dev` `903b8e5`）
+
+本轮在独立 `git worktree` 中基于最新 `origin/dev`（`903b8e5`，含 M3-1 `#163`、M3-2 `#164`、M3-3 `#165` 与 Dependabot 批次收口 `#166`）完成 Windows 原生全量自动化 E2E、裁剪态 capability 校验、`Q12` PowerShell 7 CLI 实测、Release GUI/TUI 人工快测与 TUI 帮助浮层对齐修复；未推送 `master`，未创建 tag / Release。
+
+#### Validation Environment
+
+| 项 | 值 |
+| --- | --- |
+| 验证日期 | 2026-12-21 |
+| Windows version | Windows 10 Pro for Workstations（DisplayVersion `Dev`，CurrentBuild `29716`，UBR `1013`） |
+| Architecture | `X64` |
+| Runtime / toolchain 版本 | `rustc 1.98.0`、`cargo 1.98.0`、`node v26.15.1`、`npm 11.21.3`、`Python 3.15.3`、WebView2 `msedge 158.0.0.0` |
+| Source branch | `docs/win-validation-v0-7-0-rc`（基于 `origin/dev`） |
+| Source commit | `903b8e502f2c5e61ee697f6f7b48057bbed36dcc` + 本次 TUI 帮助浮层对齐修复与验证记录提交 |
+| 是否包含未提交修改 | 验证完成落盘并清理产物后按主题提交推送 PR 至 `dev` |
+| Windows 验证 worktree | `E:\Shiraishi\VSCode Workspace\copypolish-win-final-v070`（主工作区未改动） |
+| 复测二进制路径 | GUI：`src-tauri\target\release\chinese-copywriting-formatter.exe`（`13,041,664` B，`tauri build --no-bundle`）；TUI：`src-tauri\target\release\copypolish-tui.exe`（`4,431,872` B）（复测完成后已随 `clean.py --generated` 清理） |
+
+#### Validation Results
+
+| ID | 验证项目 | 状态 | 执行命令 | 简要结果 |
+| --- | --- | --- | --- | --- |
+| W1 | 依赖安装与 E2E 类型检查 | `PASS` | `npm ci --prefix frontend && npm ci --prefix e2e && npm run typecheck --prefix e2e` | 27s，exit `0` |
+| W2 | 默认 embedded GUI 回归（默认含简繁） | `PASS` | `npm run build:app --prefix e2e` + `startup-formatting` / `selection-and-persistence` / `simplified-trad-conversion` | `1/1`、`3/3`（`simplifiedTradConversion: true`）、`2/2`（s2t/t2s 真实输出） |
+| W6 | 设置故障、重启恢复、ACL、视觉与控制台 | `PASS` | `test:corrupt-settings` / `test:restart-settings` / `test:acl-settings` / `test:gui-visual-artifacts` / `test:settings-shortcut-console` / `test:tui-transcript` | `3/3`、`2/2`（write 1/1 + read 1/1）、`1/1`、`1/1`（DPI 200%）、`1/1`（无 act warning）、`4/4` |
+| Q5 | 裁剪态 capability 分支校验 | `PASS` | `npm run build:app:no-simplified-trad --prefix e2e` + `specs/selection-and-persistence.spec.ts` | `3/3`（`simplifiedTradConversion: false` 分支） |
+| `Q12`（CLI） | 中文自定义预设 + 正则 + bidi/C0 清洗 | `PASS` | 临时目录拷贝 `copypolish-tui.exe` + `rules.yaml` 执行 `--preset 公众号排期` | 输入含 `U+202E` 与 `\x07`，输出 `发布版本2版本测试完成`，exit `0`，`hasBidi=False`、`hasBel=False` |
+| `Q12`（人工） | GUI 预设持久化、IME 正则报错、WebView2 控制符粘贴复制、TUI 浮层中文名 | `PASS` | 人工启动隔离副本 `chinese-copywriting-formatter.exe` / `copypolish-tui.exe` | 全部通过；TUI 帮助浮层列对齐问题已随本轮修复 |
+| `Q13`（人工） | 全局热键、系统托盘 DPI/Tooltip/菜单、非文本保护、最小化与彻底退出无残留 | `PASS` | 人工启动隔离副本 `chinese-copywriting-formatter.exe` | 全部通过，无残留进程/幽灵图标 |
+
+#### Errors
+
+1. **TUI 帮助浮层列未对齐（已修复）**：
+   - 位置：`src-tauri/src/tui/ui.rs` `render_help`（`Space / Enter`、`a / d / n`、`F1 / Ctrl+/ / Esc` 空格数不一致）。
+   - 修复：统一按 19 列对齐键名与说明文本。
+2. **Release GUI 初次手动启动提示 `localhost` 拒绝连接（构建命令问题，非代码缺陷）**：
+   - 原因：初次直接调用 `cargo build --release` 漏掉了 Tauri `custom-protocol` 内嵌前端协议；改用 `npm run tauri --prefix frontend -- build --no-bundle` 重新构建（`13,041,664` B）后启动正常。
+
+#### Not Executed / Blocked
+
+| 项目 | 原因类别 | 说明 |
+| --- | --- | --- |
+| `verify_release_assets.py`（完整通过） | 前置条件缺失 | 待 `dev → master` 与候选 `v0.7.0` tag 确定后执行 `release.yml` 演练与资产哈希校验 |
 | `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
 
 ## 6. Final Review 检查项
