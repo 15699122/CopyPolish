@@ -42,7 +42,7 @@
     "@wdio/tauri-service": "^1.5.1",
     "expect": "^30.5.0",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "webdriverio": "^9.31.5"
   }
 }
