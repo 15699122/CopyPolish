@@ -10,9 +10,9 @@ name = "chinese_copywriting_formatter_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-default = []
-# 简繁转换（T2S/S2T）。依赖 opencc-fmmseg（MIT，内置 OpenCC 风格词典，
-# 正向最大匹配分词，无运行时 I/O）。默认构建不启用，避免引入 native(zstd) 编译。
+default = ["simplified-trad-conversion"]
+# 简繁转换（T2S/S2T）。依赖 opencc-fmmseg 0.13.1（MIT，纯 Rust，内置 OpenCC 风格词典，
+# 正向最大匹配分词，无运行时 I/O，无 native 依赖）。默认启用；可通过 --no-default-features 关闭。
 simplified-trad-conversion = ["dep:opencc-fmmseg"]
 tui = ["dep:ratatui", "dep:crossterm", "dep:unicode-width"]
 # Tauri CLI 在打包时会启用该 feature；embedded E2E 直接用 Cargo 构建，

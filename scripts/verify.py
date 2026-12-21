@@ -93,24 +93,22 @@ def rust_commands() -> list[tuple[str, list[str]]]:
 
 
 def feature_commands() -> list[tuple[str, list[str]]]:
-    """可选 feature 的构建与测试。
+    """能力关闭态（`--no-default-features`）的构建与测试。
 
-    `simplified-trad-conversion` 引入 opencc-fmmseg 与 native(zstd) 编译，
-    默认构建与 `tui` 都不覆盖它。依赖升级（例如 opencc-fmmseg 0.11.x →
-    0.12.x）后必须执行本 profile，否则常规 CI 绿灯不能证明简繁转换链路可用。
+    默认构建已启用 `simplified-trad-conversion`，常规 `--profile rust` 已覆盖
+    OpenCC 转换与结构保护。本 profile 反向验证 `--no-default-features`（含 `+ tui`）
+    下的编译、占位归一化与 capability 降级路径，确保可关闭能力不回退。
     """
     manifest = str(MANIFEST)
-    features = ["simplified-trad-conversion"]
     return [
         (
-            "Rust clippy (simplified-trad-conversion)",
+            "Rust clippy (--no-default-features)",
             command(
                 "cargo",
                 "clippy",
                 "--manifest-path",
                 manifest,
-                "--features",
-                ",".join(features),
+                "--no-default-features",
                 "--all-targets",
                 "--",
                 "-D",
@@ -118,36 +116,37 @@ def feature_commands() -> list[tuple[str, list[str]]]:
             ),
         ),
         (
-            "Rust test (simplified-trad-conversion)",
+            "Rust test (--no-default-features)",
             command(
                 "cargo",
                 "test",
                 "--manifest-path",
                 manifest,
-                "--features",
-                ",".join(features),
+                "--no-default-features",
             ),
         ),
         (
-            "Rust test (simplified-trad-conversion + tui)",
+            "Rust test (--no-default-features + tui)",
             command(
                 "cargo",
                 "test",
                 "--manifest-path",
                 manifest,
+                "--no-default-features",
                 "--features",
-                ",".join([*features, "tui"]),
+                "tui",
             ),
         ),
         (
-            "TUI build (simplified-trad-conversion + tui)",
+            "TUI build (--no-default-features + tui)",
             command(
                 "cargo",
                 "build",
                 "--manifest-path",
                 manifest,
+                "--no-default-features",
                 "--features",
-                ",".join([*features, "tui"]),
+                "tui",
                 "--bin",
                 "copypolish-tui",
             ),

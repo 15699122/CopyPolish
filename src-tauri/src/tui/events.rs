@@ -1,6 +1,8 @@
 use std::time::Duration;
 
-use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+#[cfg(not(windows))]
+use crossterm::event;
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use super::app::{App, FocusedPane, Overlay, RequestField};
 use crate::engine::RuleSelection;
@@ -32,10 +34,17 @@ fn is_help_shortcut(key: KeyEvent) -> bool {
 }
 
 pub fn poll_event(timeout: Duration) -> std::io::Result<Option<Event>> {
-    if event::poll(timeout)? {
-        Ok(Some(event::read()?))
-    } else {
-        Ok(None)
+    #[cfg(windows)]
+    {
+        super::win_input::poll_event(timeout)
+    }
+    #[cfg(not(windows))]
+    {
+        if event::poll(timeout)? {
+            Ok(Some(event::read()?))
+        } else {
+            Ok(None)
+        }
     }
 }
 

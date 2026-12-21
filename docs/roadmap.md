@@ -42,8 +42,8 @@ span-aware 混合管线、规则注册表、阶段依赖、结构/语义 span �
 - [x] M3-1C 安全控制符清洗规则（拆分为默认关闭的 `cleanup.bidi-controls` 与 `cleanup.control-chars`，前者行级 RTL 守卫、后者 VT/FF/NEL 转空格并纳入 `pdf-cleaning`，规则总数 23 → 25）；
 - [ ] M3 后续候选：JSON 导入导出（暂不引入文件对话框依赖，`rules.yaml` 可直接备份）；
 - [x] M3-2 显式全局热键 + 系统托盘剪贴板排版（默认全部关闭纯 opt-in；后端直连纯文本 `arboard 3.6` + `tauri` `tray-icon` + `tauri-plugin-global-shortcut 2.4.1`，0 残留 `glib 0.18.5`；1 MiB 保护、空/非文本/无改动不回写、Linux Wayland 优雅降级、托盘 Tooltip + 窗口 Event Toast 双通道反馈；Windows 原生验收登记为 `Q13`）；
-- [ ] 简繁转换正式化（发布资产是否默认启用 `simplified-trad-conversion`，依赖 Q5 Windows 验证）；
-- [ ] TUI 脱离 Beta（Windows Terminal 交互 Q2 / `WIN-MANUAL-001` 通过为前置）。
+- [x] M3-3A 简繁转换默认启用（`default = ["simplified-trad-conversion"]`，保留 `--no-default-features` 裁剪构建与 capability 运行时守卫；`verify.py --profile feature` 反转为校验 `--no-default-features` + `tui`；同步刷新 `docs/licenses.md` / SBOM 与 E2E capability 分支）；
+- [x] M3-3B TUI 脱离 Beta（新增零依赖 `src-tauri/src/tui/win_input.rs` 通过 `ReadConsoleInputW` 成对解码 UTF-16 代理对并聚合粘贴批次，`clipboard.rs` 增加 `OpenClipboard` 有界重试；Windows Terminal 2026-12-21 人工实测粘贴 `🙂🚀`、`Win+.` emoji、`Tab`+`c` 复制往返与默认 `s2t` 转换全部 `PASS`）。
 
 ## Deferred：PDF / 学术来源文本清洗（2026-12-19 起推迟）
 

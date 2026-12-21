@@ -93,6 +93,22 @@ mod win32 {
 
     const CF_UNICODETEXT: u32 = 13;
     const GMEM_MOVEABLE: u32 = 0x0002;
+    const OPEN_CLIPBOARD_RETRIES: usize = 5;
+    const OPEN_CLIPBOARD_RETRY_DELAY_MS: u64 = 10;
+
+    fn open_clipboard_with_retry() -> bool {
+        for attempt in 0..OPEN_CLIPBOARD_RETRIES {
+            if unsafe { OpenClipboard(ptr::null_mut()) } != 0 {
+                return true;
+            }
+            if attempt + 1 < OPEN_CLIPBOARD_RETRIES {
+                std::thread::sleep(std::time::Duration::from_millis(
+                    OPEN_CLIPBOARD_RETRY_DELAY_MS,
+                ));
+            }
+        }
+        false
+    }
 
     #[link(name = "user32")]
     extern "system" {
@@ -123,7 +139,7 @@ mod win32 {
         let utf16 = encode_utf16_nul(text);
         let byte_len = utf16.len() * std::mem::size_of::<u16>();
         unsafe {
-            if OpenClipboard(ptr::null_mut()) == 0 {
+            if !open_clipboard_with_retry() {
                 return Err("无法打开 Windows 剪贴板".to_string());
             }
             if EmptyClipboard() == 0 {
@@ -155,7 +171,7 @@ mod win32 {
 
     pub fn read_text() -> Result<Option<String>, String> {
         unsafe {
-            if OpenClipboard(ptr::null_mut()) == 0 {
+            if !open_clipboard_with_retry() {
                 return Err("无法打开 Windows 剪贴板".to_string());
             }
             let hmem = GetClipboardData(CF_UNICODETEXT);

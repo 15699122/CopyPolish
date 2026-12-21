@@ -98,10 +98,10 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | ID | 验证项 | 状态 | 优先级 | 阻塞后续 Linux 开发 |
 | --- | --- | --- | --- | --- |
 | Q1 | `--preset` 非交互 CLI 行为（TUI/CLI） | `WINDOWS_PASS`（2026-12-19 实测；未知预设退出码已按 M2 对齐为 `2`） | P1 | 否 |
-| Q2 | Windows Terminal 原生 TUI 交互复验 | `WINDOWS_PASS`（2026-12-19 复测：`F1` / `Ctrl+/` 打开与关闭帮助正常，中文粘贴及复制均完整；已知限制：Windows Terminal 下 emoji 粘贴/复制仍有问题） | P1 | 否 |
+| Q2 | Windows Terminal 原生 TUI 交互复验 | `WINDOWS_PASS`（2026-12-21 M3-3B 复测：`win_input.rs` + `OpenClipboard` 重试修复后，`第一行 r q ?` / `中文🙂🚀é` 粘贴无误触、`Win+.` emoji 插入、默认简繁 `乌龟 → 烏龜` 与 `Tab`+`c` 复制往返均通过；历史 2026-12-19 已知 emoji 限制已消除） | P1 | 否 |
 | Q3 | 发布前 Windows 资产与启动 smoke（GUI + TUI） | `WINDOWS_PASS`（本地 Release 构建、`.7z` 结构经 Bandizip `bz.exe l` 核验与基础启动/纯文本复制通过；完整 `verify_release_assets.py` 待版本同步为候选 tag 后执行） | P1 | 否 |
 | Q4 | GUI 中文布局与排版（WebView2/DPI/窗口控制/剪贴板） | `WINDOWS_PASS`（默认/最小窗口、窄屏堆叠、标题栏控制、纯文本剪贴板人工确认通过） | P1 | 否 |
-| Q5 | 简繁转换 feature 构建（opencc-fmmseg 0.13.1） | `WINDOWS_PASS`（`--profile feature` 与 W3 `s2t`/`t2s` GUI E2E 2/2 通过） | P1 | 否 |
+| Q5 | 简繁转换默认启用与 `--no-default-features` 反向构建（opencc-fmmseg 0.13.1） | `WINDOWS_PASS`（2026-12-21 M3-3A：`simplified-trad-conversion` 已默认启用，`--profile rust`、`--profile feature` 反向 `--no-default-features` + `tui` 校验、release `copypolish-tui.exe` 约 4.23 MiB 与 Windows Terminal 实测 `乌龟 → 烏龜` 均通过） | P1 | 否 |
 | Q6 | Tauri 运行时与 CLI 升级（#85、#79、#91、#93、#95、CLI 2.12.2、#142 Tauri 2.13.1） | `WINDOWS_PASS`（MSVC Release/Debug 构建、WebView2 `158.0.4370.61` E2E 与人工启动通过） | P1 | 否 |
 | Q7 | 发布链路 Actions 跨主版本升级（#69、#67、#65、#64） | `LINUX_VERIFIED`（发布链路已在 CI 实测） | P2 | 否 |
 | Q8 | v0.7.0-pre1 发布候选资产与上传/下载链路 | `WINDOWS_VERIFICATION_PENDING`（本地 GUI/TUI `.7z` 已用 Bandizip 打包核验；待合并 `dev`、提升版本/tag 后跑 `release.yml` 演练与 `verify_release_assets.py`） | P0 | 否 |
@@ -267,7 +267,7 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 
 | Test ID | Test name | Current status | Blocker | 来源队列项 |
 | --- | --- | --- | --- | --- |
-| `WIN-MANUAL-001` | Windows Terminal TUI 交互复验 | `PASS`（2026-12-19 复测：`F1` / `Ctrl+/` 帮助开关、中文粘贴及复制均正常；已知限制：emoji 粘贴/复制仍有问题） | 无（emoji 待后续专项跟进） | Q2 |
+| `WIN-MANUAL-001` | Windows Terminal TUI 交互复验 | `PASS`（2026-12-21 M3-3B 复测：`第一行 r q ?` / `中文🙂🚀é` 粘贴、`Win+.` emoji 插入、默认简繁 `乌龟 → 烏龜` 与 `Tab`+`c` 复制往返全部通过；TUI 正式脱离 Beta） | 无 | Q2 |
 | `WIN-MANUAL-002` | 发布版 GUI 启动与剪贴板 smoke | `PASS`（2026-12-19 人工快测：启动、排版与纯文本剪贴板通过） | 无 | Q3 |
 | `WIN-MANUAL-003` | 真实 PDF/CAJ 来源文本人工验收（按需，**Deferred**） | `BLOCKED`（Deferred；待人工执行，用户反馈前不得记为 `PASS`） | `MANUAL_INTERACTION_REQUIRED` + 前置条件缺失（尚无许可或脱敏语料；2026-12-19 推迟） | 按需验收 |
 | `WIN-MANUAL-004` | GUI 中文布局与排版人工复核 | `PASS`（2026-12-19 人工快测：默认/最小窗口、窄屏堆叠、标题栏控制与纯文本粘贴正常） | 无（Q10 高亮差异视觉另行跟踪） | Q4 |
