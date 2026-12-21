@@ -2,7 +2,9 @@
 
 ## 状态
 
-已采纳（2026-09-03）。本决策定义默认构建与 `simplified-trad-conversion` feature 构建在 GUI 中的能力声明和用户可见行为；实际 feature 依赖与转换算法仍以 [simplified-trad-conversion-spike.md](simplified-trad-conversion-spike.md) 为准。
+已采纳（2026-09-03；2026-12-21 由 M3-3 更新为默认启用）。本决策定义默认构建（含 `simplified-trad-conversion`）与 `--no-default-features` 精简构建/演示模式在 GUI 及 TUI 中的能力声明和用户可见行为；实际 feature 依赖与转换算法仍以 [simplified-trad-conversion-spike.md](simplified-trad-conversion-spike.md) 为准。
+
+> **M3-3 更新（2026-12-21）**：`opencc-fmmseg 0.13.1` 已移除 `zstd`/`zstd-sys` native 编译依赖，转为 100% 纯 Rust；`src-tauri/Cargo.toml` 现已将 `simplified-trad-conversion` 纳入 `default` features（GUI 与 TUI 统一默认启用），`get_build_capabilities()` 与 `--no-default-features` 降级机制完整保留。浏览器演示模式仍返回 `simplifiedTradConversion: false`。
 
 ## 1. 背景
 
@@ -23,8 +25,8 @@ CopyPolish 的 `FormatRequest` 已包含互斥的 `none` / `t2s` / `s2t`，并�
    ```
 
 2. `simplifiedTradConversion` 由 Cargo feature 编译条件决定：
-   - 启用 `simplified-trad-conversion`：返回 `true`；
-   - 默认构建：返回 `false`。
+   - 默认构建（已包含 `simplified-trad-conversion`）：返回 `true`；
+   - `--no-default-features` 精简构建：返回 `false`。
 
 3. GUI 加载 capability 后：
    - `true`：启用 `none` / `t2s` / `s2t` 选择，正常保存和格式化；

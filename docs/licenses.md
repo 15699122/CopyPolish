@@ -4,11 +4,11 @@
 `src-tauri/Cargo.lock` 对应的 `cargo metadata --locked`；npm 依赖来自
 `frontend/package-lock.json` 的 `packages` 条目。
 
-> 生成日期：2026-12-20；依赖升级后必须重新生成并审阅差异。
+> 生成日期：2026-12-21；依赖升级后必须重新生成并审阅差异。
 
 ## 汇总
 
-- Rust 依赖：418 条（含不同版本的同名包）；
+- Rust 依赖：426 条（含不同版本的同名包）；
 - npm 依赖：293 条；
 - 许可证字段缺失：0 条。
 
@@ -35,13 +35,13 @@
 | `CC0-1.0` | 1 |
 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | 1 |
 | `ISC` | 6 |
-| `MIT` | 317 |
-| `MIT OR Apache-2.0` | 187 |
+| `MIT` | 318 |
+| `MIT OR Apache-2.0` | 193 |
 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | 2 |
 | `MIT OR Apache-2.0 OR Zlib` | 3 |
 | `MIT OR Zlib OR Apache-2.0` | 1 |
 | `MIT-0` | 2 |
-| `MIT/Apache-2.0` | 12 |
+| `MIT/Apache-2.0` | 13 |
 | `MPL-2.0` | 29 |
 | `Unicode-3.0` | 18 |
 | `Unlicense OR MIT` | 4 |
@@ -100,6 +100,8 @@
 | `cpufeatures` | `0.3.2` | `MIT OR Apache-2.0` |
 | `crc32fast` | `1.5.0` | `MIT OR Apache-2.0` |
 | `crossbeam-channel` | `0.5.16` | `MIT OR Apache-2.0` |
+| `crossbeam-deque` | `0.8.7` | `MIT OR Apache-2.0` |
+| `crossbeam-epoch` | `0.9.20` | `MIT OR Apache-2.0` |
 | `crossbeam-utils` | `0.8.22` | `MIT OR Apache-2.0` |
 | `crypto-common` | `0.2.2` | `MIT OR Apache-2.0` |
 | `cssparser` | `0.38.0` | `MPL-2.0` |
@@ -126,6 +128,7 @@
 | `dtoa-short` | `0.3.5` | `MPL-2.0` |
 | `dunce` | `1.0.5` | `CC0-1.0 OR MIT-0 OR Apache-2.0` |
 | `dyn-clone` | `1.0.20` | `MIT OR Apache-2.0` |
+| `either` | `1.18.0` | `MIT OR Apache-2.0` |
 | `embed-resource` | `3.0.11` | `MIT` |
 | `embed_plist` | `1.2.2` | `MIT OR Apache-2.0` |
 | `equivalent` | `1.0.2` | `Apache-2.0 OR MIT` |
@@ -177,6 +180,7 @@
 | `gtk` | `0.19.0` | `MIT` |
 | `gtk-sys` | `0.19.0` | `MIT` |
 | `gtk3-macros` | `0.19.0` | `MIT` |
+| `half` | `1.8.3` | `MIT OR Apache-2.0` |
 | `hashbrown` | `0.12.3` | `MIT OR Apache-2.0` |
 | `hashbrown` | `0.15.5` | `MIT OR Apache-2.0` |
 | `hashbrown` | `0.17.1` | `MIT OR Apache-2.0` |
@@ -259,6 +263,7 @@
 | `objc2-user-notifications` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-web-kit` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `once_cell` | `1.21.4` | `MIT OR Apache-2.0` |
+| `opencc-fmmseg` | `0.13.1` | `MIT` |
 | `option-ext` | `0.2.0` | `MPL-2.0` |
 | `os_pipe` | `1.2.4` | `MIT` |
 | `pango` | `0.22.9` | `MIT` |
@@ -287,6 +292,8 @@
 | `r-efi` | `5.3.0` | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` |
 | `r-efi` | `6.0.0` | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` |
 | `raw-window-handle` | `0.6.2` | `MIT OR Apache-2.0 OR Zlib` |
+| `rayon` | `1.10.0` | `MIT OR Apache-2.0` |
+| `rayon-core` | `1.12.1` | `MIT OR Apache-2.0` |
 | `redox_syscall` | `0.5.18` | `MIT` |
 | `redox_users` | `0.5.2` | `MIT` |
 | `regex` | `1.13.1` | `MIT OR Apache-2.0` |
@@ -306,6 +313,7 @@
 | `semver` | `1.0.28` | `MIT OR Apache-2.0` |
 | `serde` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde-untagged` | `0.1.9` | `MIT OR Apache-2.0` |
+| `serde_cbor` | `0.11.2` | `MIT/Apache-2.0` |
 | `serde_core` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde_derive` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde_derive_internals` | `0.29.1` | `MIT OR Apache-2.0` |

@@ -44,14 +44,24 @@ describe("CopyPolish 真实设置链路", () => {
     expect(settings).toContain("enabled: []");
   });
 
-  it("默认构建真实 GUI 保存替换项并拒绝不可用简繁转换", async () => {
+  it("真实 GUI 保存替换项并按构建能力处理简繁转换", async () => {
     // 替换与转换控件位于「替换与转换」分类，需先切换再操作。
     await openSettingsCategory("transform");
     const addReplacement = await $("[data-testid=\"replacement-add\"]");
     await addReplacement.waitForDisplayed({ timeout: 10_000 });
+    const diagnostics = await getE2EDiagnostics();
+    const supportsConversion = Boolean(
+      (diagnostics.buildCapabilities as { simplifiedTradConversion?: unknown } | undefined)
+        ?.simplifiedTradConversion,
+    );
     await expect($("[data-testid=\"conversion-select\"]")).toHaveValue("none");
-    await expect($("[data-testid=\"conversion-select\"] option[value=\"t2s\"]")).toBeDisabled();
-    await expect($("[data-testid=\"conversion-select\"] option[value=\"s2t\"]")).toBeDisabled();
+    if (supportsConversion) {
+      await expect($("[data-testid=\"conversion-select\"] option[value=\"t2s\"]")).toBeEnabled();
+      await expect($("[data-testid=\"conversion-select\"] option[value=\"s2t\"]")).toBeEnabled();
+    } else {
+      await expect($("[data-testid=\"conversion-select\"] option[value=\"t2s\"]")).toBeDisabled();
+      await expect($("[data-testid=\"conversion-select\"] option[value=\"s2t\"]")).toBeDisabled();
+    }
     // 全选/恢复默认规则属于「排版规则」分类的操作。
     await switchSettingsCategory("rules");
     await $("[data-testid=\"select-all\"]").click();
@@ -74,7 +84,8 @@ describe("CopyPolish 真实设置链路", () => {
       setter?.call(select, "s2t");
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await expect($("[data-testid=\"conversion-select\"]")).toHaveValue("none");
+    const expectedConversion = supportsConversion ? "s2t" : "none";
+    await expect($("[data-testid=\"conversion-select\"]")).toHaveValue(expectedConversion);
 
     await browser.waitUntil(
       async () => (await (await $("[data-testid=\"settings-status\"]")).getText()) === "设置已保存",
@@ -91,15 +102,16 @@ describe("CopyPolish 真实设置链路", () => {
     expect(settings).toContain("replacements:");
     expect(settings).toContain("from: TODO");
     expect(settings).toContain("to: 待办");
-    expect(settings).toContain("conversion: none");
+    expect(settings).toContain(`conversion: ${expectedConversion}`);
 
     await $("[data-testid=\"settings-done\"]").click();
     const output = await $("[data-testid=\"output-text\"]");
     await setTextInput("TODO");
+    const expectedOutput = supportsConversion ? "待辦" : "待办";
     await browser.waitUntil(
-      async () => (await output.getText()).includes("待办"),
+      async () => (await output.getText()).includes(expectedOutput),
       { timeout: 15_000, timeoutMsg: `替换设置未作用于真实 GUI 输出：${JSON.stringify(await getE2EDiagnostics())}` },
     );
-    expect(await output.getText()).toContain("待办");
+    expect(await output.getText()).toContain(expectedOutput);
   });
 });

@@ -191,9 +191,9 @@ fn render_request(frame: &mut Frame, app: &App) {
         crate::engine::CharacterConversion::SimplifiedToTraditional => "简体转繁体（s2t）",
     };
     let capability = if cfg!(feature = "simplified-trad-conversion") {
-        "feature 已启用"
+        "已启用（按 v 切换）"
     } else {
-        "默认构建不可用，v 不改变模式"
+        "当前构建未包含简繁转换，v 不改变模式"
     };
     let mut lines = vec![
         Line::from("替换与字符转换"),
