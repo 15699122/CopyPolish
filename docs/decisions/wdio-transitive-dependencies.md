@@ -206,3 +206,9 @@ GHSA-7pqw-9j4j-h8q3 到 [e2e-audit-policy.json](e2e-audit-policy.json)，
 - **`extract-zip`（`GHSA-jmr9-qjv8-65gv`、`GHSA-7pqw-9j4j-h8q3`，High）**：核查 npm registry 确认 `extract-zip` 最新版仍为 `2.0.1`（无 patched version）。上游 `@puppeteer/browsers@3.3.3` 已移除 `extract-zip`，且 `@wdio/utils@10.2.0` 已依赖 `@puppeteer/browsers@^3.2.1`；但本项目仍停留在 WebdriverIO 9 工具链，跨 major 升至 WebdriverIO 10 需整套 provider 回归，因此续期 `review_after` 至 **2027-03-31**。
 - **`basic-ftp`（`GHSA-c475-qrg2-pj4r` High、`GHSA-5pm8-86m8-9m6r` / `GHSA-r4jh-29pc-gfqr` Moderate）**：上游 `get-uri@8.0.2` 已放宽至 `basic-ftp@^6.2.4`，但本项目 `@puppeteer/browsers@2.13.2 → proxy-agent@6.5.0 → pac-proxy-agent@7.2.0` 仍约束 `get-uri@^6.0.1`（解析为 `get-uri@6.0.5 → basic-ftp@5.3.1`），同 major 内无法拉起 `get-uri 8.0.2`，因此续期并同步登记 `review_after` 至 **2027-03-31**。
 - **跨 major 中危传递依赖（透明登记于 `e2e-audit-policy.json`）**：`css-what@6.2.2`（`GHSA-2xp8-p559-r942`、`GHSA-4x64-245j-54h4`、`GHSA-9j36-46c5-8qff`，修复版 `8.1.0`）、`glob@8.1.0`/`10.5.0`（`GHSA-3g3m-2fjr-6pw4`、`GHSA-c6wh-w8c3-cv3g`，修复版 `13.0.7`/`14.0.6`）、`minimatch@3.1.5`/`5.1.9`/`9.0.9`（`GHSA-c859-jr93-m5j4`、`GHSA-g3hv-75wg-m249`，修复版 `11.0.1`/`11.0.8`）均需跨 major 变更，按 `docs/upgrade-runbook.md` §8.1 不采用跨 major override，留待 WebdriverIO 10 升级窗口统一处理（`review_after: 2027-03-31`）。
+
+## 11. 2026-12-21 维护复核（v0.7.0 GA 前 Dependabot 批次收口）
+
+- 本轮仅合入同主版本低风险 patch/minor 更新：`@wdio/tauri-plugin` 与 `@wdio/tauri-service` 由 `1.5.0` 升级至 `1.5.1`（内部仍锁定 WebdriverIO 9 链，`peerDependencies` 要求 `webdriverio: "^9.0.0"`），7 个 E2E Dependabot 告警继续保留在 `e2e-audit-policy.json` 覆盖范围内（`review_after: 2027-03-31`）。
+- 核查上游确认已发布支持 WebdriverIO 10 的 `@wdio/tauri-service@2.0.0` / `@wdio/tauri-plugin@2.0.0`，WDIO 10 升级窗口在上游层面已解阻；但涉及跨主版本 E2E 基础设施重构（需联动 Rust `tauri-plugin-wdio` 并在 Windows 执行完整 embedded + W3C 回归），留待 `v0.7.0` 发布后作为独立 PR 统一迁移并清空上述 7 个 E2E 告警。
+- Dependabot `#157`（`@wdio/local-runner@10.2.0`）与 `#160`（`webdriverio@10.2.0`）因此暂缓并关闭；`#161`（`/e2e` `@types/node@26.6.12`）为对齐 `.nvmrc` Node 24 基线维持 `^24` 并关闭。
