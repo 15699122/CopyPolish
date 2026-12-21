@@ -10,6 +10,7 @@ pub(crate) mod events;
 pub mod settings;
 mod terminal;
 pub(crate) mod ui;
+#[cfg(any(windows, test))]
 mod win_input;
 mod wrap;
 
