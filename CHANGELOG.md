@@ -6,6 +6,9 @@
 
 ### Added
 
+- M3-3 简繁转换默认启用与 TUI 正式脱离 Beta：
+  - **M3-3A（简繁转换 GA）**：`src-tauri/Cargo.toml` 将 `simplified-trad-conversion` 纳入默认 features（GUI 与 TUI 统一开箱可用），保留 `--no-default-features` 裁剪构建与 `get_build_capabilities()` 运行时守卫；`scripts/verify.py --profile feature` 与 `.github/workflows/release.yml` 调整为反向验证 `--no-default-features`（含 `+ tui`）；E2E 新增 `build:app:no-simplified-trad` 并按 capability 分支断言；同步刷新 `docs/licenses.md`（426 Rust / 293 npm）与 `docs/decisions/simplified-trad-capability.md`。
+  - **M3-3B（TUI Windows Emoji 与正式去 Beta）**：新增零依赖 `src-tauri/src/tui/win_input.rs`，在 Windows 上通过 `ReadConsoleInputW`（4 个 `kernel32` FFI）忽略代理 key-up、成对解码高低代理并批量聚合连续字符为 `Event::Paste`；`terminal.rs` 仅在非 Windows 端发送 `EnableBracketedPaste` / `DisableBracketedPaste`；`clipboard.rs` 为 `OpenClipboard` 增加 5×10 ms 有界重试（保持 `48 KiB` 上限）。经 2026-12-21 Windows Terminal 实测（含右键/`Ctrl+Shift+V`/`Ctrl+V` 粘贴 `🙂🚀`、`Win+.` 输入 emoji、`Tab`+`c` 复制往返及默认简繁 `乌龟 → 烏龜` 转换）全部通过，TUI 正式脱离 Beta。
 - M3-2 显式全局热键与系统托盘剪贴板排版（默认关闭，纯 opt-in）：
   - **依赖与安全基线**：启用 `tauri` `tray-icon` feature，桌面端新增 `tauri-plugin-global-shortcut 2.4.1` 与纯文本 `arboard 3.6`（`default-features = false`，Linux 启用 `wayland-data-control`，无 `image` 编解码链）；验证 `glib` 仅保留 `0.22.9`（0 残留 `glib 0.18.5`），0 新增 npm 包与 WebView 插件权限；同步刷新 `docs/licenses.md`。
   - **显式单次剪贴板排版**：仅在用户按下全局热键（默认 `CtrlOrCmd+Alt+Shift+KeyF`，支持目标配置选择「当前规则配置」/内置预设/M3-1 自定义预设）或点击托盘菜单「立即排版剪贴板」时读取一次剪贴板（严禁后台轮询/监听）；内建重入守卫与 250ms 节流、1 MiB UTF-8 保护阈值，空/纯空白、非纯文本（图片/文件）、超阈值、引擎报错（含非法正则）或无改动时绝不覆盖原剪贴板。
