@@ -21,9 +21,10 @@
 
 ### 阶段 0：基线与门禁（P0）
 
-- [ ] 同步 `master` → `dev`（对齐 `v0.7.0` 合并历史），将开发基线版本提升至 `0.8.0-dev.1`（同步 `frontend/package.json`、`frontend/package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 并通过 `check_version.py` 校验）；
-- [ ] 在 `scripts/verify.py` 中增加 `docs/decisions/e2e-audit-policy.json` 的 `review_after` 到期拦截，避免过期风险登记静默通过 `--profile audit`；
-- [ ] 补齐 `cargo check --manifest-path src-tauri/Cargo.toml --features e2e-wdio` 验证覆盖，消除可选 E2E Rust 插件编译盲区。
+- [x] 同步 `master` → `dev`（对齐 `v0.7.0` 合并历史，保留正常 merge commit）；
+- [x] 将开发基线版本提升至 `0.8.0-dev.1`（同步 `frontend/package.json`、`frontend/package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 并通过 `check_version.py` 校验）；
+- [x] 在 `scripts/verify.py` 中增加 `docs/decisions/e2e-audit-policy.json` 的 `review_after` 到期拦截，避免过期风险登记静默通过 `--profile audit`（补充 `tests/test_verify_audit_policy.py`）；
+- [x] 补齐 `cargo check --manifest-path src-tauri/Cargo.toml --features e2e-wdio` 验证覆盖（纳入 `--profile rust`），消除可选 E2E Rust 插件编译盲区。
 
 ### 阶段 1：依赖债清零（P0）
 

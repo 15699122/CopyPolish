@@ -18,6 +18,9 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
+import contextlib
+from datetime import date
 import json
 import shutil
 import subprocess
@@ -27,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "src-tauri" / "Cargo.toml"
+FRONTEND_DIST = ROOT / "frontend" / "dist"
 E2E_AUDIT_POLICY = ROOT / "docs" / "decisions" / "e2e-audit-policy.json"
 
 
@@ -42,6 +46,22 @@ def command(*args: str) -> list[str]:
 def run(description: str, args: list[str]) -> None:
     print(f"== {description} ==", flush=True)
     subprocess.run(args, cwd=ROOT, check=True)
+
+
+@contextlib.contextmanager
+def ensure_frontend_dist_for_check(dist_dir: Path = FRONTEND_DIST) -> Iterator[None]:
+    """`e2e-wdio` 启用了 `custom-protocol`，`tauri::generate_context!()` 会在编译期
+    检查 `frontend/dist` 是否存在。独立运行 `--profile rust`（例如 CI 的 rust job）
+    前可能尚未构建前端，此时临时创建空目录并在结束后清理，避免污染工作区。"""
+    created = False
+    if not dist_dir.exists():
+        dist_dir.mkdir(parents=True, exist_ok=True)
+        created = True
+    try:
+        yield
+    finally:
+        if created:
+            shutil.rmtree(dist_dir, ignore_errors=True)
 
 
 def rust_commands() -> list[tuple[str, list[str]]]:
@@ -83,6 +103,17 @@ def rust_commands() -> list[tuple[str, list[str]]]:
                 "tui",
                 "--bin",
                 "copypolish-tui",
+            ),
+        ),
+        (
+            "Rust check (e2e-wdio)",
+            command(
+                "cargo",
+                "check",
+                "--manifest-path",
+                manifest,
+                "--features",
+                "e2e-wdio",
             ),
         ),
         (
@@ -212,20 +243,60 @@ def run_rust_audit() -> None:
         raise subprocess.CalledProcessError(1, result.args)
 
 
-def load_e2e_audit_policy() -> dict[str, dict[str, object]]:
+def parse_iso_date(raw: object) -> date | None:
+    if not isinstance(raw, str) or len(raw) != 10:
+        return None
     try:
-        policy = json.loads(E2E_AUDIT_POLICY.read_text(encoding="utf-8"))
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def load_e2e_audit_policy(
+    policy_path: Path = E2E_AUDIT_POLICY,
+    today: date | None = None,
+) -> dict[str, dict[str, object]]:
+    try:
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         print(f"E2E audit policy is unavailable or invalid: {error}", file=sys.stderr)
-        raise subprocess.CalledProcessError(1, ["read", str(E2E_AUDIT_POLICY)]) from error
+        raise subprocess.CalledProcessError(1, ["read", str(policy_path)]) from error
     if not isinstance(policy, dict) or not isinstance(policy.get("accepted_advisories"), list):
         print("E2E audit policy must contain an accepted_advisories list", file=sys.stderr)
-        raise subprocess.CalledProcessError(1, ["read", str(E2E_AUDIT_POLICY)])
-    return {
-        item["id"]: item
-        for item in policy["accepted_advisories"]
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-    }
+        raise subprocess.CalledProcessError(1, ["read", str(policy_path)])
+
+    effective_today = today or date.today()
+    entries: dict[str, dict[str, object]] = {}
+    errors: list[str] = []
+    for index, item in enumerate(policy["accepted_advisories"]):
+        if not isinstance(item, dict):
+            errors.append(f"entry #{index} is not an object")
+            continue
+        advisory_id = item.get("id")
+        if not isinstance(advisory_id, str) or not advisory_id.strip():
+            errors.append(f"entry #{index} is missing a valid string 'id'")
+            continue
+        review_after = item.get("review_after")
+        review_date = parse_iso_date(review_after)
+        if review_date is None:
+            errors.append(
+                f"{advisory_id}: missing or invalid 'review_after' (expected YYYY-MM-DD, got {review_after!r})"
+            )
+            continue
+        if review_date < effective_today:
+            errors.append(
+                f"{advisory_id}: review_after {review_after} expired (today: {effective_today.isoformat()})"
+            )
+            continue
+        entries[advisory_id] = item
+
+    if errors:
+        print("E2E audit policy validation failed:", file=sys.stderr)
+        for error in errors:
+            print(f"  - {error}", file=sys.stderr)
+        raise subprocess.CalledProcessError(1, ["validate", str(policy_path)])
+
+    return entries
 
 
 def advisory_ids(vulnerability: dict[str, object]) -> set[str]:
@@ -375,7 +446,11 @@ def main() -> int:
             groups = []
         for group in groups:
             for description, args_list in group:
-                run(description, args_list)
+                if description == "Rust check (e2e-wdio)":
+                    with ensure_frontend_dist_for_check():
+                        run(description, args_list)
+                else:
+                    run(description, args_list)
     except subprocess.CalledProcessError as error:
         print(f"验证失败：命令退出码 {error.returncode}", file=sys.stderr)
         return error.returncode or 1
