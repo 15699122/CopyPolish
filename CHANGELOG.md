@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 开发基线版本提升至 `0.8.0-dev.1`，归档 `v0.7.0` 周期已完成路线图至 `docs/archive/release-plans/v0.7.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.8.0` 阶段 0–5 实施计划。
+- 强化验证门禁（`scripts/verify.py`）：`--profile audit` 新增 `docs/decisions/e2e-audit-policy.json` 中 `review_after` 格式与到期日拦截（防止过期风险豁免静默通过）；`--profile rust` 新增 `cargo check --manifest-path src-tauri/Cargo.toml --features e2e-wdio`，使常规 CI 与 Dependabot PR 自动覆盖可选 E2E Rust 插件编译。
+
 ## [0.7.0] - 2026-12-21
 
 ### Added
