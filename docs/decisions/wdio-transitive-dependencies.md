@@ -1,7 +1,7 @@
 # E2E 传递依赖修复记录
 
-> **状态**：部分 Accepted（2026-12-18 复核，见 §10）。`deepmerge-ts`、`serialize-javascript`、`smol-toml`、`undici`、`brace-expansion`、`ip-address`、`cross-spawn` 已修复；
-> `@puppeteer/browsers`/`extract-zip`、`basic-ftp` 及跨 major 中危传递依赖（`css-what`、`glob`、`minimatch`）仍受 WebdriverIO 9 上游依赖链阻塞，保留限期风险接受与后续评估。
+> **状态**：WebdriverIO 10.2.0 升级已落地（2026-12-24，见 §12）。`extract-zip`、`basic-ftp`、旧 `glob` 及 8 条历史 `overrides`（`deepmerge-ts`、`serialize-javascript`、`smol-toml`、`ip-address`、`undici`、`brace-expansion`）已全部彻底消除；
+> 当前仅余上游 `cheerio@1.2.0`（`domutils@^3.2.2`、`parse5@^7.3.0`、`css-what@^6.1.0`）与 `mocha`/`readdir-glob`（`glob@13.0.7`、`minimatch`）的跨 major 传递依赖告警，保留限期风险接受（`review_after: 2027-03-31`）。
 
 ## 1. 当前依赖链
 
@@ -212,3 +212,17 @@ GHSA-7pqw-9j4j-h8q3 到 [e2e-audit-policy.json](e2e-audit-policy.json)，
 - 本轮仅合入同主版本低风险 patch/minor 更新：`@wdio/tauri-plugin` 与 `@wdio/tauri-service` 由 `1.5.0` 升级至 `1.5.1`（内部仍锁定 WebdriverIO 9 链，`peerDependencies` 要求 `webdriverio: "^9.0.0"`），7 个 E2E Dependabot 告警继续保留在 `e2e-audit-policy.json` 覆盖范围内（`review_after: 2027-03-31`）。
 - 核查上游确认已发布支持 WebdriverIO 10 的 `@wdio/tauri-service@2.0.0` / `@wdio/tauri-plugin@2.0.0`，WDIO 10 升级窗口在上游层面已解阻；但涉及跨主版本 E2E 基础设施重构（需联动 Rust `tauri-plugin-wdio` 并在 Windows 执行完整 embedded + W3C 回归），留待 `v0.7.0` 发布后作为独立 PR 统一迁移并清空上述 7 个 E2E 告警。
 - Dependabot `#157`（`@wdio/local-runner@10.2.0`）与 `#160`（`webdriverio@10.2.0`）因此暂缓并关闭；`#161`（`/e2e` `@types/node@26.6.12`）为对齐 `.nvmrc` Node 24 基线维持 `^24` 并关闭。
+
+## 12. 2026-12-24 WebdriverIO 10.2.0 + Tauri Provider 2.0.0 升级（v0.8.0 阶段 1）
+
+本次升级协同完成了三端 E2E 工具链与 Node 基线迁移：
+
+- **Node 基线**：`.nvmrc`、`.gitlab-ci.yml` 与 `scripts/ci/build_windows_gitlab.ps1` 升级至 `24.24.0`（LTS Krypton）；`frontend/package.json` 与 `e2e/package.json` 的 `engines.node` 统一收紧为 `>=24.22.1 <25`（对齐 WDIO 10 引擎要求）。
+- **三端升级**：Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 由 `2.0.0-next.1` 切回 `2.0.0` 稳定版；`/e2e` 升级 `webdriverio`、`@wdio/cli`、`@wdio/local-runner`、`@wdio/mocha-framework`、`@wdio/spec-reporter` 至 `10.2.0`，`@wdio/tauri-service` 与 `@wdio/tauri-plugin`（含 `/frontend`）升级至 `2.0.0`。
+- **历史债清零**：彻底消除 `extract-zip`（`GHSA-jmr9-qjv8-65gv`、`GHSA-7pqw-9j4j-h8q3`）、`basic-ftp`（`GHSA-c475-qrg2-pj4r`、`GHSA-5pm8-86m8-9m6r`、`GHSA-r4jh-29pc-gfqr`）、旧 `glob`（`GHSA-3g3m-2fjr-6pw4`、`GHSA-c6wh-w8c3-cv3g`）以及 `e2e/package.json` 中全部 8 条历史 `overrides`（`deepmerge-ts`、`serialize-javascript`、`smol-toml`、`ip-address`、`undici` 6/7、`brace-expansion` 1/2）。
+- **剩余上游跨 major 阻塞（仅限 E2E 开发依赖，不进入生产产物）**：
+  - `webdriverio@10.2.0` 依赖的 `cheerio@1.2.0` 已是 npm 最新版，但其内部仍约束 `domutils@^3.2.2`（修复版 `4.1.2`，6 条高危：`GHSA-42h4-gpjh-8xhf`、`GHSA-qx47-vpjg-465w`、`GHSA-f3vc-4w2g-4762`、`GHSA-5pwf-qwq7-cwxj`、`GHSA-pvqx-4ghw-x6gp`、`GHSA-67qx-9g9r-35qr`）、`parse5@^7.3.0`（修复版 `8.1.1`，高危 `GHSA-wp8c-jm64-5g84`）与 `css-what@^6.1.0`（修复版 `8.1.0`，3 条中危）；
+  - `mocha` / `archiver → readdir-glob` 仍约束旧 major 的 `glob@13.0.7`（`GHSA-qxr8-q827-836c`）与 `minimatch`（`GHSA-c859-jr93-m5j4`、`GHSA-g3hv-75wg-m249`）。
+  - `npm audit fix --force` 会将 `@wdio/cli` 破坏性降级至 `8.46.0`；按 `docs/upgrade-runbook.md` §8.1 不施加跨 major `overrides`，上述上游阻塞项统一登记于 [e2e-audit-policy.json](e2e-audit-policy.json)（`review_after: 2027-03-31`），待上游 `cheerio` / `mocha` 发布兼容版本后移除。
+- **前端审计清零**：`/frontend` 同步修复 `parse5`（`GHSA-wp8c-jm64-5g84`），`npm audit --prefix frontend` 恢复 **0 vulnerabilities**。
+- **验证状态**：`e2e` TypeScript 类型检查、`--profile frontend`、`--profile checks`、`--profile audit` 与 `--profile rust`（含 `--features e2e-wdio`）均通过；Windows 原生 embedded / W3C 实机回归按「批量开发、集中验证」原则纳入阶段 5 统一验收窗口。

@@ -8,6 +8,10 @@
 
 - 开发基线版本提升至 `0.8.0-dev.1`，归档 `v0.7.0` 周期已完成路线图至 `docs/archive/release-plans/v0.7.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.8.0` 阶段 0–5 实施计划。
 - 强化验证门禁（`scripts/verify.py`）：`--profile audit` 新增 `docs/decisions/e2e-audit-policy.json` 中 `review_after` 格式与到期日拦截（防止过期风险豁免静默通过）；`--profile rust` 新增 `cargo check --manifest-path src-tauri/Cargo.toml --features e2e-wdio`，使常规 CI 与 Dependabot PR 自动覆盖可选 E2E Rust 插件编译。
+- 阶段 1 依赖升级与安全门禁清零：
+  - Node 基线升级至 `24.24.0`（`.nvmrc`、`.gitlab-ci.yml`、`scripts/ci/build_windows_gitlab.ps1`），`frontend/package.json` 与 `e2e/package.json` 的 `engines.node` 统一为 `>=24.22.1 <25`；
+  - 三端 E2E 工具链升级至 WebdriverIO `10.2.0`、`@wdio/tauri-service` / `@wdio/tauri-plugin` `2.0.0` 与 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` `2.0.0` 稳定版，移除 `e2e/package.json` 全部 8 条历史 `overrides` 并彻底消除 `extract-zip` / `basic-ftp` 历史漏洞链；
+  - 修复前端 `parse5` 高危告警（`GHSA-wp8c-jm64-5g84`，前端审计 0 漏洞），整合低风险 patch/minor 更新（`opencc-fmmseg` `0.13.3`、`typescript` `7.1.2`、`@radix-ui/*`、`@types/node` `26.6.12`、`expect` `30.5.2`、`tsx` `4.23.16`），并刷新 `docs/licenses.md` 与 `docs/decisions/e2e-audit-policy.json`（SBOM 校验 699 components 通过）。
 
 ## [0.7.0] - 2026-12-21
 
