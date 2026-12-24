@@ -1,0 +1,499 @@
+//! Markdown、HTML、URL、邮箱与硬换行结构 span 扫描。
+
+use super::super::protection::{
+    find_inline_html_closing_tag, find_inline_html_tag_end, find_link_label_end,
+    inline_html_tag_name, is_inline_html_tag, is_self_closing_html_tag,
+};
+use super::arbitrate::{SpanKind, TextSpan};
+
+pub(super) fn line_ranges(text: &str) -> Vec<(usize, usize, &str)> {
+    let mut ranges = Vec::new();
+    let mut start = 0usize;
+    for line in text.split('\n') {
+        let end = start + line.len();
+        ranges.push((start, end, line));
+        start = end.saturating_add(1);
+    }
+    ranges
+}
+
+pub(super) fn scan_front_matter_spans(lines: &[(usize, usize, &str)], output: &mut Vec<TextSpan>) {
+    let Some(&(start, _, first)) = lines.first() else {
+        return;
+    };
+    let first = first.strip_prefix('\u{FEFF}').unwrap_or(first);
+    if first.trim() != "---" {
+        return;
+    }
+    for &(end_start, end, line) in lines.iter().skip(1) {
+        if line.trim() == "---" {
+            if let Some(span) = TextSpan::new(start, end, SpanKind::FrontMatter) {
+                output.push(span);
+            }
+            break;
+        }
+        let _ = end_start;
+    }
+}
+
+pub(super) fn scan_fenced_code_spans(lines: &[(usize, usize, &str)], output: &mut Vec<TextSpan>) {
+    let mut index = 0;
+    while index < lines.len() {
+        let (start, _, line) = lines[index];
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        let indent = line.len() - trimmed.len();
+        let bytes = trimmed.as_bytes();
+        let marker = if bytes.starts_with(b"```") {
+            Some(b'`')
+        } else if bytes.starts_with(b"~~~") {
+            Some(b'~')
+        } else {
+            None
+        };
+        if indent > 3 || marker.is_none() {
+            index += 1;
+            continue;
+        }
+        let marker = marker.unwrap();
+        let mut marker_len = 0;
+        while marker_len < trimmed.len() && trimmed.as_bytes()[marker_len] == marker {
+            marker_len += 1;
+        }
+        if marker_len < 3 {
+            index += 1;
+            continue;
+        }
+        let mut end_line = None;
+        for (candidate, (_, _, content)) in lines.iter().enumerate().skip(index + 1) {
+            let close = content.trim_start_matches([' ', '\t']);
+            let close_count = close.bytes().take_while(|byte| *byte == marker).count();
+            if close_count >= marker_len && close[close_count..].trim().is_empty() {
+                end_line = Some(candidate);
+                break;
+            }
+        }
+        if let Some(end_line) = end_line {
+            let end = lines[end_line].1;
+            if let Some(span) = TextSpan::new(start, end, SpanKind::FencedCode) {
+                output.push(span);
+            }
+            index = end_line + 1;
+        } else {
+            index += 1;
+        }
+    }
+}
+
+pub(super) fn scan_html_comment_spans(text: &str, output: &mut Vec<TextSpan>) {
+    let mut cursor = 0;
+    while let Some(relative) = text[cursor..].find("<!--") {
+        let start = cursor + relative;
+        let Some(relative_end) = text[start + 4..].find("-->") else {
+            break;
+        };
+        let end = start + 4 + relative_end + 3;
+        if let Some(span) = TextSpan::new(start, end, SpanKind::HtmlComment) {
+            output.push(span);
+        }
+        cursor = end;
+    }
+}
+
+pub(super) fn scan_reference_definition_spans(
+    lines: &[(usize, usize, &str)],
+    output: &mut Vec<TextSpan>,
+) {
+    for &(start, end, line) in lines {
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        let indent = line.len() - trimmed.len();
+        if indent > 3 || !trimmed.starts_with('[') {
+            continue;
+        }
+        let Some(label_end) = trimmed.find("]:") else {
+            continue;
+        };
+        let target = trimmed[label_end + 2..].trim();
+        if target.starts_with('<')
+            || target.starts_with("http://")
+            || target.starts_with("https://")
+        {
+            if let Some(span) = TextSpan::new(start, end, SpanKind::ReferenceDefinition) {
+                output.push(span);
+            }
+        }
+    }
+}
+
+pub(super) fn scan_indented_code_spans(lines: &[(usize, usize, &str)], output: &mut Vec<TextSpan>) {
+    let mut index = 0;
+    while index < lines.len() {
+        if !(lines[index].2.starts_with("    ") || lines[index].2.starts_with('\t')) {
+            index += 1;
+            continue;
+        }
+        let start = lines[index].0;
+        let mut end = lines[index].1;
+        index += 1;
+        while index < lines.len()
+            && (lines[index].2.starts_with("    ") || lines[index].2.starts_with('\t'))
+        {
+            end = lines[index].1;
+            index += 1;
+        }
+        if let Some(span) = TextSpan::new(start, end, SpanKind::IndentedCode) {
+            output.push(span);
+        }
+    }
+}
+
+pub(super) fn scan_table_separator_spans(
+    lines: &[(usize, usize, &str)],
+    output: &mut Vec<TextSpan>,
+) {
+    for &(start, end, line) in lines {
+        let trimmed = line.trim();
+        if !trimmed.contains('|') {
+            continue;
+        }
+        let (cell_count, valid) = trimmed
+            .split('|')
+            .map(str::trim)
+            .filter(|cell| !cell.is_empty())
+            .fold((0usize, true), |(count, valid), cell| {
+                let cell = cell.strip_prefix(':').unwrap_or(cell);
+                let cell = cell.strip_suffix(':').unwrap_or(cell);
+                (
+                    count + 1,
+                    valid && cell.len() >= 3 && cell.bytes().all(|byte| byte == b'-'),
+                )
+            });
+        if cell_count >= 2 && valid {
+            if let Some(span) = TextSpan::new(start, end, SpanKind::TableSeparator) {
+                output.push(span);
+            }
+        }
+    }
+}
+
+pub(super) fn scan_inline_code_spans(text: &str, output: &mut Vec<TextSpan>) {
+    use std::collections::HashMap;
+
+    let bytes = text.as_bytes();
+    let mut line_start = 0usize;
+    while line_start < bytes.len() {
+        let line_end = text[line_start..]
+            .find('\n')
+            .map(|offset| line_start + offset)
+            .unwrap_or(bytes.len());
+
+        // 每个反引号连续段只扫描一次；同长度 delimiter 的候选位置按出现顺序
+        // 建索引，后续用二分查找代替“从当前位置重新 find 到行尾”的嵌套扫描。
+        let mut runs: Vec<(usize, usize, usize)> = Vec::new();
+        let mut cursor = line_start;
+        while cursor < line_end {
+            if bytes[cursor] != b'`' {
+                cursor += 1;
+                continue;
+            }
+            let run_start = cursor;
+            while cursor < line_end && bytes[cursor] == b'`' {
+                cursor += 1;
+            }
+            runs.push((run_start, cursor, cursor - run_start));
+        }
+
+        let mut by_length: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
+        for &(run_start, run_end, length) in &runs {
+            by_length
+                .entry(length)
+                .or_default()
+                .push((run_start, run_end));
+        }
+
+        let mut run_index = 0usize;
+        while run_index < runs.len() {
+            let (start, delimiter_end, delimiter_len) = runs[run_index];
+            let candidates = &by_length[&delimiter_len];
+            let next_candidate =
+                candidates.partition_point(|&(candidate, _)| candidate < delimiter_end);
+            let close = candidates.get(next_candidate).map(|&(_, run_end)| run_end);
+
+            if let Some(end) = close {
+                if let Some(span) = TextSpan::new(start, end, SpanKind::InlineCode) {
+                    output.push(span);
+                }
+                // 跳过已消费的闭合 run；下一次从闭合 run 之后继续，
+                // 与原实现设置 cursor = end 的行为一致。
+                run_index = runs.partition_point(|&(_, run_end, _)| run_end <= end);
+            } else {
+                // 与 protection.rs 保持一致：未闭合 delimiter 只保护反引号串本身，
+                // 后续正文仍可参与格式化；边界空格由 inline placeholder 逻辑处理。
+                if let Some(span) = TextSpan::new(start, delimiter_end, SpanKind::InlineCode) {
+                    output.push(span);
+                }
+                run_index += 1;
+            }
+        }
+
+        if line_end == bytes.len() {
+            break;
+        }
+        line_start = line_end + 1;
+    }
+}
+
+pub(super) fn scan_markdown_link_spans(text: &str, output: &mut Vec<TextSpan>) {
+    let bytes = text.as_bytes();
+    let mut cursor = 0;
+    while cursor < bytes.len() {
+        let Some(relative) = text[cursor..].find('[') else {
+            break;
+        };
+        let label_start = cursor + relative;
+        let structure_start = label_start
+            .checked_sub(1)
+            .filter(|index| bytes[*index] == b'!')
+            .unwrap_or(label_start);
+        let Some(label_end) = find_link_label_end(bytes, label_start) else {
+            cursor = label_start + 1;
+            continue;
+        };
+
+        match bytes.get(label_end + 1) {
+            Some(b'(') => {
+                let Some(target_end) = balanced_end(bytes, label_end + 1, b'(', b')') else {
+                    cursor = label_end + 1;
+                    continue;
+                };
+                if let Some(span) =
+                    TextSpan::new(structure_start, target_end + 1, SpanKind::MarkdownLink)
+                {
+                    output.push(span);
+                }
+                cursor = target_end + 1;
+            }
+            Some(b'[') => {
+                let reference_start = label_end + 1;
+                let Some(reference_end) = find_link_label_end(bytes, reference_start) else {
+                    cursor = reference_start + 1;
+                    continue;
+                };
+                if let Some(span) =
+                    TextSpan::new(label_start, reference_end + 1, SpanKind::MarkdownLink)
+                {
+                    output.push(span);
+                }
+                cursor = reference_end + 1;
+            }
+            _ => {
+                cursor = label_end + 1;
+            }
+        }
+    }
+}
+
+/// 扫描普通 URL 与邮箱地址，复用 protection.rs 的有限边界语义。
+/// Markdown 链接、HTML 和其他更高优先级结构会在统一仲裁时覆盖其中的 URL span。
+pub(super) fn scan_url_email_spans(text: &str, output: &mut Vec<TextSpan>) {
+    use std::sync::OnceLock;
+
+    static PATTERN: OnceLock<regex::Regex> = OnceLock::new();
+    let pattern = PATTERN.get_or_init(|| {
+        regex::Regex::new(
+            r#"(?i:https?://[^\s，。；：！？、（）《》【】「」“”‘’…—<>'"]+)|[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"#,
+        )
+        .expect("invalid URL/email span regex")
+    });
+
+    for matched in pattern.find_iter(text) {
+        let kind = if matched
+            .as_str()
+            .as_bytes()
+            .get(..7)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"http://"))
+            || matched
+                .as_str()
+                .as_bytes()
+                .get(..8)
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"https://"))
+        {
+            SpanKind::Url
+        } else {
+            SpanKind::Email
+        };
+        if let Some(span) = TextSpan::new(matched.start(), matched.end(), kind) {
+            output.push(span);
+        }
+    }
+}
+
+fn balanced_end(bytes: &[u8], start: usize, open: u8, close: u8) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut cursor = start;
+    while cursor < bytes.len() && bytes[cursor] != b'\n' {
+        if bytes[cursor] == b'\\' {
+            cursor = cursor.saturating_add(2);
+            continue;
+        }
+        match bytes[cursor] {
+            value if value == open => depth += 1,
+            value if value == close => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(cursor);
+                }
+            }
+            _ => {}
+        }
+        cursor += 1;
+    }
+    None
+}
+
+pub(super) fn scan_html_block_spans(lines: &[(usize, usize, &str)], output: &mut Vec<TextSpan>) {
+    let mut offset = 0usize;
+    let mut line = 0usize;
+    while line < lines.len() {
+        let current_line = lines[line].2;
+        let trimmed = current_line.trim_start_matches([' ', '\t']);
+        let indent = current_line.len() - trimmed.len();
+        let Some(tag) = html_block_tag(trimmed, indent) else {
+            offset += current_line.len() + usize::from(line + 1 < lines.len());
+            line += 1;
+            continue;
+        };
+        let closing = format!("</{tag}");
+        let mut end_line = None;
+        for (candidate, &(_, _, content)) in lines.iter().enumerate().skip(line) {
+            if contains_ascii_case_insensitive(content, &closing) {
+                end_line = Some(candidate);
+                break;
+            }
+        }
+        if let Some(end_line) = end_line {
+            // 终点必须包含起始行到结束行之间的所有中间行与换行符，
+            // 否则块内正文会漏出 span 被当作可编辑文本格式化。
+            let mut end = offset;
+            for &(_, _, content) in lines.iter().take(end_line).skip(line) {
+                end += content.len() + 1;
+            }
+            end += lines[end_line].2.len();
+            if let Some(span) = TextSpan::new(offset, end, SpanKind::HtmlBlock) {
+                output.push(span);
+            }
+            for &(_, _, content) in lines.iter().take(end_line + 1).skip(line) {
+                offset += content.len() + 1;
+            }
+            line = end_line + 1;
+        } else {
+            offset += current_line.len() + usize::from(line + 1 < lines.len());
+            line += 1;
+        }
+    }
+}
+
+/// 扫描行内 HTML 标签/元素（与 protection.rs 的占位符行为对齐）：
+/// 单个标签（含自闭合）或成对元素的完整区间；跨行标签不匹配。
+pub(super) fn scan_inline_html_spans(text: &str, output: &mut Vec<TextSpan>) {
+    let bytes = text.as_bytes();
+    let mut cursor = 0usize;
+    while cursor < bytes.len() {
+        let Some(relative_open) = text[cursor..].find('<') else {
+            break;
+        };
+        let open = cursor + relative_open;
+        let Some(end) = find_inline_html_tag_end(bytes, open) else {
+            break;
+        };
+        if !is_inline_html_tag(bytes, open, end) {
+            cursor = open + 1;
+            continue;
+        }
+        let mut close_end = None;
+        if let Some(name) = inline_html_tag_name(bytes, open) {
+            if !is_self_closing_html_tag(bytes, open, end) {
+                if let Some(found) = find_inline_html_closing_tag(bytes, end + 1, name) {
+                    close_end = Some(found);
+                }
+            }
+        }
+        let span_end = close_end.unwrap_or(end) + 1;
+        if let Some(span) = TextSpan::new(open, span_end, SpanKind::InlineHtml) {
+            output.push(span);
+        }
+        cursor = span_end;
+    }
+}
+
+/// 扫描 Markdown 硬换行标记：行尾两个以上空格或行尾反斜杠。
+pub(super) fn scan_hard_break_spans(lines: &[(usize, usize, &str)], output: &mut Vec<TextSpan>) {
+    for &(start, end, line) in lines {
+        let trailing_spaces = line.len() - line.trim_end_matches(' ').len();
+        let length = if trailing_spaces >= 2 {
+            trailing_spaces
+        } else if line.ends_with('\\') {
+            1
+        } else {
+            0
+        };
+        if length > 0 {
+            let marker_start = end - length;
+            if let Some(span) =
+                TextSpan::new(start + marker_start - start, end, SpanKind::HardBreak)
+            {
+                output.push(span);
+            }
+        }
+    }
+}
+
+fn html_block_tag(line: &str, indent: usize) -> Option<&'static str> {
+    if indent > 3 || !line.starts_with('<') {
+        return None;
+    }
+    const TAGS: [&str; 18] = [
+        "div", "section", "article", "aside", "header", "footer", "nav", "main", "table", "thead",
+        "tbody", "tr", "ul", "ol", "li", "pre", "script", "style",
+    ];
+    TAGS.into_iter().find(|tag| {
+        let prefix = format!("<{tag}");
+        line.get(..prefix.len())
+            .is_some_and(|value| value.eq_ignore_ascii_case(&prefix))
+            && line[prefix.len()..]
+                .chars()
+                .next()
+                .is_some_and(|ch| ch.is_ascii_whitespace() || matches!(ch, '>' | '/'))
+    })
+}
+
+pub(super) fn contains_ascii_case_insensitive(haystack: &str, needle: &str) -> bool {
+    let needle = needle.as_bytes();
+    if needle.is_empty() {
+        return false;
+    }
+
+    let haystack = haystack.as_bytes();
+    let mut cursor = 0usize;
+    while let Some(relative) = haystack[cursor..]
+        .iter()
+        .position(|byte| (*byte).eq_ignore_ascii_case(&needle[0]))
+    {
+        let start = cursor + relative;
+        if haystack
+            .get(start..start + needle.len())
+            .is_some_and(|window| {
+                window
+                    .iter()
+                    .zip(needle)
+                    .all(|(left, right)| left.eq_ignore_ascii_case(right))
+            })
+        {
+            return true;
+        }
+        cursor = start + 1;
+        if cursor >= haystack.len() {
+            break;
+        }
+    }
+    false
+}
