@@ -6,6 +6,9 @@
 
 ### Added
 
+- 阶段 3B 自定义预设 JSON 导入导出与纯内存轻量撤销栈：
+  - Rust 端新增 `export_user_presets_json` / `import_user_presets_json` 命令，支持单条与全部自定义预设的版本化 JSON 导出/导入（仅含预设定义，绝不含 `last_input` 等个人数据），复用名称/容量上限（20 条）/大小上限（512 KiB）/未知规则剔除与正则安全校验，同名预设显式跳过不覆盖；设置弹窗新增「复制全部 JSON」「复制 JSON」与粘贴导入面板，导入后同步刷新主工具栏与系统托盘预设菜单（演示模式只读禁用）；
+  - 前端新增纯内存固定容量（20 条）撤销栈 `useInputHistory`，在「清空输入」「复制并清空」及大段输入变更节点记录快照，并在输入区提供显式「撤销」按钮（绝不写入 `localStorage` 或 `rules.yaml`，且不劫持 `<textarea>` 原生 `Ctrl/Cmd+Z`）。
 - 阶段 3A 预设快捷切换与系统托盘同步：主界面顶部工具栏新增「当前预设」快捷选择器（列出内置预设与 `user_presets`，偏离预设时显示「自定义」态，演示模式降级禁用）；系统托盘使用 Tauri 2 原生 `SubmenuBuilder` + `CheckMenuItem` 提供「排版预设」二级菜单并在设置保存后动态刷新；托盘切换预设时由 Rust 后端单次落盘并通过 `settings-synced-from-tray`（仅含配置快照，绝不含正文）单向同步至前端内存态与实时重排，避免循环回写。
 - 阶段 2A 地区简繁转换扩展：基于已内置的 `opencc-fmmseg`（零新增依赖与体积增量）在 `CharacterConversion` 中新增 `s2twp`（简体转台湾正体，含地区词）、`tw2sp`（台湾正体转简体，含地区词）与 `s2hk`（简体转香港繁体）三种互斥模式；引擎合并为单个 `OnceLock<OpenCC>` 统一调度且仅作用于可编辑区间；同步更新 ADR（`docs/decisions/simplified-trad-capability.md`）、GUI 设置选择器、TUI 转换循环与 `--no-default-features` 降级归一化。
 
