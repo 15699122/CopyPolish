@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 阶段 2A 地区简繁转换扩展：基于已内置的 `opencc-fmmseg`（零新增依赖与体积增量）在 `CharacterConversion` 中新增 `s2twp`（简体转台湾正体，含地区词）、`tw2sp`（台湾正体转简体，含地区词）与 `s2hk`（简体转香港繁体）三种互斥模式；引擎合并为单个 `OnceLock<OpenCC>` 统一调度且仅作用于可编辑区间；同步更新 ADR（`docs/decisions/simplified-trad-capability.md`）、GUI 设置选择器、TUI 转换循环与 `--no-default-features` 降级归一化。
+
 ### Changed
 
 - 开发基线版本提升至 `0.8.0-dev.1`，归档 `v0.7.0` 周期已完成路线图至 `docs/archive/release-plans/v0.7.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.8.0` 阶段 0–5 实施计划。

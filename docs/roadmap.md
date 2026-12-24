@@ -34,7 +34,7 @@
 
 ### 阶段 2：引擎扩展与结构拆分（P1）
 
-- [ ] **2A 地区简繁转换扩展**：基于已内置的 `opencc-fmmseg`（零额外依赖、零许可证与二进制体积增量）扩展地区词转换模式（`s2twp`、`tw2sp`、`s2hk`），补齐 `docs/decisions/` ADR、结构保护单测、GUI/TUI 选择器适配与 `--no-default-features` 降级测试；
+- [x] **2A 地区简繁转换扩展**：基于已内置的 `opencc-fmmseg`（零额外依赖、零许可证与二进制体积增量）扩展地区词转换模式（`s2twp`、`tw2sp`、`s2hk`），补齐 `docs/decisions/` ADR、结构保护单测、GUI/TUI 选择器适配与 `--no-default-features` 降级测试；
 - [ ] **2B `spans.rs` 零行为变更拆分**：将超 1,000 行的 `src-tauri/src/engine/spans.rs`（当前 1,214 行）按语法域拆分为 `src-tauri/src/engine/spans/` 子模块（`mod.rs` / `markdown.rs` / `math_latex.rs` / `semantic.rs` / `arbitrate.rs`，各文件均 ≤ 1,000 行），保持全部既有单测、属性测试与性能门禁无回退。
 
 ### 阶段 3：桌面 GUI 与托盘体验（P1）

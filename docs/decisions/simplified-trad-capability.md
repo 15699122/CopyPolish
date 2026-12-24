@@ -5,6 +5,8 @@
 已采纳（2026-09-03；2026-12-21 由 M3-3 更新为默认启用）。本决策定义默认构建（含 `simplified-trad-conversion`）与 `--no-default-features` 精简构建/演示模式在 GUI 及 TUI 中的能力声明和用户可见行为；实际 feature 依赖与转换算法仍以 [simplified-trad-conversion-spike.md](simplified-trad-conversion-spike.md) 为准。
 
 > **M3-3 更新（2026-12-21）**：`opencc-fmmseg 0.13.1` 已移除 `zstd`/`zstd-sys` native 编译依赖，转为 100% 纯 Rust；`src-tauri/Cargo.toml` 现已将 `simplified-trad-conversion` 纳入 `default` features（GUI 与 TUI 统一默认启用），`get_build_capabilities()` 与 `--no-default-features` 降级机制完整保留。浏览器演示模式仍返回 `simplifiedTradConversion: false`。
+>
+> **v0.8.0 阶段 2A 更新（2026-12-24）**：基于已内置的 `opencc-fmmseg`（零新增依赖、零许可证与二进制体积增量），`CharacterConversion` 在原有 `none` / `t2s` / `s2t` 基础上新增三个地区词转换稳定 key：`s2twp`（简体转台湾正体，含地区词）、`tw2sp`（台湾正体转简体，含地区词）、`s2hk`（简体转香港繁体）。全部 6 个枚举值在请求模型层保持严格互斥；引擎内部合并为单个 `static OnceLock<OpenCC>` 统一按 `OpenccConfig` 调度且仅作用于可编辑区间。既有 `rules.yaml` 中的 `none` / `t2s` / `s2t` 完全向后兼容；`--no-default-features` 裁剪构建与浏览器演示模式均将上述 5 种非 `none` 模式统一归一化为 `none`（引擎返回原文、GUI 禁用全部 5 个转换选项、TUI `normalize_conversion()` 归一化为 `none`）。
 
 ## 1. 背景
 
@@ -29,10 +31,10 @@ CopyPolish 的 `FormatRequest` 已包含互斥的 `none` / `t2s` / `s2t`，并�
    - `--no-default-features` 精简构建：返回 `false`。
 
 3. GUI 加载 capability 后：
-   - `true`：启用 `none` / `t2s` / `s2t` 选择，正常保存和格式化；
-   - `false`：保留当前设置说明，但禁用 t2s/s2t，显示“当前构建未包含简繁转换能力”；保存时将模式保持为 `none`，不允许产生一个静默无效的 t2s/s2t 设置。
+   - `true`：启用 `none` / `t2s` / `s2t` / `s2twp` / `tw2sp` / `s2hk` 选择，正常保存和格式化；
+   - `false`：保留当前设置说明，但禁用全部 5 个非 `none` 转换选项，显示“当前构建未包含简繁转换能力”；保存时将模式保持为 `none`，不允许产生静默无效的转换设置。
 
-4. 已存在的默认构建 `rules.yaml` 若包含 t2s/s2t：读取时保留兼容性，但 GUI 应展示能力不可用并在用户修改设置时归一化为 `none`；不能在加载阶段无提示地破坏用户文件。
+4. 已存在的 `rules.yaml` 若包含 `t2s` / `s2t` / `s2twp` / `tw2sp` / `s2hk`：在 `--no-default-features` 构建下读取时保留兼容性，但 GUI 应展示能力不可用并在用户修改设置时归一化为 `none`；不能在加载阶段无提示地破坏用户文件。原有 `none` / `t2s` / `s2t` 配置在新版本中保持完全向后兼容。
 
 5. 预览浏览器不宣称简繁能力。浏览器 fallback 只提供 UI 开发所需的最小行为，并显示演示模式和能力不可用提示。
 
