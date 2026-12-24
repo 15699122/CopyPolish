@@ -1,0 +1,27 @@
+# CopyPolish pre-commit hooks
+#
+# Because Cargo.toml lives in src-tauri/ rather than the repository root,
+# these hooks use `language: system` and invoke `copypolish-tui` from PATH
+# (prebuilt from GitHub Releases or installed via `cargo install --path src-tauri --features tui --bin copypolish-tui`).
+#
+# Users can pass extra flags in `.pre-commit-config.yaml` via `args:`, e.g.:
+#   args: ["--config", "./rules.yaml", "--preset", "technical-docs"]
+#   args: ["--no-config", "--conversion", "s2twp"]
+
+- id: copypolish-check
+  name: CopyPolish check
+  description: Check Chinese copywriting formatting and print unified diff (exits 1 when changes are required)
+  entry: copypolish-tui --check --diff
+  language: system
+  types: [text]
+  files: '\.(md|markdown|mdx|txt|rst|adoc|tex)$'
+  require_serial: false
+
+- id: copypolish-fix
+  name: CopyPolish format in-place
+  description: Format Chinese copywriting files in-place atomically (skips unchanged files without touching mtime)
+  entry: copypolish-tui --in-place
+  language: system
+  types: [text]
+  files: '\.(md|markdown|mdx|txt|rst|adoc|tex)$'
+  require_serial: false
