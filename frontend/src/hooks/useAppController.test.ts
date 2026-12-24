@@ -102,7 +102,7 @@ const mocks = vi.hoisted(() => {
       setShortcutBindings: vi.fn(),
       replacements: [] as { from: string; to: string; active: boolean }[],
       setReplacements: vi.fn(),
-      conversion: "none" as "none" | "t2s" | "s2t",
+      conversion: "none" as import("@/lib/tauri").CharacterConversion,
       setConversion: vi.fn(),
       settingsLoadNotices: [],
       settingsPath: null,
@@ -259,7 +259,7 @@ describe("useAppController", () => {
         input: string,
         enabled: string[],
         replacements: { from: string; to: string; active: boolean }[],
-        conversion: "none" | "t2s" | "s2t",
+        conversion: import("@/lib/tauri").CharacterConversion,
       ) => void;
     };
     loader.onRestoreInput("恢复的内容", ["rule-a", "rule-b"], [], "none");
