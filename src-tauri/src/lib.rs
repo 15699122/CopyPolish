@@ -42,6 +42,8 @@ pub fn run() {
             commands::save_user_settings,
             commands::validate_replacements,
             commands::validate_user_preset_name,
+            commands::export_user_presets_json,
+            commands::import_user_presets_json,
             commands::get_desktop_runtime_status,
             commands::format_clipboard_now,
         ])

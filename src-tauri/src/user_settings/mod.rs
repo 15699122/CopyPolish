@@ -27,12 +27,13 @@ pub use desktop::{
     validate_global_hotkey_binding, GlobalHotkeySettings, TraySettings, DEFAULT_CLIPBOARD_TARGET,
     MAX_CLIPBOARD_TARGET_BYTES,
 };
-#[cfg(test)]
-pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
 pub use presets::{
-    validate_preset_name_with_existing, UserPreset, MAX_USER_PRESETS_HARD,
+    export_user_presets_json, import_user_presets_json, validate_preset_name_with_existing,
+    PresetBundleError, PresetImportResult, UserPreset, MAX_USER_PRESETS_HARD,
     MAX_USER_PRESET_NAME_BYTES,
 };
+#[cfg(test)]
+pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
 
 use crate::engine::{
     CharacterConversion, ReplacementPair, MAX_REGEX_PATTERN_BYTES, MAX_REGEX_REPLACEMENTS,
@@ -312,7 +313,7 @@ pub fn sanitize_user_settings(settings: &mut UserSettings) -> Vec<SettingsLoadNo
     notices
 }
 
-fn validate_replacements_hard(replacements: &[ReplacementPair]) -> Result<(), String> {
+pub(crate) fn validate_replacements_hard(replacements: &[ReplacementPair]) -> Result<(), String> {
     if replacements.len() > MAX_REPLACEMENTS {
         return Err(format!(
             "replacements exceed the {} item limit",
