@@ -28,9 +28,9 @@
 
 ### 阶段 1：依赖债清零（P0）
 
-- [ ] 协同升级 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 至 `2.0.0` 稳定版，以及 `/e2e`（与前端 devDependency）WebdriverIO 10 + `@wdio/tauri-service` / `@wdio/tauri-plugin` `2.0.0`，同步适配配置项、capabilities 权限、Node 引擎版本与 API 签名变更；
-- [ ] 清空 [decisions/e2e-audit-policy.json](decisions/e2e-audit-policy.json) 中 12 条 WebdriverIO 9 传递依赖豁免（`extract-zip`、`basic-ftp`、`css-what`、`glob`、`minimatch`），更新 [decisions/wdio-transitive-dependencies.md](decisions/wdio-transitive-dependencies.md) 并刷新 [licenses.md](licenses.md)；
-- [ ] 评估并清理已被整合或覆盖的挂起 Dependabot PR，确保 `--profile audit`、`--profile rust`、`--profile frontend` 与 `npm run typecheck --prefix e2e` 全绿。
+- [x] 协同升级 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 至 `2.0.0` 稳定版，以及 `/e2e`（与前端 devDependency）WebdriverIO 10.2.0 + `@wdio/tauri-service` / `@wdio/tauri-plugin` `2.0.0`，同步升级 Node 基线至 `24.24.0`（`engines.node: >=24.22.1 <25`）并清理 `e2e/package.json` 全部 8 条历史 `overrides`；
+- [x] 清空 [decisions/e2e-audit-policy.json](decisions/e2e-audit-policy.json) 中 WebdriverIO 9 遗留的 `extract-zip`、`basic-ftp` 与旧 `glob` 豁免（同步修复前端 `parse5` 高危告警），更新 [decisions/wdio-transitive-dependencies.md](decisions/wdio-transitive-dependencies.md)（登记上游 `cheerio@1.2.0` / `mocha` 新跨 major 阻塞项，`review_after: 2027-03-31`）并刷新 [licenses.md](licenses.md) 与通过 SBOM 生成校验；
+- [x] 整合低风险 Dependabot patch/minor 更新（保留 `similar` 2→3 跨 major 单独评估），确保 `--profile audit`、`--profile rust`、`--profile frontend`、`--profile checks` 与 `npm run typecheck --prefix e2e` 全绿（合并后关闭被覆盖的 Dependabot PR）。
 
 ### 阶段 2：引擎扩展与结构拆分（P1）
 
