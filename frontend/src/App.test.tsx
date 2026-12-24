@@ -43,6 +43,8 @@ const mocks = vi.hoisted(() => {
     saveUserSettings: vi.fn(),
     getAppVersion: vi.fn(),
     getBuildCapabilities: vi.fn(),
+    importTextFile: vi.fn(),
+    exportTextFile: vi.fn(),
     onSettingsSyncedFromTray: vi.fn(
       async (_handler: (snapshot: import("@/lib/tauri").TraySyncedSettings) => void) => () => {},
     ),
@@ -73,6 +75,8 @@ vi.mock("@/lib/tauri", () => ({
   saveUserSettings: mocks.saveUserSettings,
   getAppVersion: mocks.getAppVersion,
   getBuildCapabilities: mocks.getBuildCapabilities,
+  importTextFile: mocks.importTextFile,
+  exportTextFile: mocks.exportTextFile,
   normalizeCommandError: (cause: unknown) => ({
     code: "internal",
     message: cause instanceof Error ? cause.message : "操作失败，请检查输入后重试。",
@@ -1292,5 +1296,61 @@ describe("主工具栏快捷预设与托盘同步", () => {
       expect(saved.last_input).toBe("");
     }
     setItemSpy.mockRestore();
+  });
+});
+
+describe("显式文件导入与导出", () => {
+  it("演示模式下导入与导出文件按钮均呈禁用态", async () => {
+    await setup();
+    expect(screen.getByTestId("import-file")).toBeDisabled();
+    expect(screen.getByTestId("export-file")).toBeDisabled();
+  });
+
+  it("桌面模式下导入文件会压入内存撤销栈，导出按钮随输出状态启用，取消对话框不报错", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `排版:${t}`);
+    mocks.importTextFile
+      .mockResolvedValueOnce({ cancelled: true, content: null, fileName: null })
+      .mockResolvedValueOnce({ cancelled: false, content: "导入的新正文", fileName: "draft.md" });
+    mocks.exportTextFile
+      .mockResolvedValueOnce({ cancelled: true, fileName: null })
+      .mockResolvedValueOnce({ cancelled: false, fileName: "formatted.md" });
+
+    const { user } = await setup();
+    const textarea = screen.getByTestId("input-textarea") as HTMLTextAreaElement;
+    const importBtn = screen.getByTestId("import-file");
+    const exportBtn = screen.getByTestId("export-file");
+    expect(importBtn).toBeEnabled();
+    expect(exportBtn).toBeDisabled();
+
+    // 先输入一段原有内容
+    await user.type(textarea, "原始草稿");
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:原始草稿"));
+    expect(exportBtn).toBeEnabled();
+
+    // 取消导入：不改变输入，也不显示提示或错误
+    await user.click(importBtn);
+    expect(textarea).toHaveValue("原始草稿");
+    expect(screen.queryByTestId("file-transfer-notice")).toBeNull();
+
+    // 确认导入：更新正文、展示导入提示，并可通过「撤销」恢复原始草稿
+    await user.click(importBtn);
+    await waitFor(() => expect(textarea).toHaveValue("导入的新正文"));
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:导入的新正文"));
+    expect(screen.getByTestId("file-transfer-notice")).toHaveTextContent("已导入文件：draft.md");
+
+    // 取消导出与成功导出
+    await user.click(exportBtn);
+    expect(mocks.exportTextFile).toHaveBeenCalledWith("排版:导入的新正文");
+    await user.click(exportBtn);
+    await waitFor(() =>
+      expect(screen.getByTestId("file-transfer-notice")).toHaveTextContent("已导出文件：formatted.md"),
+    );
+
+    // 点击撤销恢复导入前的原始草稿
+    const undoBtn = screen.getByTestId("undo-input");
+    expect(undoBtn).toBeEnabled();
+    await user.click(undoBtn);
+    expect(textarea).toHaveValue("原始草稿");
   });
 });

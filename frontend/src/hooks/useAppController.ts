@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useMemo, useRef, type RefObject } from "react";
 
 import {
   DEFAULT_GLOBAL_HOTKEY_SETTINGS,
   DEFAULT_TRAY_SETTINGS,
-  getDesktopRuntimeStatus,
   isDefaultGlobalHotkeySettings,
   isDefaultTraySettings,
   isTauri,
-  onSettingsSyncedFromTray,
   type CharacterConversion,
   type BuildCapabilities,
   type ClipboardFormatOutcome,
@@ -43,7 +41,9 @@ import {
 import { useClearFeedback } from "./useClearFeedback";
 import { useClipboardFormatToast } from "./useClipboardFormatToast";
 import { useClipboardStatus } from "./useClipboardStatus";
+import { useDesktopSync } from "./useDesktopSync";
 import { useDiffHighlightPreference } from "./useDiffHighlightPreference";
+import { useFileTransfer, type FileTransferNotice } from "./useFileTransfer";
 import { useFormatter } from "./useFormatter";
 import { useInputFormatting } from "./useInputFormatting";
 import { useRuleCatalog } from "./useRuleCatalog";
@@ -130,6 +130,10 @@ export interface UseAppControllerResult {
   onInputChange: (input: string) => void;
   canUndo: boolean;
   onUndoInput: () => void;
+  fileNotice: FileTransferNotice | null;
+  isFileBusy: boolean;
+  onImportFile: () => Promise<void>;
+  onExportFile: () => Promise<void>;
   onFormatNow: () => void;
   outputMode: OutputMode;
   layoutMode: LayoutMode;
@@ -162,13 +166,6 @@ export function useAppController(): UseAppControllerResult {
   const diffHighlightPref = useDiffHighlightPreference();
   const isDemoMode = !isTauri();
   const clipboardToast = useClipboardFormatToast();
-  const [desktopRuntimeStatus, setDesktopRuntimeStatus] = useState<DesktopRuntimeStatus>({
-    trayActive: false,
-    trayError: null,
-    hotkeyStatus: "disabled",
-    hotkeyBinding: null,
-    hotkeyError: null,
-  });
 
   // ---- 2. 格式化 ----
   const rulesRef = useRef<Rule[]>([]);
@@ -326,74 +323,29 @@ export function useAppController(): UseAppControllerResult {
     uiScale: settings.uiScale,
   });
 
-  // ---- 11. 窗口控制与桌面运行态刷新 ----
+  // ---- 11. 窗口控制、桌面运行态刷新与托盘预设单向同步 ----
   const windowControls = useWindowControls({ onError: formatter.reportError });
-  useEffect(() => {
-    if (isDemoMode) return;
-    let active = true;
-    const refresh = () => {
-      void getDesktopRuntimeStatus()
-        .then((status) => {
-          if (active) setDesktopRuntimeStatus(status);
-        })
-        .catch(() => {
-          // 忽略运行态读取异常，避免影响主编辑流程。
-        });
-    };
-    refresh();
-    if (persistence.settingsStatus === "saved" || dialog.open) {
-      const timer = window.setTimeout(refresh, 150);
-      return () => {
-        active = false;
-        window.clearTimeout(timer);
-      };
-    }
-    return () => {
-      active = false;
-    };
-  }, [isDemoMode, persistence.settingsStatus, dialog.open]);
-
-  // ---- 11.5 托盘预设切换同步（仅更新内存态与重排，绝不调用 persistSettings 避免循环回写） ----
-  const outputModeRef = useRef(settings.outputMode);
-  outputModeRef.current = settings.outputMode;
-  const conversionAvailableRef = useRef(settings.buildCapabilities.simplifiedTradConversion);
-  conversionAvailableRef.current = settings.buildCapabilities.simplifiedTradConversion;
-
-  useEffect(() => {
-    if (isDemoMode) return;
-    let active = true;
-    let unlisten: (() => void) | undefined;
-
-    void onSettingsSyncedFromTray((snapshot) => {
-      if (!active) return;
-      persistence.cancelScheduledPersist();
-      const nextConversion = conversionAvailableRef.current ? snapshot.conversion : "none";
-      settings.setEnabled(snapshot.enabled);
-      settings.setReplacements(snapshot.replacements);
-      settings.setConversion(nextConversion);
-      if (outputModeRef.current === "realtime") {
-        formatter.scheduleFormat(inputRef.current, snapshot.enabled, 0, {
-          replacements: snapshot.replacements,
-          conversion: nextConversion,
-        });
-      }
-    }).then((fn) => {
-      if (active) unlisten = fn;
-      else fn();
-    });
-
-    return () => {
-      active = false;
-      unlisten?.();
-    };
-  }, [
-    formatter.scheduleFormat,
+  const desktopRuntimeStatus = useDesktopSync({
     isDemoMode,
-    persistence.cancelScheduledPersist,
-    settings.setConversion,
-    settings.setEnabled,
-    settings.setReplacements,
-  ]);
+    settingsStatus: persistence.settingsStatus,
+    dialogOpen: dialog.open,
+    outputMode: settings.outputMode,
+    conversionAvailable: settings.buildCapabilities.simplifiedTradConversion,
+    getCurrentInput: () => inputRef.current,
+    cancelScheduledPersist: persistence.cancelScheduledPersist,
+    setEnabled: settings.setEnabled,
+    setReplacements: settings.setReplacements,
+    setConversion: settings.setConversion,
+    scheduleFormat: formatter.scheduleFormat,
+  });
+
+  // ---- 11.5 显式纯文本文件导入/导出 ----
+  const fileTransfer = useFileTransfer({
+    isDemoMode,
+    output: formatter.output,
+    recordUndoSnapshot: input.recordClearSnapshot,
+    onApplyImportedText: input.onInputChange,
+  });
 
   const activePresetValue = useMemo(
     () =>
@@ -653,6 +605,10 @@ export function useAppController(): UseAppControllerResult {
     onUndoInput: () => {
       input.onUndoInput();
     },
+    fileNotice: fileTransfer.fileNotice,
+    isFileBusy: fileTransfer.isFileBusy,
+    onImportFile: fileTransfer.onImportFile,
+    onExportFile: fileTransfer.onExportFile,
     onFormatNow: formatNow,
     outputMode: settings.outputMode,
     layoutMode: settings.layoutMode,

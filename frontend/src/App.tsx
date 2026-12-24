@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Eraser, RotateCcw } from "lucide-react";
+import { Check, Copy, Download, Eraser, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -53,6 +53,10 @@ export default function App() {
     onInputChange,
     canUndo,
     onUndoInput,
+    fileNotice,
+    isFileBusy,
+    onImportFile,
+    onExportFile,
     onFormatNow,
     outputMode,
     layoutMode,
@@ -115,6 +119,21 @@ export default function App() {
           data-testid="clipboard-format-toast"
         >
           {clipboardToast.message}
+        </div>
+      )}
+
+      {fileNotice && (
+        <div
+          className={
+            fileNotice.tone === "error"
+              ? "border-b border-destructive/30 bg-destructive/10 px-6 py-2 text-sm text-destructive"
+              : "border-b border-emerald-200 bg-emerald-50 px-6 py-2 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100"
+          }
+          role={fileNotice.tone === "error" ? "alert" : "status"}
+          aria-live="polite"
+          data-testid="file-transfer-notice"
+        >
+          {fileNotice.message}
         </div>
       )}
 
@@ -273,6 +292,22 @@ export default function App() {
               <Button
                 variant="ghost"
                 size="sm"
+                data-testid="import-file"
+                disabled={isDemoMode || isFileBusy}
+                onClick={() => void onImportFile()}
+                title={
+                  isDemoMode
+                    ? "演示模式不支持本地文件导入（需桌面版）"
+                    : "从本地导入纯文本文件（最大 2 MiB，UTF-8）"
+                }
+                className="shrink-0"
+              >
+                <Upload className="h-4 w-4" />
+                导入文件
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 data-testid="undo-input"
                 disabled={!canUndo}
                 onClick={onUndoInput}
@@ -341,6 +376,21 @@ export default function App() {
               </CardDescription>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="export-file"
+                disabled={isDemoMode || isFileBusy || !output}
+                onClick={() => void onExportFile()}
+                title={
+                  isDemoMode
+                    ? "演示模式不支持本地文件导出（需桌面版）"
+                    : "将排版结果导出为本地纯文本文件（最大 2 MiB，UTF-8）"
+                }
+              >
+                <Download className="h-4 w-4" />
+                导出文件
+              </Button>
               <Button
                 variant={diffHighlight && !isDemoMode ? "secondary" : "ghost"}
                 size="sm"
