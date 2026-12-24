@@ -269,12 +269,19 @@ mod tests {
 
     #[test]
     fn default_build_normalizes_unavailable_conversion() {
-        let requested = CharacterConversion::SimplifiedToTraditional;
-        let normalized = normalize_conversion(requested);
-        if cfg!(feature = "simplified-trad-conversion") {
-            assert_eq!(normalized, requested);
-        } else {
-            assert_eq!(normalized, CharacterConversion::None);
+        for requested in [
+            CharacterConversion::TraditionalToSimplified,
+            CharacterConversion::SimplifiedToTraditional,
+            CharacterConversion::SimplifiedToTaiwanWithPhrases,
+            CharacterConversion::TaiwanToSimplifiedWithPhrases,
+            CharacterConversion::SimplifiedToHongKong,
+        ] {
+            let normalized = normalize_conversion(requested);
+            if cfg!(feature = "simplified-trad-conversion") {
+                assert_eq!(normalized, requested);
+            } else {
+                assert_eq!(normalized, CharacterConversion::None);
+            }
         }
     }
 }
