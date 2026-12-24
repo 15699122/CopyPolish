@@ -6,6 +6,7 @@
 
 ### Added
 
+- 阶段 3A 预设快捷切换与系统托盘同步：主界面顶部工具栏新增「当前预设」快捷选择器（列出内置预设与 `user_presets`，偏离预设时显示「自定义」态，演示模式降级禁用）；系统托盘使用 Tauri 2 原生 `SubmenuBuilder` + `CheckMenuItem` 提供「排版预设」二级菜单并在设置保存后动态刷新；托盘切换预设时由 Rust 后端单次落盘并通过 `settings-synced-from-tray`（仅含配置快照，绝不含正文）单向同步至前端内存态与实时重排，避免循环回写。
 - 阶段 2A 地区简繁转换扩展：基于已内置的 `opencc-fmmseg`（零新增依赖与体积增量）在 `CharacterConversion` 中新增 `s2twp`（简体转台湾正体，含地区词）、`tw2sp`（台湾正体转简体，含地区词）与 `s2hk`（简体转香港繁体）三种互斥模式；引擎合并为单个 `OnceLock<OpenCC>` 统一调度且仅作用于可编辑区间；同步更新 ADR（`docs/decisions/simplified-trad-capability.md`）、GUI 设置选择器、TUI 转换循环与 `--no-default-features` 降级归一化。
 
 ### Changed

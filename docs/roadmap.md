@@ -39,7 +39,7 @@
 
 ### 阶段 3：桌面 GUI 与托盘体验（P1）
 
-- [ ] **3A 预设快捷切换与托盘同步**：在主界面工具栏与系统托盘菜单（Tauri 2 `SubmenuBuilder` + `CheckMenuItem`）增加预设快捷切换，并通过后端单向广播事件保持前后端状态同步，避免触发重复持久化落盘；
+- [x] **3A 预设快捷切换与托盘同步**：在主界面工具栏与系统托盘菜单（Tauri 2 `SubmenuBuilder` + `CheckMenuItem`）增加预设快捷切换，并通过后端单向广播事件保持前后端状态同步，避免触发重复持久化落盘；
 - [ ] **3B 预设导入导出与轻量撤销栈**：支持自定义预设 JSON/YAML 片段导入导出（复用既有名称/正则/大小上限校验）；为主界面编辑区增加纯内存轻量撤销栈（仅驻留内存，绝不落盘）；
 - [ ] **3C 显式文件导入/导出与前端热点拆分**：基于 `tauri-plugin-dialog` 提供显式「打开文本文件 / 导出排版结果」动作（规避 Windows WebView2 `dragDropEnabled` 冲突，维持纯文本定位）；同步拆分前端热点文件（`frontend/src/lib/tauri.ts`、`frontend/src/hooks/useAppController.ts`、`frontend/src/hooks/useSettingsActions.ts`）以维持清晰职责与可维护性。
 
