@@ -35,7 +35,7 @@ src-tauri/src/
 ├── engine/
 │   ├── registry.rs             稳定 key、元数据、默认状态和依赖
 │   ├── pipeline.rs             唯一生产格式化入口
-│   ├── spans.rs                结构/语义 span 扫描与仲裁
+│   ├── spans/                  结构/语义 span 扫描与仲裁（mod/arbitrate/semantic/markdown/math_latex/tests）
 │   ├── protection.rs           Markdown、LaTeX、URL、邮箱和化学式保护
 │   ├── tokenizer.rs            字符分类和化学式识别
 │   ├── semantic_tokens.rs      单位与数学语义识别
@@ -125,9 +125,9 @@ GUI 静态帮助由 `HelpDialog` 提供，首次使用提示由 `useFirstRunNoti
 | 增加数值标点空格修复 | `engine/rule_impls.rs`、`engine/registry.rs`、`spacing.yaml`；默认关闭并补充数值/版本/IP/结构保护反例 |
 | 增加运行时替换/预设 | `engine/model.rs`、`engine/pipeline.rs`、`commands.rs`、`frontend/src/lib/tauri.ts` |
 | 增加简繁转换 | 已以 `opencc-fmmseg` 接入（`engine/pipeline.rs` + `simplified-trad-conversion` feature）；扩展语义或地区词需补 `docs/decisions/` 记录 |
-| 修改保护边界 | `engine/spans.rs`、`engine/protection.rs`、保护 fixture |
-| 优化 inline-code 扫描 | `engine/spans.rs::scan_inline_code_spans`、结构 span 回归测试 |
-| 优化 span 仲裁 | `engine/spans.rs::arbitrate_spans`、span 优先级回归测试 |
+| 修改保护边界 | `engine/spans/`、`engine/protection.rs`、保护 fixture |
+| 优化 inline-code 扫描 | `engine/spans/markdown.rs::scan_inline_code_spans`、结构 span 回归测试 |
+| 优化 span 仲裁 | `engine/spans/arbitrate.rs::arbitrate_spans`、span 优先级回归测试 |
 | 修改单位/数学识别 | `engine/semantic_tokens.rs`、`engine/unit_lexicon.rs` |
 | 修改前端格式化状态 | `frontend/src/hooks/useFormatter.ts`、`useInputFormatting.ts` |
 | 修改前端页面编排 | `frontend/src/hooks/useAppController.ts`、`frontend/src/App.tsx` |
