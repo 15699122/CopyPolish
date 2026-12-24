@@ -1373,24 +1373,37 @@ fn preset_expands_to_the_same_request_fields() {
 
 // ---- 简繁转换（Spike 接入）-----------------------------------------------
 
-/// 非 `simplified-trad-conversion` 构建下，T2S/S2T 保持互斥占位：返回原文。
+/// 非 `simplified-trad-conversion` 构建下，全部转换模式保持互斥占位：返回原文。
 #[cfg(not(feature = "simplified-trad-conversion"))]
 #[test]
 fn conversion_modes_are_placeholders_without_feature() {
-    let request = FormatRequest {
-        text: "後設資料".to_string(),
-        selection: RuleSelection::None,
-        conversion: CharacterConversion::TraditionalToSimplified,
-        ..Default::default()
-    };
-    assert_eq!(format_text(&request).unwrap(), "後設資料");
-    let request = FormatRequest {
-        text: "设计".to_string(),
-        selection: RuleSelection::None,
-        conversion: CharacterConversion::SimplifiedToTraditional,
-        ..Default::default()
-    };
-    assert_eq!(format_text(&request).unwrap(), "设计");
+    let cases = [
+        (CharacterConversion::TraditionalToSimplified, "後設資料"),
+        (CharacterConversion::SimplifiedToTraditional, "设计"),
+        (
+            CharacterConversion::SimplifiedToTaiwanWithPhrases,
+            "软件与网络",
+        ),
+        (
+            CharacterConversion::TaiwanToSimplifiedWithPhrases,
+            "軟體與網路",
+        ),
+        (CharacterConversion::SimplifiedToHongKong, "软件里面与卫生"),
+    ];
+    for (conversion, sample) in cases {
+        let request = FormatRequest {
+            text: sample.to_string(),
+            selection: RuleSelection::None,
+            conversion,
+            ..Default::default()
+        };
+        assert_eq!(
+            format_text(&request).unwrap(),
+            sample,
+            "mode {} should be no-op without feature",
+            conversion.as_str()
+        );
+    }
 }
 
 /// 启用 `simplified-trad-conversion` 时的转换回归：基本 T2S/S2T、

@@ -40,3 +40,36 @@
       mode: "none"
     conversion: "s2t"
   expected: "設計：\n```\nprint(\"元数据\")\n```\n元數據說明。"
+
+# ---- 地区词转换（v0.8.0 阶段 2A）----
+- name: s2twp 简转台湾正体含地区词
+  request:
+    text: "使用软件与网络和鼠标"
+    selection:
+      mode: "none"
+    conversion: "s2twp"
+  expected: "使用軟體與網路和滑鼠"
+
+- name: tw2sp 台湾正体转简体含地区词
+  request:
+    text: "使用軟體與網路和滑鼠"
+    selection:
+      mode: "none"
+    conversion: "tw2sp"
+  expected: "使用软件与网络和鼠标"
+
+- name: s2hk 简转香港繁体
+  request:
+    text: "软件里面与卫生"
+    selection:
+      mode: "none"
+    conversion: "s2hk"
+  expected: "軟件裡面與衞生"
+
+- name: s2twp 跳过链接、URL、代码、LaTeX 与化学式保护区间
+  request:
+    text: "阅读 [软件文档](https://example.com/软件) 与 `软件`、$软件 + x^2$、H2O 与网络：\n```\nlet 软件 = \"网络\";\n```\n鼠标正常。"
+    selection:
+      mode: "none"
+    conversion: "s2twp"
+  expected: "閱讀 [软件文档](https://example.com/软件) 與 `软件`、$软件 + x^2$、H2O 與網路：\n```\nlet 软件 = \"网络\";\n```\n滑鼠正常。"

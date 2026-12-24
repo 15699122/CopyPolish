@@ -94,7 +94,7 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-/// 字符转换模式。简转繁与繁转简互斥，由请求模型在类型层面保证。
+/// 字符转换模式。全部转换方向互斥，由请求模型在类型层面保证。
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum CharacterConversion {
@@ -104,6 +104,12 @@ pub enum CharacterConversion {
     TraditionalToSimplified,
     #[serde(rename = "s2t")]
     SimplifiedToTraditional,
+    #[serde(rename = "s2twp")]
+    SimplifiedToTaiwanWithPhrases,
+    #[serde(rename = "tw2sp")]
+    TaiwanToSimplifiedWithPhrases,
+    #[serde(rename = "s2hk")]
+    SimplifiedToHongKong,
 }
 
 impl CharacterConversion {
@@ -112,6 +118,9 @@ impl CharacterConversion {
             Self::None => "none",
             Self::TraditionalToSimplified => "t2s",
             Self::SimplifiedToTraditional => "s2t",
+            Self::SimplifiedToTaiwanWithPhrases => "s2twp",
+            Self::TaiwanToSimplifiedWithPhrases => "tw2sp",
+            Self::SimplifiedToHongKong => "s2hk",
         }
     }
 }
@@ -251,6 +260,26 @@ mod tests {
             ..Default::default()
         };
         assert!(request.validate().is_ok());
+    }
+
+    #[test]
+    fn character_conversion_serde_roundtrips_all_modes() {
+        let cases = [
+            (CharacterConversion::None, "none"),
+            (CharacterConversion::TraditionalToSimplified, "t2s"),
+            (CharacterConversion::SimplifiedToTraditional, "s2t"),
+            (CharacterConversion::SimplifiedToTaiwanWithPhrases, "s2twp"),
+            (CharacterConversion::TaiwanToSimplifiedWithPhrases, "tw2sp"),
+            (CharacterConversion::SimplifiedToHongKong, "s2hk"),
+        ];
+        for (mode, key) in cases {
+            assert_eq!(mode.as_str(), key);
+            let serialized = serde_json::to_string(&mode).expect("serialize mode");
+            assert_eq!(serialized, format!("\"{key}\""));
+            let deserialized: CharacterConversion =
+                serde_json::from_str(&serialized).expect("deserialize mode");
+            assert_eq!(deserialized, mode);
+        }
     }
 }
 
