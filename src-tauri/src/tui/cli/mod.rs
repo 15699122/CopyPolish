@@ -1,272 +1,37 @@
-//! 非交互命令行模式：stdin / 单文件 / 多文件与目录批处理 → 引擎 → stdout / 文件 / `--in-place` / `--check` / `--diff` / `--stats`。
+//! 非交互命令行模式：stdin / 剪贴板 / 单文件 / 多文件与目录批处理 → 引擎 → stdout / 文件 / `--in-place` / `--check` / `--diff` / `--stats`，
+//! 以及只读查询模式（`--list-rules` / `--list-presets`）。
 //!
 //! 与 TUI 共享同一套 `RuleSelection` 构建逻辑（见 `super::settings`），
-//! 优先级为：显式 `--rules` > `--preset` > 共享 `rules.yaml` > 默认规则。
+//! 优先级链：
+//! - 规则集：`--rules` > `--preset` > `--config` / 共享 `rules.yaml` > 默认规则，再叠加 `--disable` / `--enable`；
+//! - 自定义替换：`--preset` > `--config` / 共享 `rules.yaml` > 空列表；
+//! - 简繁转换：`--conversion` > `--preset` > `--config` / 共享 `rules.yaml` > `none`。
+//!
 //! 仅使用标准库解析参数，不引入 clap。
 
+mod args;
+mod clipboard_cmd;
 mod io_batch;
+mod list;
 mod report;
 mod request;
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, Read, Write};
-use std::path::PathBuf;
 
 use super::settings;
 use crate::engine::{render_unified_diff, DiffSkipReason, FormatOptions, FormatRequest, RuleMeta};
 
+pub use args::{parse, usage, Cli, ListFormat, RulesMode};
 pub use report::StatsFormat;
 
 /// 成功（`--check` 模式下表示全部输入无需改动）。
 pub const EXIT_OK: i32 = 0;
 /// `--check` 模式下检测到至少一个输入需要排版。
 pub const EXIT_CHECK_FAILED: i32 = 1;
-/// 参数错误、互斥冲突、IO/编码失败、安全策略拒绝或引擎错误。
+/// 参数错误、互斥冲突、配置/IO/编码失败、安全策略拒绝或引擎错误。
 pub const EXIT_ERROR: i32 = 2;
-
-/// `--rules` 的基础模式。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RulesMode {
-    All,
-    Defaults,
-    None,
-}
-
-/// 解析后的命令行选项。
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Cli {
-    pub stdin: bool,
-    pub inputs: Vec<PathBuf>,
-    pub output: Option<PathBuf>,
-    pub check: bool,
-    pub diff: bool,
-    pub stats: Option<StatsFormat>,
-    pub in_place: bool,
-    pub extensions: Vec<String>,
-    pub rules_mode: Option<RulesMode>,
-    pub enable: Vec<String>,
-    pub disable: Vec<String>,
-    pub preset: Option<String>,
-    pub no_config: bool,
-    pub help: bool,
-}
-
-impl Cli {
-    /// 是否进入非交互模式：只要指定了任一输入/输出或校验/批处理开关即生效。
-    pub fn wants_non_interactive(&self) -> bool {
-        self.stdin
-            || !self.inputs.is_empty()
-            || self.output.is_some()
-            || self.check
-            || self.diff
-            || self.stats.is_some()
-            || self.in_place
-            || !self.extensions.is_empty()
-    }
-
-    /// 校验参数组合是否合法；冲突时返回人类可读错误（对应退出码 2）。
-    pub fn validate(&self) -> Result<(), String> {
-        if self.help || !self.wants_non_interactive() {
-            return Ok(());
-        }
-        if self.stdin && !self.inputs.is_empty() {
-            return Err("--stdin 不能与 --input 或位置输入路径同时使用".to_string());
-        }
-        if self.in_place && self.stdin {
-            return Err("--in-place 不能与 --stdin 同时使用".to_string());
-        }
-        if self.in_place && self.output.is_some() {
-            return Err("--in-place 不能与 --output 同时使用".to_string());
-        }
-        if self.in_place && self.inputs.is_empty() {
-            return Err("--in-place 需要至少指定一个输入文件或目录".to_string());
-        }
-        if self.check && self.output.is_some() {
-            return Err("--check 不能与 --output 同时使用".to_string());
-        }
-        if self.check && self.in_place {
-            return Err("--check 不能与 --in-place 同时使用".to_string());
-        }
-        if self.diff && self.output.is_some() {
-            return Err("--diff 不能与 --output 同时使用".to_string());
-        }
-        if self.output.is_some() && self.inputs.len() > 1 {
-            return Err("--output 仅支持单个输入文件或 --stdin".to_string());
-        }
-        if (self.check || self.diff || self.stats.is_some() || !self.extensions.is_empty())
-            && !self.stdin
-            && self.inputs.is_empty()
-            && self.output.is_none()
-        {
-            return Err(
-                "未指定输入来源（请使用 --stdin、--input <路径> 或直接传入文件/目录路径）"
-                    .to_string(),
-            );
-        }
-        Ok(())
-    }
-}
-
-/// 返回 `--help` 文本；交互参数之外的用法都在这里说明。
-pub fn usage() -> &'static str {
-    "用法：copypolish-tui [选项] [文件或目录...]
-
-默认（无以下输入输出或校验参数时）启动交互式终端界面。
-
-非交互输入与批处理：
-  --stdin                     从标准输入读取文本
-  --input <路径>              添加输入文件或目录（可多次使用，也可直接作为位置参数）
-  --output <路径>             将单个输入的结果写入文件（缺省写到标准输出）
-  --in-place, -i              就地原子写回有改动的文件（无改动不改 mtime；拒绝符号链接）
-  --ext <扩展名列表>           覆盖目录遍历默认扩展名白名单（逗号分隔或多次使用；
-                              默认：md,markdown,mdx,txt,rst,adoc,tex）
-
-校验、差异与统计：
-  --check                     校验模式：不写正文；有改动退出码 1，无改动退出码 0，stderr 输出摘要
-  --diff                      输出标准 unified diff 到 stdout（可与 --check / --stats 组合）
-  --stats[=<text|json>]       输出按规则汇总的命中统计（默认 text）
-  --stats-format <text|json>  指定 --stats 输出格式（text 或 json）
-                              输出流规则：无正文且无 --diff 时写 stdout（便于管道接 jq）；
-                              与正文输出或 --diff 共存时写 stderr
-
-规则选择（仅影响本次运行）：
-  --rules <all|defaults|none> 指定基础规则集，覆盖共享设置
-  --enable <key>              在基础集之上追加启用规则（可多次使用）
-  --disable <key>             从基础集移除规则（可多次使用）
-
-工作流预设：
-  --preset <copywriting|pdf-cleaning|technical-docs>
-                              应用内置预设作为基础规则选择；随后仍可用
-                              --rules/--enable/--disable 进行微调。当前不展开
-                              自定义替换与简繁转换。
-
-其它：
-  --no-config                 不读取也不写入共享的 rules.yaml
-  --help, -h                  显示本帮助
-
-退出码：
-  0  成功（--check 模式下表示全部输入无需改动）
-  1  --check 模式下检测到至少一个输入需要排版
-  2  参数错误、互斥冲突、IO/UTF-8 错误、符号链接拒绝或引擎错误
-
-示例：
-  printf '在LeanCloud上，花了5000元' | copypolish-tui --stdin --no-config
-  copypolish-tui --input article.md --output formatted.md --preset pdf-cleaning
-  copypolish-tui --check --diff docs/
-  copypolish-tui --check --stats=json docs/
-  copypolish-tui --in-place docs/ README.md
-"
-}
-
-fn take_value<'a>(flag: &str, value: Option<&'a String>) -> Result<&'a str, String> {
-    value
-        .map(String::as_str)
-        .ok_or_else(|| format!("{flag} 缺少取值"))
-}
-
-fn parse_rules_mode(value: &str) -> Result<RulesMode, String> {
-    match value {
-        "all" => Ok(RulesMode::All),
-        "defaults" | "default" => Ok(RulesMode::Defaults),
-        "none" => Ok(RulesMode::None),
-        other => Err(format!(
-            "--rules 仅接受 all、defaults 或 none，收到：{other}"
-        )),
-    }
-}
-
-fn parse_stats_format(value: &str) -> Result<StatsFormat, String> {
-    match value {
-        "text" => Ok(StatsFormat::Text),
-        "json" => Ok(StatsFormat::Json),
-        other => Err(format!("--stats-format 仅接受 text 或 json，收到：{other}")),
-    }
-}
-
-fn push_extensions(target: &mut Vec<String>, raw: &str) -> Result<(), String> {
-    let mut added = 0usize;
-    for part in raw.split(',') {
-        let cleaned = part.trim().trim_start_matches('.').to_ascii_lowercase();
-        if !cleaned.is_empty() {
-            target.push(cleaned);
-            added += 1;
-        }
-    }
-    if added == 0 {
-        return Err("--ext 需要至少一个非空扩展名（例如 --ext md,txt）".to_string());
-    }
-    Ok(())
-}
-
-/// 解析命令行参数并执行互斥校验；失败时返回人类可读错误。
-pub fn parse(args: &[String]) -> Result<Cli, String> {
-    let mut cli = Cli::default();
-    let mut values = args.iter();
-    let mut positional_only = false;
-
-    while let Some(arg) = values.next() {
-        if positional_only {
-            cli.inputs.push(PathBuf::from(arg));
-            continue;
-        }
-        match arg.as_str() {
-            "--" => positional_only = true,
-            "--stdin" => cli.stdin = true,
-            "--input" => cli
-                .inputs
-                .push(PathBuf::from(take_value("--input", values.next())?)),
-            "--output" => {
-                cli.output = Some(PathBuf::from(take_value("--output", values.next())?));
-            }
-            "--check" => cli.check = true,
-            "--diff" => cli.diff = true,
-            "--stats" => {
-                if cli.stats.is_none() {
-                    cli.stats = Some(StatsFormat::Text);
-                }
-            }
-            "--stats-format" => {
-                cli.stats = Some(parse_stats_format(take_value(
-                    "--stats-format",
-                    values.next(),
-                )?)?);
-            }
-            "--in-place" | "-i" => cli.in_place = true,
-            "--ext" => {
-                push_extensions(&mut cli.extensions, take_value("--ext", values.next())?)?;
-            }
-            "--rules" => {
-                cli.rules_mode = Some(parse_rules_mode(take_value("--rules", values.next())?)?);
-            }
-            "--enable" => cli
-                .enable
-                .push(take_value("--enable", values.next())?.to_string()),
-            "--disable" => cli
-                .disable
-                .push(take_value("--disable", values.next())?.to_string()),
-            "--preset" => cli.preset = Some(take_value("--preset", values.next())?.to_string()),
-            "--no-config" => cli.no_config = true,
-            "--help" | "-h" => cli.help = true,
-            other => {
-                if let Some(val) = other.strip_prefix("--stats=") {
-                    cli.stats = Some(parse_stats_format(val)?);
-                } else if let Some(val) = other.strip_prefix("--stats-format=") {
-                    cli.stats = Some(parse_stats_format(val)?);
-                } else if let Some(val) = other.strip_prefix("--ext=") {
-                    push_extensions(&mut cli.extensions, val)?;
-                } else if other.starts_with('-') {
-                    return Err(format!("未知参数：{other}（使用 --help 查看用法）"));
-                } else {
-                    cli.inputs.push(PathBuf::from(other));
-                }
-            }
-        }
-    }
-
-    cli.validate()?;
-    Ok(cli)
-}
 
 /// 收集 enable/disable 中不存在的规则 key，供调用方向 stderr 警告。
 pub fn unknown_filter_keys(cli: &Cli, rules: &[RuleMeta]) -> Vec<String> {
@@ -281,7 +46,7 @@ pub fn unknown_filter_keys(cli: &Cli, rules: &[RuleMeta]) -> Vec<String> {
 
 /// 构建本次运行使用的 `RuleSelection`。
 ///
-/// 基础集优先级：显式 `--rules` > `--preset` > 共享设置的规则选择 > 默认规则；
+/// 基础集优先级：显式 `--rules` > `--preset` > 共享/显式配置规则选择 > 默认规则；
 /// 然后依序应用 `--disable` 与 `--enable`，最终归一化为规范形式。
 pub fn build_selection(
     cli: &Cli,
@@ -330,47 +95,6 @@ pub fn run_non_interactive(cli: &Cli) -> i32 {
     }
 }
 
-fn resolve_request_config(
-    cli: &Cli,
-    stderr: &mut dyn Write,
-) -> Result<request::ResolvedRequestConfig, String> {
-    let rules = crate::engine::default_rules();
-    for key in unknown_filter_keys(cli, &rules) {
-        let _ = writeln!(stderr, "警告：未知的规则 key：{key}");
-    }
-
-    let shared_config = if cli.no_config {
-        None
-    } else {
-        settings::load_shared(false)
-    };
-    let shared_selection = shared_config
-        .as_ref()
-        .map(|config| config.selection.clone());
-    let empty_presets = Vec::new();
-    let user_presets = shared_config
-        .as_ref()
-        .map(|config| config.user_presets.as_slice())
-        .unwrap_or(&empty_presets);
-
-    let (preset_selection, replacements, conversion) = match &cli.preset {
-        Some(preset_name) => {
-            let preset = request::resolve_preset(preset_name, user_presets, &rules, cli.no_config)?;
-            (
-                Some(preset.selection),
-                preset.replacements,
-                settings::normalize_conversion(preset.conversion),
-            )
-        }
-        None => (None, Vec::new(), crate::engine::CharacterConversion::None),
-    };
-    Ok(request::ResolvedRequestConfig {
-        selection: build_selection(cli, &rules, shared_selection, preset_selection),
-        replacements,
-        conversion,
-    })
-}
-
 fn write_body_to_stdout(output: &str, stdout: &mut dyn Write) -> Result<(), String> {
     stdout
         .write_all(output.as_bytes())
@@ -385,7 +109,7 @@ fn write_body_to_stdout(output: &str, stdout: &mut dyn Write) -> Result<(), Stri
         .map_err(|error| format!("写入标准输出失败：{error}"))
 }
 
-fn emit_unified_diff(
+pub(super) fn emit_unified_diff(
     label: &str,
     original: &str,
     formatted: &str,
@@ -418,7 +142,7 @@ fn emit_unified_diff(
     }
 }
 
-fn emit_reports(
+pub(super) fn emit_reports(
     cli: &Cli,
     reports: Vec<report::FileReport>,
     stdout: &mut dyn Write,
@@ -432,7 +156,8 @@ fn emit_reports(
     }
 
     if let Some(format) = cli.stats {
-        let has_body_stdout = !cli.check && !cli.diff && !cli.in_place && cli.output.is_none();
+        let has_body_stdout =
+            !cli.clipboard && !cli.check && !cli.diff && !cli.in_place && cli.output.is_none();
         let stats_to_stdout = !has_body_stdout && !cli.diff;
         let sink: &mut dyn Write = if stats_to_stdout { stdout } else { stderr };
         match format {
@@ -455,12 +180,29 @@ fn run_with_writers(
     stderr: &mut dyn Write,
 ) -> Result<i32, String> {
     cli.validate()?;
-    let request_config = resolve_request_config(cli, stderr)?;
+
+    // 0) 只读查询模式（--list-rules / --list-presets）
+    if let Some(format) = cli.list_rules {
+        list::run_list_rules(format, stdout)?;
+        return Ok(EXIT_OK);
+    }
+    if let Some(format) = cli.list_presets {
+        list::run_list_presets(cli, format, stdout)?;
+        return Ok(EXIT_OK);
+    }
+
+    let request_config = request::resolve_request_config(cli, stderr)?;
+
+    // 1) 剪贴板模式（--clipboard）
+    if cli.clipboard {
+        return clipboard_cmd::run_clipboard(cli, &request_config, stdout, stderr);
+    }
+
     let opts = FormatOptions {
         include_diff: false,
     };
 
-    // 1) stdin 或无输入仅指定 --output（兼容原有行为）
+    // 2) stdin 或无输入仅指定 --output（兼容原有行为）
     if cli.stdin || cli.inputs.is_empty() {
         let original = if cli.stdin {
             let mut buffer = String::new();
@@ -494,7 +236,7 @@ fn run_with_writers(
         return emit_reports(cli, vec![report_item], stdout, stderr);
     }
 
-    // 2) 文件 / 目录批处理
+    // 3) 文件 / 目录批处理
     let targets = io_batch::collect_targets(&cli.inputs, &cli.extensions, cli.in_place, stderr)?;
 
     if cli.output.is_some() {
@@ -552,6 +294,7 @@ fn run_with_writers(
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use super::*;
@@ -560,89 +303,6 @@ mod tests {
     fn flags(args: &[&str]) -> Cli {
         let owned: Vec<String> = args.iter().map(|a| a.to_string()).collect();
         parse(&owned).expect("args should parse")
-    }
-
-    fn parse_err(args: &[&str]) -> String {
-        let owned: Vec<String> = args.iter().map(|a| a.to_string()).collect();
-        parse(&owned).expect_err("args should fail")
-    }
-
-    #[test]
-    fn parses_all_supported_flags() {
-        let cli = flags(&[
-            "--input",
-            "in.txt",
-            "--output",
-            "out.txt",
-            "--rules",
-            "all",
-            "--enable",
-            "k1",
-            "--disable",
-            "k2",
-            "--preset",
-            "pdf-cleaning",
-            "--stats",
-            "--no-config",
-        ]);
-        assert!(!cli.stdin);
-        assert_eq!(cli.inputs, vec![PathBuf::from("in.txt")]);
-        assert_eq!(cli.output.as_deref(), Some(std::path::Path::new("out.txt")));
-        assert_eq!(cli.stats, Some(StatsFormat::Text));
-        assert_eq!(cli.rules_mode, Some(RulesMode::All));
-        assert_eq!(cli.enable, vec!["k1".to_string()]);
-        assert_eq!(cli.disable, vec!["k2".to_string()]);
-        assert_eq!(cli.preset.as_deref(), Some("pdf-cleaning"));
-        assert!(cli.no_config);
-        assert!(!cli.help);
-    }
-
-    #[test]
-    fn parses_batch_check_diff_stats_and_ext_flags() {
-        let cli = flags(&[
-            "--check",
-            "--diff",
-            "--stats=json",
-            "--ext",
-            "md,txt",
-            "--ext=.rst",
-            "docs",
-            "--",
-            "-weird.md",
-        ]);
-        assert!(cli.check);
-        assert!(cli.diff);
-        assert_eq!(cli.stats, Some(StatsFormat::Json));
-        assert_eq!(cli.extensions, vec!["md", "txt", "rst"]);
-        assert_eq!(
-            cli.inputs,
-            vec![PathBuf::from("docs"), PathBuf::from("-weird.md")]
-        );
-    }
-
-    #[test]
-    fn rejects_invalid_and_conflicting_flags() {
-        assert!(parse_err(&["--input"]).contains("--input"));
-        assert!(parse_err(&["--rules", "sometimes"]).contains("all、defaults 或 none"));
-        assert!(parse_err(&["--stats-format", "yaml"]).contains("text 或 json"));
-        assert!(parse_err(&["--wat"]).contains("未知参数"));
-        assert!(parse_err(&["--stdin", "--input", "a.md"]).contains("--stdin"));
-        assert!(parse_err(&["--in-place", "--stdin"]).contains("--in-place"));
-        assert!(parse_err(&["--in-place", "--output", "o.md", "a.md"]).contains("--output"));
-        assert!(parse_err(&["--in-place"]).contains("至少指定一个"));
-        assert!(parse_err(&["--check", "--in-place", "a.md"]).contains("--check"));
-        assert!(parse_err(&["--check", "--output", "o.md", "a.md"]).contains("--check"));
-        assert!(parse_err(&["--diff", "--output", "o.md", "a.md"]).contains("--diff"));
-        assert!(parse_err(&["--output", "o.md", "a.md", "b.md"]).contains("--output"));
-        assert!(parse_err(&["--check"]).contains("未指定输入来源"));
-    }
-
-    #[test]
-    fn non_interactive_only_when_source_or_sink_given() {
-        assert!(!flags(&[]).wants_non_interactive());
-        assert!(flags(&["--stdin"]).wants_non_interactive());
-        assert!(flags(&["--output", "o.txt"]).wants_non_interactive());
-        assert!(flags(&["--check", "--stdin"]).wants_non_interactive());
     }
 
     #[test]
@@ -790,7 +450,6 @@ mod tests {
         let input_path = temp_cli_file("stats-routing");
         fs::write(&input_path, "在LeanCloud上，花了5000元\n").unwrap();
 
-        // --check --stats=json => JSON 到 stdout，摘要到 stderr，退出码 1
         let cli_check_json = flags(&[
             "--check",
             "--stats=json",
@@ -808,7 +467,6 @@ mod tests {
         assert_eq!(parsed["filesChanged"], 1);
         assert!(String::from_utf8_lossy(&stderr).contains("需要排版"));
 
-        // --check --diff --stats=json => unified diff 到 stdout，JSON 统计到 stderr
         let cli_diff_json = flags(&[
             "--check",
             "--diff",

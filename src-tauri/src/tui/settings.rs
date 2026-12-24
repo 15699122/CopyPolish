@@ -11,6 +11,7 @@
 //! 也不覆盖它们。测试只覆盖纯映射函数，绝不触碰真实文件系统中的设置文件。
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use crate::engine::{CharacterConversion, ReplacementPair, RuleMeta, RuleSelection};
 use crate::user_settings::{self, UserPreset};
@@ -85,6 +86,21 @@ pub fn selection_from_enabled(enabled: &[String], rules: &[RuleMeta]) -> RuleSel
 /// 由规则选择反推 `rules.yaml` 的 `enabled` 列表（排序保证写入稳定）。
 pub fn enabled_from_selection(selection: &RuleSelection, rules: &[RuleMeta]) -> Vec<String> {
     expand_selection(selection, rules).into_iter().collect()
+}
+
+/// 严格从显式 `--config <路径>` 加载项目级配置；文件不存在、为符号链接/重解析点或 YAML 非法时返回错误。
+pub fn load_from_explicit_config(path: &Path) -> Result<SharedConfig, String> {
+    let loaded = user_settings::load_strict_from_path(path)?;
+    let rules = crate::engine::default_rules();
+    let mut settings = loaded.settings;
+    user_settings::enforce_input_privacy(&mut settings);
+    Ok(SharedConfig {
+        selection: selection_from_enabled(&settings.enabled, &rules),
+        last_input: settings.last_input,
+        replacements: settings.replacements,
+        conversion: normalize_conversion(settings.conversion),
+        user_presets: settings.user_presets,
+    })
 }
 
 /// 读取共享设置；无配置文件或 `--no-config` 时返回 None。
