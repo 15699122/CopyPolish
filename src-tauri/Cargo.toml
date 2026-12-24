@@ -62,6 +62,7 @@ unicode-width = { version = "0.2", optional = true }
 # 显式全局热键与纯文本剪贴板仅在桌面端编译（M3-2）；
 # arboard 关闭默认 image-data feature 以避免引入图片编解码 crate。
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-dialog = "2.9.0"
 tauri-plugin-global-shortcut = "2.4.1"
 arboard = { version = "3.6", default-features = false }
 
