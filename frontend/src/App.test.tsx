@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => {
   ];
   return {
     rules,
+    isTauri: vi.fn(() => false),
     formatText: vi.fn(),
     getRules: vi.fn(),
     getEnabledDefaults: vi.fn(),
@@ -42,13 +43,16 @@ const mocks = vi.hoisted(() => {
     saveUserSettings: vi.fn(),
     getAppVersion: vi.fn(),
     getBuildCapabilities: vi.fn(),
+    onSettingsSyncedFromTray: vi.fn(
+      async (_handler: (snapshot: import("@/lib/tauri").TraySyncedSettings) => void) => () => {},
+    ),
   };
 });
 
 const clipboardWriteText = vi.fn();
 
 vi.mock("@/lib/tauri", () => ({
-  isTauri: () => false,
+  isTauri: () => mocks.isTauri(),
   formatText: mocks.formatText,
   formatTextDetailed: async (req: unknown) => {
     const text = await mocks.formatText(req);
@@ -102,6 +106,7 @@ vi.mock("@/lib/tauri", () => ({
     hotkeyError: null,
   })),
   onClipboardFormatResult: vi.fn(async () => () => {}),
+  onSettingsSyncedFromTray: mocks.onSettingsSyncedFromTray,
 }));
 
 // 默认排版实现：模拟引擎输出，便于断言防抖后的结果。
@@ -144,10 +149,13 @@ beforeEach(() => {
     value: { writeText: clipboardWriteText },
   });
   vi.clearAllMocks();
+  mocks.isTauri.mockReturnValue(false);
+  mocks.onSettingsSyncedFromTray.mockImplementation(async () => () => {});
   clipboardWriteText.mockResolvedValue(undefined);
   window.localStorage.clear();
   mocks.getRules.mockResolvedValue(mocks.rules);
   mocks.getEnabledDefaults.mockResolvedValue(["rule-a", "rule-b"]);
+  mocks.getPresets.mockResolvedValue([]);
   mocks.getUserSettings.mockResolvedValue(null);
   mocks.saveUserSettings.mockResolvedValue(undefined);
   mocks.getAppVersion.mockResolvedValue("0.5.0-test");
@@ -1107,5 +1115,139 @@ describe("快捷键配置", () => {
       await Promise.resolve();
     });
     expect(input).toHaveValue("");
+  });
+});
+
+describe("主工具栏快捷预设与托盘同步", () => {
+  it("演示模式下主工具栏预设选择器呈禁用态", async () => {
+    await setup();
+    const select = screen.getByTestId("preset-toolbar") as HTMLSelectElement;
+    expect(select).toBeDisabled();
+    expect(select.value).toBe("__custom__");
+  });
+
+  it("桌面模式下可在主工具栏切换内置与自定义预设，并在偏离预设时显示自定义态", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `结果:${t}`);
+    mocks.getPresets.mockResolvedValue([
+      {
+        key: "copywriting",
+        name: "中文文案",
+        description: "默认规则",
+        selection: { mode: "defaults" },
+        replacements: [],
+        conversion: "none",
+      },
+      {
+        key: "technical-docs",
+        name: "技术文档",
+        description: "技术规则",
+        selection: { mode: "only", keys: ["rule-a", "rule-c"] },
+        replacements: [],
+        conversion: "none",
+      },
+    ]);
+    mocks.getUserSettings.mockResolvedValue({
+      enabled: ["rule-a", "rule-b"],
+      last_input: "",
+      theme: "system",
+      font: "system",
+      editor_font_size: "normal",
+      ui_scale: "normal",
+      notices: [],
+      replacements: [],
+      conversion: "none",
+      user_presets: [
+        {
+          name: "我的规范",
+          enabled: ["rule-b"],
+          replacements: [{ from: "旧词", to: "新词", active: true }],
+          conversion: "s2twp",
+        },
+      ],
+      shortcuts: {
+        enabled: true,
+        bindings: {
+          format_now: "CtrlOrCmd+Enter",
+          copy_output: "CtrlOrCmd+Shift+KeyC",
+          open_settings: "CtrlOrCmd+Comma",
+        },
+      },
+      restore_last_input: false,
+    });
+
+    const { user } = await setup();
+    const select = screen.getByTestId("preset-toolbar") as HTMLSelectElement;
+    expect(select).toBeEnabled();
+    expect(select.value).toBe("builtin:copywriting");
+
+    await user.selectOptions(select, "user:我的规范");
+    expect(select.value).toBe("user:我的规范");
+    await waitFor(() => {
+      const lastSaved = mocks.saveUserSettings.mock.calls.at(-1)?.[0] as
+        | { enabled?: string[]; conversion?: string }
+        | undefined;
+      expect(lastSaved?.enabled).toEqual(["rule-b"]);
+      expect(lastSaved?.conversion).toBe("s2twp");
+    });
+  });
+
+  it("收到托盘同步事件后更新工具栏预设显示且不触发 saveUserSettings 回写", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `结果:${t}`);
+    let trayHandler: ((snapshot: import("@/lib/tauri").TraySyncedSettings) => void) | undefined;
+    mocks.onSettingsSyncedFromTray.mockImplementation(async (handler) => {
+      trayHandler = handler;
+      return () => {};
+    });
+    mocks.getPresets.mockResolvedValue([
+      {
+        key: "copywriting",
+        name: "中文文案",
+        description: "默认规则",
+        selection: { mode: "defaults" },
+        replacements: [],
+        conversion: "none",
+      },
+      {
+        key: "technical-docs",
+        name: "技术文档",
+        description: "技术规则",
+        selection: { mode: "only", keys: ["rule-a", "rule-c"] },
+        replacements: [],
+        conversion: "none",
+      },
+    ]);
+
+    await setup();
+    mocks.saveUserSettings.mockClear();
+    const select = screen.getByTestId("preset-toolbar") as HTMLSelectElement;
+    expect(select.value).toBe("builtin:copywriting");
+
+    act(() => {
+      trayHandler?.({
+        enabled: ["rule-a", "rule-c"],
+        replacements: [],
+        conversion: "none",
+      });
+    });
+
+    await waitFor(() => {
+      expect(select.value).toBe("builtin:technical-docs");
+    });
+    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+
+    // 偏离所有预设时显示“自定义”态
+    act(() => {
+      trayHandler?.({
+        enabled: ["rule-c"],
+        replacements: [],
+        conversion: "none",
+      });
+    });
+    await waitFor(() => {
+      expect(select.value).toBe("__custom__");
+    });
+    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
   });
 });

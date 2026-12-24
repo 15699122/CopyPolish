@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => {
     settingsError: null,
     persistSettings: vi.fn(),
     schedulePersist: vi.fn(),
+    cancelScheduledPersist: vi.fn(),
   };
   const input = {
     input: "当前输入",
@@ -88,7 +89,7 @@ const mocks = vi.hoisted(() => {
       setEditorFontSize: vi.fn(),
       uiScale: "normal" as const,
       setUiScale: vi.fn(),
-      outputMode: "realtime" as const,
+      outputMode: "realtime" as import("@/lib/tauri").OutputMode,
       setOutputMode: vi.fn(),
       layoutMode: "auto" as const,
       setLayoutMode: vi.fn(),
@@ -111,13 +112,19 @@ const mocks = vi.hoisted(() => {
       loadSettings: vi.fn(),
       restoreLastInput: false,
       setRestoreLastInput: vi.fn(),
+      userPresets: [] as import("@/lib/tauri").UserPreset[],
+      setUserPresets: vi.fn(),
       presets: [],
     },
+    catalogPresets: [] as import("@/lib/tauri").Preset[],
     catalogOptions: undefined as unknown,
     loaderOptions: undefined as unknown,
     inputOptions: undefined as unknown,
     clearOptions: undefined as unknown,
     isTauri: vi.fn(() => false),
+    onSettingsSyncedFromTray: vi.fn(
+      async (_handler: (snapshot: import("@/lib/tauri").TraySyncedSettings) => void) => () => {},
+    ),
     shortcutOptions: undefined as unknown,
   };
 });
@@ -145,6 +152,7 @@ vi.mock("@/lib/tauri", () => ({
     hotkeyError: null,
   })),
   onClipboardFormatResult: vi.fn(async () => () => {}),
+  onSettingsSyncedFromTray: mocks.onSettingsSyncedFromTray,
 }));
 
 vi.mock("./useClearFeedback", () => ({
@@ -172,7 +180,7 @@ vi.mock("./useInputFormatting", () => ({
 vi.mock("./useRuleCatalog", () => ({
   useRuleCatalog: (options: unknown) => {
     mocks.catalogOptions = options;
-    return { rules: mocks.rules, presets: [] };
+    return { rules: mocks.rules, presets: mocks.catalogPresets };
   },
 }));
 
@@ -224,7 +232,14 @@ describe("useAppController", () => {
     mocks.inputOptions = undefined;
     mocks.clearOptions = undefined;
     mocks.shortcutOptions = undefined;
+    mocks.catalogPresets = [];
+    mocks.settings.enabled = ["rule-a"];
+    mocks.settings.replacements = [];
+    mocks.settings.conversion = "none";
+    mocks.settings.outputMode = "realtime";
+    mocks.settings.userPresets = [];
     mocks.isTauri.mockReturnValue(false);
+    mocks.onSettingsSyncedFromTray.mockImplementation(async () => () => {});
   });
 
   it("连接设置恢复、输入格式化和设置保存调度", () => {
@@ -360,5 +375,96 @@ describe("useAppController", () => {
         includeDiff: true,
       },
     );
+  });
+
+  it("收到托盘预设同步事件后仅更新内存状态并重排，取消旧防抖保存且绝不触发回写", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    let capturedHandler: ((snapshot: import("@/lib/tauri").TraySyncedSettings) => void) | undefined;
+    mocks.onSettingsSyncedFromTray.mockImplementation(async (handler) => {
+      capturedHandler = handler;
+      return () => {};
+    });
+
+    renderHook(() => useAppController());
+    expect(mocks.onSettingsSyncedFromTray).toHaveBeenCalledOnce();
+    expect(capturedHandler).toBeDefined();
+
+    capturedHandler!({
+      enabled: ["rule-a", "rule-b"],
+      replacements: [{ from: "旧", to: "新", active: true }],
+      conversion: "s2twp",
+    });
+
+    expect(mocks.persistence.cancelScheduledPersist).toHaveBeenCalledOnce();
+    expect(mocks.settings.setEnabled).toHaveBeenCalledWith(["rule-a", "rule-b"]);
+    expect(mocks.settings.setReplacements).toHaveBeenCalledWith([
+      { from: "旧", to: "新", active: true },
+    ]);
+    expect(mocks.settings.setConversion).toHaveBeenCalledWith("s2twp");
+    expect(mocks.formatter.scheduleFormat).toHaveBeenCalledWith(
+      "当前输入",
+      ["rule-a", "rule-b"],
+      0,
+      {
+        replacements: [{ from: "旧", to: "新", active: true }],
+        conversion: "s2twp",
+      },
+    );
+    expect(mocks.persistence.persistSettings).not.toHaveBeenCalled();
+    expect(mocks.persistence.schedulePersist).not.toHaveBeenCalled();
+  });
+
+  it("手动模式下收到托盘同步事件仅更新内存态而不自动重排或回写", () => {
+    mocks.isTauri.mockReturnValue(true);
+    mocks.settings.outputMode = "manual";
+    let capturedHandler: ((snapshot: import("@/lib/tauri").TraySyncedSettings) => void) | undefined;
+    mocks.onSettingsSyncedFromTray.mockImplementation(async (handler) => {
+      capturedHandler = handler;
+      return () => {};
+    });
+
+    renderHook(() => useAppController());
+    capturedHandler!({
+      enabled: ["rule-b"],
+      replacements: [],
+      conversion: "none",
+    });
+
+    expect(mocks.persistence.cancelScheduledPersist).toHaveBeenCalledOnce();
+    expect(mocks.settings.setEnabled).toHaveBeenCalledWith(["rule-b"]);
+    expect(mocks.formatter.scheduleFormat).not.toHaveBeenCalled();
+    expect(mocks.persistence.persistSettings).not.toHaveBeenCalled();
+  });
+
+  it("工具栏快捷预设能识别当前预设并在切换时复用 onApplyPreset", () => {
+    const builtinPreset: import("@/lib/tauri").Preset = {
+      key: "copywriting",
+      name: "中文文案",
+      description: "默认",
+      selection: { mode: "defaults" },
+      replacements: [],
+      conversion: "none",
+    };
+    const userPreset: import("@/lib/tauri").UserPreset = {
+      name: "公文校对",
+      enabled: ["rule-b"],
+      replacements: [{ from: "A", to: "B", active: true }],
+      conversion: "none",
+    };
+    mocks.catalogPresets = [builtinPreset];
+    mocks.settings.userPresets = [userPreset];
+
+    const { result } = renderHook(() => useAppController());
+    expect(result.current.activePresetValue).toBe("builtin:copywriting");
+
+    result.current.onQuickPresetChange("user:公文校对");
+    expect(mocks.actions.onApplyPreset).toHaveBeenCalledWith({
+      key: "user:公文校对",
+      name: "公文校对",
+      description: "自定义预设（1 条规则）",
+      selection: { mode: "only", keys: ["rule-b"] },
+      replacements: [{ from: "A", to: "B", active: true }],
+      conversion: "none",
+    });
   });
 });

@@ -16,6 +16,11 @@ import { OutputDiffView } from "@/components/OutputDiffView";
 import { RuleHitSummary } from "@/components/RuleHitSummary";
 import { useAppController } from "@/hooks/useAppController";
 import { useFirstRunNotice } from "@/hooks/useFirstRunNotice";
+import {
+  builtinPresetOptionValue,
+  CUSTOM_PRESET_VALUE,
+  userPresetOptionValue,
+} from "@/lib/presets";
 import { isSettingsLoadNoticeAlert, settingsLoadNoticeText } from "@/lib/settingsLoadNotices";
 
 export const APP_NAME = "文案净排";
@@ -51,6 +56,10 @@ export default function App() {
     layoutMode,
     onOutputModeChange,
     onLayoutModeChange,
+    presets,
+    userPresets,
+    activePresetValue,
+    onQuickPresetChange,
     copied,
     copyOutput,
     copyAndClear,
@@ -155,6 +164,52 @@ export default function App() {
         className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-5 py-2"
         data-testid="workspace-toolbar"
       >
+        <label className="prose-helper flex items-center gap-2 text-muted-foreground">
+          <span className="shrink-0 font-medium">当前预设</span>
+          <select
+            value={isDemoMode ? CUSTOM_PRESET_VALUE : activePresetValue}
+            onChange={(event) => onQuickPresetChange(event.target.value)}
+            disabled={isDemoMode || (presets.length === 0 && userPresets.length === 0)}
+            title={
+              isDemoMode
+                ? "演示模式不提供预设切换（需桌面版 Rust 引擎）"
+                : "快速切换排版预设"
+            }
+            data-testid="preset-toolbar"
+            aria-label="当前预设"
+            className="h-8 max-w-44 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          >
+            {isDemoMode ? (
+              <option value={CUSTOM_PRESET_VALUE}>演示模式不可用</option>
+            ) : (
+              <>
+                {activePresetValue === CUSTOM_PRESET_VALUE && (
+                  <option value={CUSTOM_PRESET_VALUE} disabled>
+                    自定义
+                  </option>
+                )}
+                {presets.length > 0 && (
+                  <optgroup label="内置预设">
+                    {presets.map((preset) => (
+                      <option key={preset.key} value={builtinPresetOptionValue(preset.key)}>
+                        {preset.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {userPresets.length > 0 && (
+                  <optgroup label="我的预设">
+                    {userPresets.map((preset) => (
+                      <option key={preset.name} value={userPresetOptionValue(preset.name)}>
+                        {preset.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            )}
+          </select>
+        </label>
         <label className="prose-helper flex items-center gap-2 text-muted-foreground">
           <span className="shrink-0 font-medium">输出模式</span>
           <select
