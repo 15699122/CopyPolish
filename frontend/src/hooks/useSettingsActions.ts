@@ -78,6 +78,7 @@ export interface UseSettingsActionsResult {
   onApplyPreset: (preset: Preset) => void;
   onSaveUserPreset: (name: string) => void;
   onDeleteUserPreset: (name: string) => void;
+  onImportUserPresets: (mergedPresets: UserPreset[]) => void;
   onGlobalHotkeyChange: (next: GlobalHotkeySettings) => void;
   onTrayChange: (next: TraySettings) => void;
   onRestoreLastInputChange: (enabled: boolean) => void;
@@ -434,6 +435,14 @@ export function useSettingsActions({
     [activeUserPresets, persistSettings, setUserPresets],
   );
 
+  const onImportUserPresets = useCallback(
+    (mergedPresets: UserPreset[]) => {
+      setUserPresets?.(mergedPresets);
+      persistSettings({ user_presets: mergedPresets });
+    },
+    [persistSettings, setUserPresets],
+  );
+
   const onGlobalHotkeyChange = useCallback(
     (next: GlobalHotkeySettings) => {
       setGlobalHotkey?.(next);
@@ -474,6 +483,7 @@ export function useSettingsActions({
     onApplyPreset,
     onSaveUserPreset,
     onDeleteUserPreset,
+    onImportUserPresets,
     onGlobalHotkeyChange,
     onTrayChange,
     onRestoreLastInputChange: handleRestoreLastInputChange,

@@ -95,6 +95,7 @@ export interface SettingsDialogProps {
   onApplyPreset: (preset: Preset) => void;
   onSaveUserPreset: (name: string) => void;
   onDeleteUserPreset: (name: string) => void;
+  onImportUserPresets: (mergedPresets: UserPreset[]) => void;
   restoreLastInput: boolean;
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
@@ -127,6 +128,8 @@ export interface UseAppControllerResult {
   lastFormatDuration: number | null;
   input: string;
   onInputChange: (input: string) => void;
+  canUndo: boolean;
+  onUndoInput: () => void;
   onFormatNow: () => void;
   outputMode: OutputMode;
   layoutMode: LayoutMode;
@@ -291,7 +294,10 @@ export function useAppController(): UseAppControllerResult {
 
   // ---- 9. 清空反馈 ----
   const clear = useClearFeedback({
-    clearInput: () => input.setInput(""),
+    clearInput: () => {
+      input.recordClearSnapshot();
+      input.setInput("");
+    },
     clearOutput: formatter.clearOutput,
     cancelFormat: formatter.cancelFormat,
     clearError: formatter.clearError,
@@ -537,6 +543,7 @@ export function useAppController(): UseAppControllerResult {
       onApplyPreset: actions.onApplyPreset,
       onSaveUserPreset: actions.onSaveUserPreset,
       onDeleteUserPreset: actions.onDeleteUserPreset,
+      onImportUserPresets: actions.onImportUserPresets,
       outputMode: settings.outputMode,
       layoutMode: settings.layoutMode,
       onOutputModeChange: actions.onOutputModeChange,
@@ -590,6 +597,7 @@ export function useAppController(): UseAppControllerResult {
       actions.onApplyPreset,
       actions.onSaveUserPreset,
       actions.onDeleteUserPreset,
+      actions.onImportUserPresets,
       settings.outputMode,
       settings.layoutMode,
       actions.onOutputModeChange,
@@ -641,6 +649,10 @@ export function useAppController(): UseAppControllerResult {
     lastFormatDuration: formatter.lastFormatDuration,
     input: input.input,
     onInputChange: input.onInputChange,
+    canUndo: input.canUndo,
+    onUndoInput: () => {
+      input.onUndoInput();
+    },
     onFormatNow: formatNow,
     outputMode: settings.outputMode,
     layoutMode: settings.layoutMode,

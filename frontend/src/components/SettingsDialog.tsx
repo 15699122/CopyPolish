@@ -88,6 +88,7 @@ interface SettingsDialogProps {
   onApplyPreset: (preset: Preset) => void;
   onSaveUserPreset?: (name: string) => void;
   onDeleteUserPreset?: (name: string) => void;
+  onImportUserPresets?: (mergedPresets: UserPreset[]) => void;
   outputMode: OutputMode;
   layoutMode: LayoutMode;
   onOutputModeChange: (mode: OutputMode) => void;
@@ -155,6 +156,7 @@ export function SettingsDialog({
   onApplyPreset,
   onSaveUserPreset,
   onDeleteUserPreset,
+  onImportUserPresets,
   outputMode,
   layoutMode,
   onOutputModeChange,
@@ -239,6 +241,7 @@ export function SettingsDialog({
                     onApplyPreset={onApplyPreset}
                     onSaveUserPreset={onSaveUserPreset}
                     onDeleteUserPreset={onDeleteUserPreset}
+                    onImportUserPresets={onImportUserPresets}
                   />
                   <RulesSection rules={rules} enabledSet={enabledSet} onToggleRule={onToggleRule} />
                 </section>

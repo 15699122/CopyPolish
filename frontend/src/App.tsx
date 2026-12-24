@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Eraser } from "lucide-react";
+import { Check, Copy, Eraser, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -51,6 +51,8 @@ export default function App() {
     lastFormatDuration,
     input,
     onInputChange,
+    canUndo,
+    onUndoInput,
     onFormatNow,
     outputMode,
     layoutMode,
@@ -267,20 +269,34 @@ export default function App() {
                 输入或粘贴中文原文，{manualMode ? "手动模式下需要主动触发排版" : "排版结果会跟随输入自动更新"}
               </CardDescription>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              data-testid="clear-input"
-              onClick={onClear}
-              className="shrink-0"
-            >
-              {cleared ? (
-                <Check className="h-4 w-4 text-green-600" />
-              ) : (
-                <Eraser className="h-4 w-4" />
-              )}
-              清空输入
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="undo-input"
+                disabled={!canUndo}
+                onClick={onUndoInput}
+                title="撤销上次清空或大段输入变更（仅内存保留，不落盘）"
+                className="shrink-0"
+              >
+                <RotateCcw className="h-4 w-4" />
+                撤销
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="clear-input"
+                onClick={onClear}
+                className="shrink-0"
+              >
+                {cleared ? (
+                  <Check className="h-4 w-4 text-green-600" />
+                ) : (
+                  <Eraser className="h-4 w-4" />
+                )}
+                清空输入
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 px-5">
             <Textarea
