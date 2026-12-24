@@ -44,7 +44,7 @@ export interface UserPreset {
   conversion: CharacterConversion;
 }
 
-export type CharacterConversion = "none" | "t2s" | "s2t";
+export type CharacterConversion = "none" | "t2s" | "s2t" | "s2twp" | "tw2sp" | "s2hk";
 
 export interface BuildCapabilities {
   simplifiedTradConversion: boolean;
@@ -637,7 +637,15 @@ function ensureLayoutMode(value: unknown): LayoutMode {
 }
 
 function ensureCharacterConversion(value: unknown): CharacterConversion {
-  if (value === "t2s" || value === "s2t") return value;
+  if (
+    value === "t2s" ||
+    value === "s2t" ||
+    value === "s2twp" ||
+    value === "tw2sp" ||
+    value === "s2hk"
+  ) {
+    return value;
+  }
   return "none";
 }
 
