@@ -7,11 +7,12 @@
 ```text
 React + TypeScript UI
         │
-        │ frontend/src/lib/tauri.ts
+        │ frontend/src/lib/tauri/
         ▼
 Tauri commands
         │
         ├── Rust engine::format_text / format_text_detailed
+        ├── file_io（显式纯文本导入/导出）
         └── user_settings（rules.yaml）
 
 Ratatui TUI ───────────────┘
@@ -25,13 +26,14 @@ Ratatui TUI ───────────────┘
 frontend/src/
 ├── App.tsx                    主界面编排
 ├── components/                标题栏、设置窗口和 UI 基础组件
-├── hooks/                     格式化、设置、主题、快捷键和窗口控制
-├── lib/tauri.ts               前端唯一的 Tauri IPC 封装
+├── hooks/                     格式化、设置动作拆分、桌面同步、文件导入导出、撤销栈、主题与快捷键
+├── lib/tauri/                 前端唯一的 Tauri IPC 领域封装（types/core/format/settings/desktop/files/index）
 └── test/                      Vitest 全局测试环境
 
 src-tauri/src/
 ├── commands.rs                Tauri command 边界
-├── user_settings.rs           rules.yaml、备份和旧 JSON 迁移
+├── file_io.rs                 显式纯文本文件读写（UTF-8、2 MiB 上限、符号链接/reparse point 拒绝、原子写）
+├── user_settings/             rules.yaml、备份、自定义预设 JSON 与旧 JSON 迁移
 ├── engine/
 │   ├── registry.rs             稳定 key、元数据、默认状态和依赖
 │   ├── pipeline.rs             唯一生产格式化入口
@@ -58,7 +60,7 @@ src-tauri/src/
 ```text
 用户输入
   → App/hooks
-  → lib/tauri.ts
+  → lib/tauri/
   → commands::format_text / format_text_detailed
   → engine::format_text / format_text_detailed
   → FormatRequest（规则选择、字面量替换、字符转换）
