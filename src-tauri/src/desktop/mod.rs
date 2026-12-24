@@ -23,6 +23,27 @@ pub use hotkey::HotkeyStatus;
 /// 前端监听的轻量剪贴板排版结果事件名（载荷不含剪贴板正文）。
 pub const CLIPBOARD_FORMAT_EVENT: &str = "clipboard-format-result";
 
+/// 托盘切换预设后向主窗口广播的轻量配置同步事件名（载荷绝不含用户正文）。
+pub const SETTINGS_SYNCED_FROM_TRAY_EVENT: &str = "settings-synced-from-tray";
+
+/// 托盘切换预设后向主窗口广播的配置快照（仅含排版规则/替换/转换，绝不含 `last_input`）。
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct TraySyncedSettings {
+    pub enabled: Vec<String>,
+    pub replacements: Vec<crate::engine::ReplacementPair>,
+    pub conversion: crate::engine::CharacterConversion,
+}
+
+impl TraySyncedSettings {
+    pub fn from_settings(settings: &UserSettings) -> Self {
+        Self {
+            enabled: settings.enabled.clone(),
+            replacements: settings.replacements.clone(),
+            conversion: settings.conversion,
+        }
+    }
+}
+
 /// 连续触发节流窗口（毫秒），防止长按热键连发。
 const TRIGGER_DEBOUNCE_MS: u64 = 250;
 
@@ -185,8 +206,36 @@ pub fn sync_from_settings(app: &AppHandle, settings: &UserSettings) {
         return;
     };
     state.update_settings_snapshot(settings.clone());
-    tray::sync_tray(app, state.inner(), &settings.tray);
+    tray::sync_tray(app, state.inner(), settings);
     hotkey::sync_hotkey(app, state.inner(), &settings.global_hotkey);
+}
+
+/// 托盘点击预设项时应用预设：单次落盘、刷新运行态与托盘菜单，并向主窗口广播轻量配置快照。
+/// 前端收到 `SETTINGS_SYNCED_FROM_TRAY_EVENT` 后仅更新内存态与重排，绝不触发回写。
+pub fn apply_preset_from_tray(app: &AppHandle, menu_id: &str) {
+    let Some(state) = app.try_state::<DesktopRuntimeState>() else {
+        return;
+    };
+    let current = state.settings_snapshot();
+    let Some((mut next, preset_name)) = tray::apply_preset_by_menu_id(&current, menu_id) else {
+        return;
+    };
+    let _ = user_settings::sanitize_user_settings(&mut next);
+    if user_settings::validate_user_settings(&next).is_err() {
+        return;
+    }
+    if user_settings::save(&next).is_err() {
+        tray::update_tooltip(app, "文案净排 — 切换预设保存失败");
+        tray::sync_tray(app, state.inner(), &current);
+        return;
+    }
+    state.update_settings_snapshot(next.clone());
+    tray::sync_tray(app, state.inner(), &next);
+    tray::update_tooltip(app, &format!("文案净排 — 已切换预设：{preset_name}"));
+    if let Some(window) = app.get_webview_window("main") {
+        let payload = TraySyncedSettings::from_settings(&next);
+        let _ = window.emit(SETTINGS_SYNCED_FROM_TRAY_EVENT, payload);
+    }
 }
 
 /// 显式执行一次剪贴板排版，并通过双通道（托盘 Tooltip + 窗口 Event Toast）反馈结果。
@@ -269,5 +318,46 @@ pub fn toggle_main_window(app: &AppHandle) {
             let _ = window.unminimize();
             let _ = window.set_focus();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tray_synced_settings_payload_excludes_user_input() {
+        let settings = UserSettings {
+            enabled: vec!["spacing.cjk-latin".to_string()],
+            last_input: "机密正文绝不可进入托盘同步事件".to_string(),
+            restore_last_input: true,
+            ..UserSettings::default()
+        };
+        let payload = TraySyncedSettings::from_settings(&settings);
+        let json = serde_json::to_value(&payload).expect("serialize TraySyncedSettings");
+        assert_eq!(json["enabled"], serde_json::json!(["spacing.cjk-latin"]));
+        assert!(json.get("last_input").is_none());
+        assert!(json.get("lastInput").is_none());
+    }
+
+    #[test]
+    fn runtime_state_updates_snapshot_after_tray_preset_application() {
+        let initial = UserSettings {
+            enabled: crate::engine::enabled_defaults(),
+            ..UserSettings::default()
+        };
+        let state = DesktopRuntimeState::new(initial);
+        let current = state.settings_snapshot();
+        let (next, name) =
+            tray::apply_preset_by_menu_id(&current, "tray_preset:builtin:technical-docs")
+                .expect("technical-docs preset should resolve");
+        assert_eq!(name, "技术文档");
+        state.update_settings_snapshot(next.clone());
+        let updated = state.settings_snapshot();
+        assert_eq!(updated.enabled, next.enabled);
+        assert_eq!(
+            tray::active_preset_menu_id(&updated).as_deref(),
+            Some("tray_preset:builtin:technical-docs")
+        );
     }
 }
