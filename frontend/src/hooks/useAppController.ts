@@ -7,6 +7,7 @@ import {
   isDefaultGlobalHotkeySettings,
   isDefaultTraySettings,
   isTauri,
+  onSettingsSyncedFromTray,
   type CharacterConversion,
   type BuildCapabilities,
   type ClipboardFormatOutcome,
@@ -34,6 +35,11 @@ import {
   type UserSettings,
 } from "@/lib/tauri";
 
+import {
+  CUSTOM_PRESET_VALUE,
+  findActivePresetValue,
+  userPresetToPreset,
+} from "@/lib/presets";
 import { useClearFeedback } from "./useClearFeedback";
 import { useClipboardFormatToast } from "./useClipboardFormatToast";
 import { useClipboardStatus } from "./useClipboardStatus";
@@ -126,6 +132,10 @@ export interface UseAppControllerResult {
   layoutMode: LayoutMode;
   onOutputModeChange: (mode: OutputMode) => void;
   onLayoutModeChange: (mode: LayoutMode) => void;
+  presets: Preset[];
+  userPresets: UserPreset[];
+  activePresetValue: string;
+  onQuickPresetChange: (value: string) => void;
   copied: boolean;
   copyOutput: () => void;
   copyAndClear: () => Promise<void>;
@@ -336,6 +346,88 @@ export function useAppController(): UseAppControllerResult {
       active = false;
     };
   }, [isDemoMode, persistence.settingsStatus, dialog.open]);
+
+  // ---- 11.5 托盘预设切换同步（仅更新内存态与重排，绝不调用 persistSettings 避免循环回写） ----
+  const outputModeRef = useRef(settings.outputMode);
+  outputModeRef.current = settings.outputMode;
+  const conversionAvailableRef = useRef(settings.buildCapabilities.simplifiedTradConversion);
+  conversionAvailableRef.current = settings.buildCapabilities.simplifiedTradConversion;
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    let active = true;
+    let unlisten: (() => void) | undefined;
+
+    void onSettingsSyncedFromTray((snapshot) => {
+      if (!active) return;
+      persistence.cancelScheduledPersist();
+      const nextConversion = conversionAvailableRef.current ? snapshot.conversion : "none";
+      settings.setEnabled(snapshot.enabled);
+      settings.setReplacements(snapshot.replacements);
+      settings.setConversion(nextConversion);
+      if (outputModeRef.current === "realtime") {
+        formatter.scheduleFormat(inputRef.current, snapshot.enabled, 0, {
+          replacements: snapshot.replacements,
+          conversion: nextConversion,
+        });
+      }
+    }).then((fn) => {
+      if (active) unlisten = fn;
+      else fn();
+    });
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [
+    formatter.scheduleFormat,
+    isDemoMode,
+    persistence.cancelScheduledPersist,
+    settings.setConversion,
+    settings.setEnabled,
+    settings.setReplacements,
+  ]);
+
+  const activePresetValue = useMemo(
+    () =>
+      findActivePresetValue({
+        enabled: settings.enabled,
+        replacements: settings.replacements,
+        conversion: effectiveConversion,
+        rules: rules.rules,
+        presets: rules.presets,
+        userPresets: settings.userPresets,
+        conversionAvailable: settings.buildCapabilities.simplifiedTradConversion,
+      }),
+    [
+      effectiveConversion,
+      rules.presets,
+      rules.rules,
+      settings.buildCapabilities.simplifiedTradConversion,
+      settings.enabled,
+      settings.replacements,
+      settings.userPresets,
+    ],
+  );
+
+  const onQuickPresetChange = useCallback(
+    (value: string) => {
+      if (value === CUSTOM_PRESET_VALUE) return;
+      if (value.startsWith("builtin:")) {
+        const key = value.slice("builtin:".length);
+        const target = rules.presets.find((preset) => preset.key === key);
+        if (target) actions.onApplyPreset(target);
+        return;
+      }
+      if (value.startsWith("user:")) {
+        const name = value.slice("user:".length);
+        const target = settings.userPresets.find((preset) => preset.name === name);
+        if (target) actions.onApplyPreset(userPresetToPreset(target));
+      }
+    },
+    [actions.onApplyPreset, rules.presets, settings.userPresets],
+  );
 
   // ---- 12. 快捷键 ----
   const formatNow = useCallback(() => {
@@ -554,6 +646,10 @@ export function useAppController(): UseAppControllerResult {
     layoutMode: settings.layoutMode,
     onOutputModeChange: actions.onOutputModeChange,
     onLayoutModeChange: actions.onLayoutModeChange,
+    presets: rules.presets,
+    userPresets: settings.userPresets,
+    activePresetValue,
+    onQuickPresetChange,
     copied: clipboard.copied,
     copyOutput: clipboard.copy,
     copyAndClear,

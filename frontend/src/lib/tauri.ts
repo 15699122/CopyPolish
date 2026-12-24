@@ -468,6 +468,30 @@ export async function onClipboardFormatResult(
   });
 }
 
+/** 托盘切换预设后向前端广播的轻量配置快照（绝不含用户正文）。 */
+export interface TraySyncedSettings {
+  enabled: string[];
+  replacements: ReplacementPair[];
+  conversion: CharacterConversion;
+}
+
+/** 监听托盘切换预设事件（载荷仅含配置快照）；浏览器演示模式返回空清理函数。 */
+export async function onSettingsSyncedFromTray(
+  handler: (snapshot: TraySyncedSettings) => void,
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<TraySyncedSettings>("settings-synced-from-tray", (event) => {
+    const payload = event.payload;
+    handler({
+      enabled: Array.isArray(payload?.enabled)
+        ? payload.enabled.filter((key): key is string => typeof key === "string")
+        : [],
+      replacements: ensureReplacements(payload?.replacements),
+      conversion: ensureCharacterConversion(payload?.conversion),
+    });
+  });
+}
+
 export interface UserSettings {
   enabled: string[];
   last_input: string;
