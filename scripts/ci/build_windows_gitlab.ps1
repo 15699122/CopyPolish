@@ -79,21 +79,21 @@ foreach ($tool in @("cl.exe", "link.exe", "rc.exe", "mt.exe")) {
     }
 }
 
-# ---- Node 24.19.0 -------------------------------------------------------------
+# ---- Node 24.24.0 -------------------------------------------------------------
 $nodeVersion = (node --version).Trim()
-if ($nodeVersion -ne "v24.19.0") {
-    $nodeArchive = Join-Path $env:TEMP "node-v24.19.0-win-x64.zip"
-    $nodeExtract = Join-Path $env:TEMP "node-v24.19.0-win-x64"
+if ($nodeVersion -ne "v24.24.0") {
+    $nodeArchive = Join-Path $env:TEMP "node-v24.24.0-win-x64.zip"
+    $nodeExtract = Join-Path $env:TEMP "node-v24.24.0-win-x64"
     Invoke-WebRequest `
-        -Uri "https://nodejs.org/dist/v24.19.0/node-v24.19.0-win-x64.zip" `
+        -Uri "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip" `
         -OutFile $nodeArchive
     Expand-Archive -Path $nodeArchive -DestinationPath $env:TEMP -Force
     if (Test-Path $NodeRoot) { Remove-Item -Recurse -Force $NodeRoot }
     Move-Item $nodeExtract $NodeRoot -Force
     $env:PATH = "$NodeRoot;$env:PATH"
 }
-if ((node --version).Trim() -ne "v24.19.0") {
-    throw "Node version mismatch; expected v24.19.0, got $((node --version).Trim())"
+if ((node --version).Trim() -ne "v24.24.0") {
+    throw "Node version mismatch; expected v24.24.0, got $((node --version).Trim())"
 }
 
 # ---- Rust 1.98.0 MSVC --------------------------------------------------------

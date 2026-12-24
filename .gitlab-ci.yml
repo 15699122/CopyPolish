@@ -9,7 +9,7 @@ stages:
   - release
 
 variables:
-  NODE_VERSION: "24.19.0"
+  NODE_VERSION: "24.24.0"
 
 workflow:
   rules:
