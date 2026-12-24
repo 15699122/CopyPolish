@@ -6,6 +6,9 @@
 
 ### Added
 
+- 阶段 4A CLI 参数对等补齐与子模块拆分：
+  - 为 `copypolish-tui` 补齐 `--config <路径>`（严格加载项目级 `rules.yaml`，复用符号链接/Windows reparse point 拒绝、2 MiB 上限与 YAML 校验，缺失或非法直接退出码 `2` 且与 `--no-config` 互斥）、`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>`（`--no-default-features` 构建下传入非 `none` 直接报错退出 `2`）、`--list-rules[=<text|json>]` / `--list-presets[=<text|json>]`（只读查询后退出 `0`，`--list-presets` 尊重 `--config`/`--no-config`）以及 `--clipboard`（复用 `arboard` + 重试与 1 MiB 保护，配合 `--check`/`--diff`/`--stats` 只检不回写，单独使用仅在有改动时回写）；
+  - 完善 CLI 配置与预设优先级链（规则集：`--rules` > `--preset` > `--config`/共享 `rules.yaml` > 默认，再叠加 `--disable`/`--enable`；自定义替换：`--preset` > `--config`/共享 `rules.yaml` > 空；简繁转换：`--conversion` > `--preset` > `--config`/共享 `rules.yaml` > `none`），并在零 `clap` 依赖下将 `src-tauri/src/tui/cli/` 拆分为 `args.rs`、`list.rs`、`clipboard_cmd.rs`、`request.rs`、`io_batch.rs`、`report.rs`、`mod.rs`；同步更新 `README.md` 与 `cli_batch.rs` 集成测试。
 - 阶段 3C 显式纯文本文件导入/导出与前端热点模块拆分：
   - 仅在桌面端 Rust 引入 `tauri-plugin-dialog 2.9.0`（不向前端暴露 `tauri-plugin-fs` 权限，也不启用会与 Windows WebView2 HTML5 拖拽冲突的 `dragDropEnabled`）；新增 `src-tauri/src/file_io.rs` 与 `import_text_file` / `export_text_file` 命令，默认筛选 `md`/`txt`/`tex`/`rst`/`adoc`/`markdown`/`org` 纯文本，后端严格校验 UTF-8、2 MiB 文件大小上限与拒绝符号链接/Windows reparse point，导出采用同目录临时文件 + `sync_all` + `rename` 原子写入，取消对话框返回明确取消态而不报错；
   - 主界面输入区新增「导入文件」按钮（导入前自动将旧输入压入阶段 3B 的纯内存撤销栈），输出区新增「导出文件」按钮，演示模式保持禁用态；
