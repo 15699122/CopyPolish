@@ -233,7 +233,7 @@ copypolish-tui --help
 - **配置、规则、预设与转换**：`--config <路径>` 显式加载项目级 `rules.yaml`（拒绝符号链接/reparse point、缺失或非法 YAML 直接返回退出码 `2`）；`--no-config` 完全跳过共享设置（与 `--config` 互斥）；`--rules <all|defaults|none>` 覆盖基础规则集；`--enable <key>` / `--disable <key>` 微调单条规则；`--preset <名称>` 支持内置预设（`copywriting`/`pdf-cleaning`/`technical-docs`）及配置中的用户自定义预设，并完整展开规则、自定义替换与简繁转换；`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>` 覆盖简繁转换模式（未启用 `simplified-trad-conversion` 特性时传入非 `none` 值直接报错退出 `2`）。优先级链：规则集为 `--rules` > `--preset` > `--config`/共享 `rules.yaml` > 默认（再叠加 `--disable`/`--enable`）；自定义替换为 `--preset` > `--config`/共享 `rules.yaml` > 空；简繁转换为 `--conversion` > `--preset` > `--config`/共享 `rules.yaml` > `none`。
 - **只读查询**：`--list-rules[=<text|json>]` 列出全部已注册规则元数据；`--list-presets[=<text|json>]` 列出内置预设与当前生效配置中的自定义预设（尊重 `--config`/`--no-config`），输出后以退出码 `0` 退出。
 
-常见工作流集成示例：
+常见工作流集成示例（完整模板见 [docs/integrations.md](docs/integrations.md)，包含项目级 `--config`、`.pre-commit-hooks.yaml`、GitHub Actions / GitLab CI、VS Code Tasks 与 Obsidian Shell Commands）：
 
 ```bash
 # 1) Git pre-commit 钩子（校验暂存区 Markdown 文件）
@@ -260,6 +260,7 @@ copypolish-tui --in-place --no-config "${file}"
 - [docs/architecture.md](docs/architecture.md)：架构、模块职责、数据流和修改入口；
 - [docs/testing.md](docs/testing.md)：测试层次、功能映射和 fixture 规范；
 - [docs/development.md](docs/development.md)：工具链、启动命令、验证入口和工程约束；
+- [docs/integrations.md](docs/integrations.md)：pre-commit、GitHub Actions / GitLab CI、VS Code 与 Obsidian 集成指南；
 - [docs/roadmap.md](docs/roadmap.md)：按优先级整理的后续开发计划；
 - [docs/release/manual-release.md](docs/release/manual-release.md)：构建、验收与手动发布 Runbook；
 - [docs/secrets-management.md](docs/secrets-management.md)：维护者凭据的 SOPS/age 管理与恢复指南；

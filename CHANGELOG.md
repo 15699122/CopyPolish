@@ -6,6 +6,9 @@
 
 ### Added
 
+- 阶段 4B 开发者生态集成：
+  - 新增根目录 `.pre-commit-hooks.yaml`（采用 `language: system` 调用 PATH 中的 `copypolish-tui`，提供 `copypolish-check` 与 `copypolish-fix` 两个钩子，默认匹配仓库支持的 7 种文本扩展名并支持通过 `args` 追加 `--config`/`--preset`/`--conversion`），并补充 `tests/test_pre_commit_hooks.py` 校验语法、必需字段、扩展名正则与 CLI 参数一致性；
+  - 新增 `docs/integrations.md`（同步在 `README.md` 与 `docs/README.md` 添加导航入口），提供项目级 `rules.yaml` + `pre-commit`、GitHub Actions / GitLab CI（含 `SHA256SUMS` 校验与 `--stats=json`）、VS Code Tasks 与 Obsidian Shell Commands 集成模板。
 - 阶段 4A CLI 参数对等补齐与子模块拆分：
   - 为 `copypolish-tui` 补齐 `--config <路径>`（严格加载项目级 `rules.yaml`，复用符号链接/Windows reparse point 拒绝、2 MiB 上限与 YAML 校验，缺失或非法直接退出码 `2` 且与 `--no-config` 互斥）、`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>`（`--no-default-features` 构建下传入非 `none` 直接报错退出 `2`）、`--list-rules[=<text|json>]` / `--list-presets[=<text|json>]`（只读查询后退出 `0`，`--list-presets` 尊重 `--config`/`--no-config`）以及 `--clipboard`（复用 `arboard` + 重试与 1 MiB 保护，配合 `--check`/`--diff`/`--stats` 只检不回写，单独使用仅在有改动时回写）；
   - 完善 CLI 配置与预设优先级链（规则集：`--rules` > `--preset` > `--config`/共享 `rules.yaml` > 默认，再叠加 `--disable`/`--enable`；自定义替换：`--preset` > `--config`/共享 `rules.yaml` > 空；简繁转换：`--conversion` > `--preset` > `--config`/共享 `rules.yaml` > `none`），并在零 `clap` 依赖下将 `src-tauri/src/tui/cli/` 拆分为 `args.rs`、`list.rs`、`clipboard_cmd.rs`、`request.rs`、`io_batch.rs`、`report.rs`、`mod.rs`；同步更新 `README.md` 与 `cli_batch.rs` 集成测试。
