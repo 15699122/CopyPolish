@@ -22,6 +22,7 @@ pub enum CommandErrorCode {
     RegexTooComplex,
     TooManyRegexReplacements,
     InvalidPresetName,
+    InvalidPresetImport,
     SettingsTooLarge,
     SettingsInvalid,
     SettingsPermissionDenied,
@@ -343,6 +344,39 @@ pub fn validate_user_preset_name(
 ) -> Result<String, CommandError> {
     crate::user_settings::validate_preset_name_with_existing(&name, &existing_names)
         .map_err(|msg| CommandError::new(CommandErrorCode::InvalidPresetName, msg))
+}
+
+fn map_preset_bundle_error(error: crate::user_settings::PresetBundleError) -> CommandError {
+    use crate::user_settings::PresetBundleError;
+    match error {
+        PresetBundleError::TooLarge(msg) => CommandError::new(CommandErrorCode::InputTooLarge, msg),
+        PresetBundleError::InvalidRegex(msg) => {
+            CommandError::new(CommandErrorCode::InvalidRegex, msg)
+        }
+        PresetBundleError::InvalidJson(msg)
+        | PresetBundleError::InvalidPreset(msg)
+        | PresetBundleError::LimitExceeded(msg) => {
+            CommandError::new(CommandErrorCode::InvalidPresetImport, msg)
+        }
+    }
+}
+
+/// 导出自定义预设为版本化 JSON（仅包含预设定义，绝不含正文或个人设置）。
+#[tauri::command]
+pub fn export_user_presets_json(
+    presets: Vec<crate::user_settings::UserPreset>,
+) -> Result<String, CommandError> {
+    crate::user_settings::export_user_presets_json(&presets).map_err(map_preset_bundle_error)
+}
+
+/// 导入并校验自定义预设 JSON，与现有预设合并（重名跳过不覆盖）。
+#[tauri::command]
+pub fn import_user_presets_json(
+    json: String,
+    existing: Vec<crate::user_settings::UserPreset>,
+) -> Result<crate::user_settings::PresetImportResult, CommandError> {
+    crate::user_settings::import_user_presets_json(&json, &existing)
+        .map_err(map_preset_bundle_error)
 }
 
 /// get_rules() -> Vec<RuleMeta>
