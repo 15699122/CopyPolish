@@ -6,6 +6,10 @@
 
 ### Added
 
+- 阶段 3C 显式纯文本文件导入/导出与前端热点模块拆分：
+  - 仅在桌面端 Rust 引入 `tauri-plugin-dialog 2.9.0`（不向前端暴露 `tauri-plugin-fs` 权限，也不启用会与 Windows WebView2 HTML5 拖拽冲突的 `dragDropEnabled`）；新增 `src-tauri/src/file_io.rs` 与 `import_text_file` / `export_text_file` 命令，默认筛选 `md`/`txt`/`tex`/`rst`/`adoc`/`markdown`/`org` 纯文本，后端严格校验 UTF-8、2 MiB 文件大小上限与拒绝符号链接/Windows reparse point，导出采用同目录临时文件 + `sync_all` + `rename` 原子写入，取消对话框返回明确取消态而不报错；
+  - 主界面输入区新增「导入文件」按钮（导入前自动将旧输入压入阶段 3B 的纯内存撤销栈），输出区新增「导出文件」按钮，演示模式保持禁用态；
+  - 将前端热点模块 `frontend/src/lib/tauri.ts` 拆分为 `frontend/src/lib/tauri/{types,core,format,settings,desktop,files,index}.ts`（外部 `@/lib/tauri` 导入路径零破坏），并将 `useSettingsActions.ts` 拆出 `useRuleAndPresetActions.ts` / `usePreferenceActions.ts`、`useAppController.ts` 拆出 `useDesktopSync.ts` / `useFileTransfer.ts`；同步刷新 `docs/licenses.md` 与 `docs/architecture.md`。
 - 阶段 3B 自定义预设 JSON 导入导出与纯内存轻量撤销栈：
   - Rust 端新增 `export_user_presets_json` / `import_user_presets_json` 命令，支持单条与全部自定义预设的版本化 JSON 导出/导入（仅含预设定义，绝不含 `last_input` 等个人数据），复用名称/容量上限（20 条）/大小上限（512 KiB）/未知规则剔除与正则安全校验，同名预设显式跳过不覆盖；设置弹窗新增「复制全部 JSON」「复制 JSON」与粘贴导入面板，导入后同步刷新主工具栏与系统托盘预设菜单（演示模式只读禁用）；
   - 前端新增纯内存固定容量（20 条）撤销栈 `useInputHistory`，在「清空输入」「复制并清空」及大段输入变更节点记录快照，并在输入区提供显式「撤销」按钮（绝不写入 `localStorage` 或 `rules.yaml`，且不劫持 `<textarea>` 原生 `Ctrl/Cmd+Z`）。

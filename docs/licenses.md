@@ -8,7 +8,7 @@
 
 ## 汇总
 
-- Rust 依赖：426 条（含不同版本的同名包）；
+- Rust 依赖：430 条（含不同版本的同名包）；
 - npm 依赖：273 条；
 - 许可证字段缺失：0 条。
 
@@ -21,7 +21,7 @@
 | `Apache-2.0 / MIT` | 1 |
 | `Apache-2.0 AND MIT` | 1 |
 | `Apache-2.0 OR BSL-1.0` | 1 |
-| `Apache-2.0 OR MIT` | 49 |
+| `Apache-2.0 OR MIT` | 51 |
 | `Apache-2.0 WITH LLVM-exception` | 1 |
 | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | 5 |
 | `Apache-2.0/MIT` | 3 |
@@ -35,7 +35,7 @@
 | `CC0-1.0` | 1 |
 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | 1 |
 | `ISC` | 5 |
-| `MIT` | 311 |
+| `MIT` | 312 |
 | `MIT OR Apache-2.0` | 192 |
 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | 2 |
 | `MIT OR Apache-2.0 OR Zlib` | 3 |
@@ -47,7 +47,7 @@
 | `Unlicense OR MIT` | 4 |
 | `Unlicense/MIT` | 2 |
 | `Zlib` | 2 |
-| `Zlib OR Apache-2.0 OR MIT` | 15 |
+| `Zlib OR Apache-2.0 OR MIT` | 16 |
 
 ## Rust 依赖
 
@@ -260,6 +260,7 @@
 | `objc2-io-surface` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-quartz-core` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-ui-kit` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
+| `objc2-uniform-type-identifiers` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-user-notifications` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-web-kit` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `once_cell` | `1.21.4` | `MIT OR Apache-2.0` |
@@ -300,6 +301,7 @@
 | `regex-automata` | `0.4.19` | `MIT OR Apache-2.0` |
 | `regex-syntax` | `0.8.12` | `MIT OR Apache-2.0` |
 | `reqwest` | `0.13.4` | `MIT OR Apache-2.0` |
+| `rfd` | `0.18.0` | `MIT` |
 | `rustc-hash` | `2.1.1` | `Apache-2.0 OR MIT` |
 | `rustc_version` | `0.4.1` | `MIT OR Apache-2.0` |
 | `rustix` | `1.1.6` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
@@ -356,6 +358,8 @@
 | `tauri-codegen` | `2.8.1` | `Apache-2.0 OR MIT` |
 | `tauri-macros` | `2.8.1` | `Apache-2.0 OR MIT` |
 | `tauri-plugin` | `2.8.1` | `Apache-2.0 OR MIT` |
+| `tauri-plugin-dialog` | `2.9.0` | `Apache-2.0 OR MIT` |
+| `tauri-plugin-fs` | `2.8.0` | `Apache-2.0 OR MIT` |
 | `tauri-plugin-global-shortcut` | `2.4.1` | `Apache-2.0 OR MIT` |
 | `tauri-runtime` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `tauri-runtime-wry` | `2.14.0` | `Apache-2.0 OR MIT` |
