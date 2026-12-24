@@ -46,7 +46,7 @@
 ### 阶段 4：CLI 对等与开发者生态（P1）
 
 - [x] **4A CLI 能力对等补齐**：为 `copypolish-tui` 非交互模式补齐 `--config <路径>`、`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>`、`--list-rules` / `--list-presets`、`--clipboard` 及 `--preset` 完整展开（含自定义替换与简繁转换），明确并测试 `FormatRequest` 优先级链（显式参数 > `--preset` > 配置文件 > 默认）与冲突退出码（`2`）；
-- [ ] **4B 开发者生态集成**：新增根目录 `.pre-commit-hooks.yaml` 与 `docs/integrations.md`（覆盖 GitHub Actions / GitLab CI、pre-commit、VS Code 外部工具与 Obsidian 社区工作流集成指南）。
+- [x] **4B 开发者生态集成**：新增根目录 `.pre-commit-hooks.yaml` 与 [integrations.md](integrations.md)（覆盖 GitHub Actions / GitLab CI、pre-commit、VS Code 外部工具与 Obsidian 社区工作流集成指南）。
 
 ### 阶段 5：集中 Windows 原生验收与发布（P2）
 
