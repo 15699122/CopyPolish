@@ -59,6 +59,7 @@ export type CommandErrorCode =
   | "regex_too_complex"
   | "too_many_regex_replacements"
   | "invalid_preset_name"
+  | "invalid_preset_import"
   | "settings_too_large"
   | "settings_invalid"
   | "settings_permission_denied"
@@ -79,6 +80,7 @@ const SAFE_COMMAND_ERROR_MESSAGES: Record<CommandErrorCode, string> = {
   regex_too_complex: "正则替换过于复杂，超出允许的编译大小限制。",
   too_many_regex_replacements: "正则替换项数量超过允许上限（32 条）。",
   invalid_preset_name: "预设名称无效。",
+  invalid_preset_import: "预设 JSON 导入失败，请检查格式后重试。",
   settings_too_large: "设置文件超过允许大小。",
   settings_invalid: "设置文件无效，已拒绝写入。",
   settings_permission_denied: "没有权限保存设置文件。",
@@ -324,6 +326,61 @@ export async function validateUserPresetName(
   } catch (cause) {
     if (typeof cause === "object" && cause !== null && "message" in cause && typeof (cause as CommandError).message === "string") {
       throw { code: "invalid_preset_name", message: (cause as CommandError).message } satisfies CommandError;
+    }
+    throw normalizeCommandError(cause);
+  }
+}
+
+export interface PresetImportResult {
+  presets: UserPreset[];
+  importedNames: string[];
+  skippedConflicts: string[];
+  droppedUnknownRules: number;
+}
+
+/** 导出自定义预设为版本化 JSON（不含用户正文）；浏览器演示模式拒绝。 */
+export async function exportUserPresetsJson(presets: UserPreset[]): Promise<string> {
+  if (!isTauri()) {
+    throw {
+      code: "invalid_preset_import",
+      message: "演示模式不支持导出预设 JSON（需桌面版）。",
+    } satisfies CommandError;
+  }
+  try {
+    return await invoke<string>("export_user_presets_json", { presets });
+  } catch (cause) {
+    throw normalizeCommandError(cause);
+  }
+}
+
+/** 导入并校验自定义预设 JSON（重名跳过不覆盖）；浏览器演示模式拒绝。 */
+export async function importUserPresetsJson(
+  json: string,
+  existing: UserPreset[],
+): Promise<PresetImportResult> {
+  if (!isTauri()) {
+    throw {
+      code: "invalid_preset_import",
+      message: "演示模式不支持导入预设 JSON（需桌面版 Rust 校验）。",
+    } satisfies CommandError;
+  }
+  try {
+    const result = await invoke<PresetImportResult>("import_user_presets_json", { json, existing });
+    return {
+      presets: ensureUserPresets(result.presets),
+      importedNames: Array.isArray(result.importedNames) ? result.importedNames : [],
+      skippedConflicts: Array.isArray(result.skippedConflicts) ? result.skippedConflicts : [],
+      droppedUnknownRules: typeof result.droppedUnknownRules === "number" ? result.droppedUnknownRules : 0,
+    };
+  } catch (cause) {
+    if (
+      typeof cause === "object" &&
+      cause !== null &&
+      "code" in cause &&
+      "message" in cause &&
+      typeof (cause as CommandError).message === "string"
+    ) {
+      return Promise.reject(cause as CommandError);
     }
     throw normalizeCommandError(cause);
   }

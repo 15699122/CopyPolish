@@ -1250,4 +1250,47 @@ describe("主工具栏快捷预设与托盘同步", () => {
     });
     expect(mocks.saveUserSettings).not.toHaveBeenCalled();
   });
+
+  it("清空输入与复制并清空后可通过纯内存撤销按钮恢复，且不落盘历史栈", async () => {
+    mockFormat((t) => `排版:${t}`);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const { user } = await setup();
+    const textarea = screen.getByTestId("input-textarea") as HTMLTextAreaElement;
+    const undoButton = screen.getByTestId("undo-input");
+    expect(undoButton).toBeDisabled();
+
+    // 输入内容后点击「清空输入」，再点击「撤销」恢复
+    await user.type(textarea, "重要原文");
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:重要原文"));
+
+    await user.click(screen.getByTestId("clear-input"));
+    expect(textarea).toHaveValue("");
+    expect(undoButton).toBeEnabled();
+
+    await user.click(undoButton);
+    expect(textarea).toHaveValue("重要原文");
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:重要原文"));
+
+    // 点击「复制并清空」后同样可通过「撤销」恢复
+    await user.click(screen.getByTestId("copy-and-clear"));
+    await waitFor(() => expect(textarea).toHaveValue(""));
+    expect(undoButton).toBeEnabled();
+
+    await user.click(undoButton);
+    expect(textarea).toHaveValue("重要原文");
+
+    // 撤销栈纯驻留内存：绝不写入 localStorage，也绝不把正文写入 rules.yaml（隐私默认关闭）
+    expect(setItemSpy).not.toHaveBeenCalled();
+    for (const call of mocks.saveUserSettings.mock.calls) {
+      const saved = call[0] as { last_input?: string };
+      expect(saved.last_input).toBe("");
+    }
+    setItemSpy.mockRestore();
+  });
 });

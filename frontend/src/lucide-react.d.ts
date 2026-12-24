@@ -8,6 +8,7 @@ declare module "lucide-react" {
   export const Eraser: LucideIcon;
   export const Maximize2: LucideIcon;
   export const Minus: LucideIcon;
+  export const RotateCcw: LucideIcon;
   export const Settings: LucideIcon;
   export const X: LucideIcon;
 }

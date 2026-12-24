@@ -37,6 +37,10 @@ const mocks = vi.hoisted(() => {
     input: "当前输入",
     setInput: vi.fn(),
     onInputChange: vi.fn(),
+    canUndo: false,
+    historyCount: 0,
+    recordClearSnapshot: vi.fn(),
+    onUndoInput: vi.fn(() => false),
   };
   const clear = {
     cleared: false,
@@ -62,6 +66,9 @@ const mocks = vi.hoisted(() => {
     onReplacementsChange: vi.fn(),
     onConversionChange: vi.fn(),
     onApplyPreset: vi.fn(),
+    onSaveUserPreset: vi.fn(),
+    onDeleteUserPreset: vi.fn(),
+    onImportUserPresets: vi.fn(),
   };
 
   return {

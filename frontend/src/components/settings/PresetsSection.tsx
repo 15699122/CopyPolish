@@ -8,6 +8,7 @@ interface PresetsSectionProps {
   onApplyPreset: (preset: Preset) => void;
   onSaveUserPreset?: (name: string) => void;
   onDeleteUserPreset?: (name: string) => void;
+  onImportUserPresets?: (mergedPresets: UserPreset[]) => void;
 }
 
 /** 内置与自定义工作流预设；预设只展开为统一请求模型字段。 */
@@ -17,6 +18,7 @@ export function PresetsSection({
   onApplyPreset,
   onSaveUserPreset,
   onDeleteUserPreset,
+  onImportUserPresets,
 }: PresetsSectionProps) {
   return (
     <section className="space-y-3" data-testid="presets-settings">
@@ -56,6 +58,7 @@ export function PresetsSection({
         onApplyPreset={onApplyPreset}
         onSaveUserPreset={onSaveUserPreset}
         onDeleteUserPreset={onDeleteUserPreset}
+        onImportUserPresets={onImportUserPresets}
       />
     </section>
   );
