@@ -6,6 +6,7 @@
 //! - 启动时热键或托盘初始化失败绝不 panic，也不阻塞主窗口启动。
 
 pub mod clipboard_ops;
+pub mod drag_drop;
 pub mod hotkey;
 pub mod tray;
 
@@ -284,16 +285,22 @@ pub fn quit_application(app: &AppHandle) {
     app.exit(0);
 }
 
-/// 窗口关闭事件拦截：仅在启用且托盘可用时隐藏窗口。
+/// 窗口事件统一入口：处理关闭到托盘与主窗口原生文件拖放。
 pub fn handle_window_event(window: &Window, event: &WindowEvent) {
-    if let WindowEvent::CloseRequested { api, .. } = event {
-        let app = window.app_handle();
-        if let Some(state) = app.try_state::<DesktopRuntimeState>() {
-            if !state.is_exiting() && state.effective_close_to_tray() {
-                api.prevent_close();
-                let _ = window.hide();
+    match event {
+        WindowEvent::CloseRequested { api, .. } => {
+            let app = window.app_handle();
+            if let Some(state) = app.try_state::<DesktopRuntimeState>() {
+                if !state.is_exiting() && state.effective_close_to_tray() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         }
+        WindowEvent::DragDrop(drag_drop_event) => {
+            drag_drop::handle_drag_drop_event(window, drag_drop_event);
+        }
+        _ => {}
     }
 }
 

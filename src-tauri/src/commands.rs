@@ -410,7 +410,7 @@ pub fn get_presets() -> Result<Vec<engine::Preset>, String> {
     Ok(engine::presets())
 }
 
-fn map_file_io_error(error: crate::file_io::FileIoError) -> CommandError {
+pub(crate) fn map_file_io_error(error: crate::file_io::FileIoError) -> CommandError {
     use crate::file_io::FileIoError;
     match error {
         FileIoError::TooLarge => CommandError::new(
