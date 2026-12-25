@@ -170,6 +170,20 @@ export interface ExportTextFileResult {
   fileName: string | null;
 }
 
+/** 主窗口拖拽悬停态事件载荷（仅布尔态，绝不含文件路径）。 */
+export interface FileDragHoverPayload {
+  dragging: boolean;
+}
+
+/** 主窗口原生文件拖放结果事件载荷（成功仅含基名与文本，失败含安全错误码与提示）。 */
+export interface FileDropResultPayload {
+  ok: boolean;
+  content: string | null;
+  fileName: string | null;
+  errorCode: CommandErrorCode | null;
+  errorMessage: string | null;
+}
+
 export type ThemeMode = "system" | "light" | "dark";
 export type FontFamily =
   | "system"

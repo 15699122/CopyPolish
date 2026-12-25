@@ -45,6 +45,12 @@ const mocks = vi.hoisted(() => {
     getBuildCapabilities: vi.fn(),
     importTextFile: vi.fn(),
     exportTextFile: vi.fn(),
+    onFileDragHover: vi.fn(
+      async (_handler: (payload: import("@/lib/tauri").FileDragHoverPayload) => void) => () => {},
+    ),
+    onFileDropResult: vi.fn(
+      async (_handler: (payload: import("@/lib/tauri").FileDropResultPayload) => void) => () => {},
+    ),
     onSettingsSyncedFromTray: vi.fn(
       async (_handler: (snapshot: import("@/lib/tauri").TraySyncedSettings) => void) => () => {},
     ),
@@ -77,6 +83,8 @@ vi.mock("@/lib/tauri", () => ({
   getBuildCapabilities: mocks.getBuildCapabilities,
   importTextFile: mocks.importTextFile,
   exportTextFile: mocks.exportTextFile,
+  onFileDragHover: mocks.onFileDragHover,
+  onFileDropResult: mocks.onFileDropResult,
   normalizeCommandError: (cause: unknown) => ({
     code: "internal",
     message: cause instanceof Error ? cause.message : "操作失败，请检查输入后重试。",
@@ -1352,5 +1360,73 @@ describe("显式文件导入与导出", () => {
     expect(undoBtn).toBeEnabled();
     await user.click(undoBtn);
     expect(textarea).toHaveValue("原始草稿");
+  });
+
+  it("桌面模式下拖拽悬停展示高亮遮罩，拖放成功联动撤销栈，拖放失败保留原有正文", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `排版:${t}`);
+
+    let hoverHandler: ((payload: import("@/lib/tauri").FileDragHoverPayload) => void) | null = null;
+    let dropHandler: ((payload: import("@/lib/tauri").FileDropResultPayload) => void) | null = null;
+    mocks.onFileDragHover.mockImplementation(async (handler) => {
+      hoverHandler = handler;
+      return () => {};
+    });
+    mocks.onFileDropResult.mockImplementation(async (handler) => {
+      dropHandler = handler;
+      return () => {};
+    });
+
+    const { user } = await setup();
+    const textarea = screen.getByTestId("input-textarea") as HTMLTextAreaElement;
+    await user.type(textarea, "拖放前的原始正文");
+    await waitFor(() => expect(hoverHandler).not.toBeNull());
+    await waitFor(() => expect(dropHandler).not.toBeNull());
+
+    // 拖拽进入显示遮罩，离开隐藏遮罩
+    act(() => {
+      hoverHandler?.({ dragging: true });
+    });
+    expect(screen.getByTestId("file-drag-overlay")).toBeInTheDocument();
+
+    act(() => {
+      hoverHandler?.({ dragging: false });
+    });
+    expect(screen.queryByTestId("file-drag-overlay")).toBeNull();
+
+    // 拖放失败（如多文件拒绝）仅展示错误提示，绝不清空原有正文
+    act(() => {
+      hoverHandler?.({ dragging: true });
+      dropHandler?.({
+        ok: false,
+        content: null,
+        fileName: null,
+        errorCode: "file_path_unsafe",
+        errorMessage: "一次仅支持拖入单个纯文本文件。",
+      });
+    });
+    expect(screen.queryByTestId("file-drag-overlay")).toBeNull();
+    expect(textarea).toHaveValue("拖放前的原始正文");
+    expect(screen.getByTestId("file-transfer-notice")).toHaveTextContent(
+      "一次仅支持拖入单个纯文本文件。",
+    );
+
+    // 拖放成功：更新正文、展示文件名提示，并可通过「撤销」恢复拖放前正文
+    act(() => {
+      dropHandler?.({
+        ok: true,
+        content: "拖入的新文档内容",
+        fileName: "dropped.md",
+        errorCode: null,
+        errorMessage: null,
+      });
+    });
+    await waitFor(() => expect(textarea).toHaveValue("拖入的新文档内容"));
+    expect(screen.getByTestId("file-transfer-notice")).toHaveTextContent("已导入文件：dropped.md");
+
+    const undoBtn = screen.getByTestId("undo-input");
+    expect(undoBtn).toBeEnabled();
+    await user.click(undoBtn);
+    expect(textarea).toHaveValue("拖放前的原始正文");
   });
 });
