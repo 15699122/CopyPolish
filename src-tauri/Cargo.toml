@@ -10,14 +10,21 @@ name = "chinese_copywriting_formatter_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-default = ["simplified-trad-conversion"]
-# 简繁转换（T2S/S2T）。依赖 opencc-fmmseg 0.13.3（MIT，纯 Rust，内置 OpenCC 风格词典，
+default = ["desktop", "simplified-trad-conversion"]
+# Tauri 2 桌面 GUI 与系统托盘/全局热键/文件对话框能力；
+# 关闭后可零 Tauri / 零 GTK / 零 WebKitGTK 编译纯 CLI 二进制 `copypolish`。
+desktop = [
+    "dep:tauri",
+    "dep:tauri-plugin-dialog",
+    "dep:tauri-plugin-global-shortcut",
+]
+# 简繁转换（T2S/S2T/地区词）。依赖 opencc-fmmseg 0.13.3（MIT，纯 Rust，内置 OpenCC 风格词典，
 # 正向最大匹配分词，无运行时 I/O，无 native 依赖）。默认启用；可通过 --no-default-features 关闭。
 simplified-trad-conversion = ["dep:opencc-fmmseg"]
 tui = ["dep:ratatui", "dep:crossterm", "dep:unicode-width"]
 # Tauri CLI 在打包时会启用该 feature；embedded E2E 直接用 Cargo 构建，
 # 因此必须显式启用 custom protocol 才能加载内嵌 frontendDist。
-custom-protocol = ["tauri/custom-protocol"]
+custom-protocol = ["desktop", "tauri/custom-protocol"]
 e2e-wdio = [
     "custom-protocol",
     "dep:tauri-plugin-wdio",
@@ -36,7 +43,7 @@ profile-stages = []
 tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2.13.1", features = ["tray-icon"] }
+tauri = { version = "2.13.1", features = ["tray-icon"], optional = true }
 # 仅 e2e-wdio feature 启用，不进入生产二进制。
 tauri-plugin-wdio = { version = "2.0.0", optional = true }
 tauri-plugin-wdio-webdriver = { version = "2.0.0", optional = true }
@@ -62,14 +69,23 @@ unicode-width = { version = "0.2", optional = true }
 # 显式全局热键与纯文本剪贴板仅在桌面端编译（M3-2）；
 # arboard 关闭默认 image-data feature 以避免引入图片编解码 crate。
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-dialog = "2.9.0"
-tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-dialog = { version = "2.9.0", optional = true }
+tauri-plugin-global-shortcut = { version = "2.4.1", optional = true }
 arboard = { version = "3.6", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
 
 # 应用为纯 Rust 实现；历史实现不参与构建、打包或测试门禁。
+
+[[bin]]
+name = "chinese-copywriting-formatter"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[[bin]]
+name = "copypolish"
+path = "src/bin/copypolish.rs"
 
 [[bin]]
 name = "copypolish-tui"

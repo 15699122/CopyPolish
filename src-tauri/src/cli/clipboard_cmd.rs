@@ -11,7 +11,7 @@ use super::args::Cli;
 use super::report;
 use super::request::ResolvedRequestConfig;
 use super::{emit_reports, emit_unified_diff, EXIT_OK};
-use crate::desktop::clipboard_ops::{
+use crate::clipboard::{
     ArboardClipboard, ClipboardProvider, ClipboardReadError, MAX_CLIPBOARD_FORMAT_BYTES,
 };
 use crate::engine::{FormatOptions, FormatRequest};
@@ -192,8 +192,8 @@ pub(super) fn run_clipboard_with_provider<P: ClipboardProvider>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cli::{parse, EXIT_CHECK_FAILED};
     use crate::engine::{CharacterConversion, RuleSelection};
-    use crate::tui::cli::{parse, EXIT_CHECK_FAILED};
 
     struct MockClipboard {
         read_result: Result<String, ClipboardReadError>,

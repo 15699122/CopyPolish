@@ -20,10 +20,10 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, Read, Write};
 
-use super::settings;
 use crate::engine::{render_unified_diff, DiffSkipReason, FormatOptions, FormatRequest, RuleMeta};
+use crate::shared_config as settings;
 
-pub use args::{parse, usage, Cli, ListFormat, RulesMode};
+pub use args::{parse, usage, usage_cli, Cli, ListFormat, RulesMode};
 pub use report::StatsFormat;
 
 /// 成功（`--check` 模式下表示全部输入无需改动）。

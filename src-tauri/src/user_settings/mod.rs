@@ -23,17 +23,18 @@ use std::sync::{Mutex, OnceLock};
 pub mod desktop;
 pub mod presets;
 
-pub use desktop::{
-    validate_global_hotkey_binding, GlobalHotkeySettings, TraySettings, DEFAULT_CLIPBOARD_TARGET,
-    MAX_CLIPBOARD_TARGET_BYTES,
-};
+#[cfg(feature = "desktop")]
+pub use desktop::{validate_global_hotkey_binding, DEFAULT_CLIPBOARD_TARGET};
+pub use desktop::{GlobalHotkeySettings, TraySettings, MAX_CLIPBOARD_TARGET_BYTES};
+#[cfg(any(feature = "desktop", test))]
+pub use presets::validate_preset_name_with_existing;
+#[cfg(feature = "desktop")]
 pub use presets::{
-    export_user_presets_json, import_user_presets_json, validate_preset_name_with_existing,
-    PresetBundleError, PresetImportResult, UserPreset, MAX_USER_PRESETS_HARD,
-    MAX_USER_PRESET_NAME_BYTES,
+    export_user_presets_json, import_user_presets_json, PresetBundleError, PresetImportResult,
 };
 #[cfg(test)]
 pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
+pub use presets::{UserPreset, MAX_USER_PRESETS_HARD, MAX_USER_PRESET_NAME_BYTES};
 
 use crate::engine::{
     CharacterConversion, ReplacementPair, MAX_REGEX_PATTERN_BYTES, MAX_REGEX_REPLACEMENTS,
@@ -557,7 +558,7 @@ pub fn uses_app_data_fallback() -> bool {
     storage().uses_app_data_fallback
 }
 
-#[cfg(all(feature = "tui", windows))]
+#[cfg(windows)]
 fn is_symlink_or_reparse(metadata: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
@@ -565,7 +566,7 @@ fn is_symlink_or_reparse(metadata: &fs::Metadata) -> bool {
         || (metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
 }
 
-#[cfg(all(feature = "tui", not(windows)))]
+#[cfg(not(windows))]
 fn is_symlink_or_reparse(metadata: &fs::Metadata) -> bool {
     metadata.file_type().is_symlink()
 }
@@ -573,7 +574,6 @@ fn is_symlink_or_reparse(metadata: &fs::Metadata) -> bool {
 /// 严格从指定路径加载项目级 `rules.yaml`（供 CLI `--config <路径>` 使用）。
 /// 拒绝符号链接/Windows reparse point、非普通文件、超过 2 MiB、非 UTF-8、非法 YAML 或超出硬资源上限，
 /// 任何错误都直接返回 `Err`，绝不静默回退默认值。
-#[cfg(feature = "tui")]
 pub fn load_strict_from_path(path: &Path) -> Result<LoadedUserSettings, String> {
     use std::io::Read;
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
