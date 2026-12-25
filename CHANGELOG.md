@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Added
 
 - 阶段 4B 开发者生态集成：
@@ -29,7 +31,12 @@
 - 阶段 1 依赖升级与安全门禁清零：
   - Node 基线升级至 `24.24.0`（`.nvmrc`、`.gitlab-ci.yml`、`scripts/ci/build_windows_gitlab.ps1`），`frontend/package.json` 与 `e2e/package.json` 的 `engines.node` 统一为 `>=24.22.1 <25`；
   - 三端 E2E 工具链升级至 WebdriverIO `10.2.0`、`@wdio/tauri-service` / `@wdio/tauri-plugin` `2.0.0` 与 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` `2.0.0` 稳定版，移除 `e2e/package.json` 全部 8 条历史 `overrides` 并彻底消除 `extract-zip` / `basic-ftp` 历史漏洞链；
-  - 修复前端 `parse5` 高危告警（`GHSA-wp8c-jm64-5g84`，前端审计 0 漏洞），整合低风险 patch/minor 更新（`opencc-fmmseg` `0.13.3`、`typescript` `7.1.2`、`@radix-ui/*`、`@types/node` `26.6.12`、`expect` `30.5.2`、`tsx` `4.23.16`），并刷新 `docs/licenses.md` 与 `docs/decisions/e2e-audit-policy.json`（SBOM 校验 699 components 通过）。
+  - 修复前端 `parse5` 高危告警（`GHSA-wp8c-jm64-5g84`，前端审计 0 漏洞），整合低风险 patch/minor 更新（`opencc-fmmseg` `0.13.3`、`typescript` `7.1.2`、`@radix-ui/*`、`@types/node` `26.6.12`、`expect` `30.5.2`、`tsx` `4.23.16`），并刷新 `docs/licenses.md` 与 `docs/decisions/e2e-audit-policy.json`（SBOM 校验通过）。
+- 阶段 2B `spans.rs` 零行为变更拆分：将 1,214 行的 `src-tauri/src/engine/spans.rs` 按语法域拆分为 `src-tauri/src/engine/spans/{mod,arbitrate,semantic,markdown,math_latex,tests}.rs`（各子模块均 ≤ 500 行，远低于 `MAX_SOURCE_FILE_LINES = 1000`），保持外部导入路径、全部单测/属性测试与性能门禁无回退。
+
+### Release policy
+
+- `v0.8.0` 正式发布候选（自 `v0.7.0` 演进）：完成阶段 0–4B 全部开发与 2026-12-24 至 2026-12-25 Windows 原生集中验收（`Q14`–`Q17` 全部 `WINDOWS_PASS`），发布说明见 [docs/archive/releases/v0.8.0.md](docs/archive/releases/v0.8.0.md)。
 
 ## [0.7.0] - 2026-12-21
 
