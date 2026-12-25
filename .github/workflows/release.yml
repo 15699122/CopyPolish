@@ -17,7 +17,7 @@ on:
         default: ""
 
 # 决策记录：GitHub Actions Release workflow（docs/release/manual-release.md §8.1）。
-# 两阶段手动设计：publish=false 只构建与校验七项资产 + SHA256SUMS（不创建 tag/Release）；
+# 两阶段手动设计：publish=false 只构建与校验九项资产 + SHA256SUMS（不创建 tag/Release）；
 # publish=true 在全部校验通过后由 publish job 创建 annotated tag 并发布 Release。
 # 正式版 vX.Y.Z 标记 latest；含预发布后缀的 tag（如 v0.7.0-pre1）标记 prerelease
 # 且不占用 latest（docs/release/manual-release.md §4）。
@@ -130,6 +130,7 @@ jobs:
             dist/CopyPolish-linux-x86_64.rpm
             dist/CopyPolish_linux_amd64.AppImage
             dist/CopyPolish-tui-linux-x86_64.7z
+            dist/CopyPolish-cli-linux-x86_64.7z
           if-no-files-found: error
           retention-days: 7
 
@@ -162,6 +163,7 @@ jobs:
             dist/CopyPolish.exe
             dist/CopyPolish-windows-x64.7z
             dist/CopyPolish-tui-windows-x64.7z
+            dist/CopyPolish-cli-windows-x64.7z
           if-no-files-found: error
           retention-days: 7
 
@@ -249,6 +251,8 @@ jobs:
             CopyPolish_linux_amd64.AppImage \
             CopyPolish-tui-windows-x64.7z \
             CopyPolish-tui-linux-x86_64.7z \
+            CopyPolish-cli-windows-x64.7z \
+            CopyPolish-cli-linux-x86_64.7z \
             sbom.json \
             > SHA256SUMS
           sha256sum -c SHA256SUMS
@@ -356,5 +360,7 @@ jobs:
             dist/final/CopyPolish_linux_amd64.AppImage \
             dist/final/CopyPolish-tui-windows-x64.7z \
             dist/final/CopyPolish-tui-linux-x86_64.7z \
+            dist/final/CopyPolish-cli-windows-x64.7z \
+            dist/final/CopyPolish-cli-linux-x86_64.7z \
             dist/final/SHA256SUMS \
             dist/final/sbom.json

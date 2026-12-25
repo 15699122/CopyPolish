@@ -109,6 +109,33 @@ finally {
 }
 Remove-Item -Recurse -Force $TuiStaging
 
+Write-Host "== 构建并打包 Windows 独立纯 CLI 资产（零 desktop / 零 TUI）=="
+cargo build `
+    --manifest-path "$RepoRoot\src-tauri\Cargo.toml" `
+    --no-default-features `
+    --features simplified-trad-conversion `
+    --release `
+    --bin copypolish
+$CliExe = Join-Path $RepoRoot "src-tauri\target\release\copypolish.exe"
+if (-not (Test-Path $CliExe)) {
+    Write-Error "找不到独立 CLI 构建产物: $CliExe"
+}
+$CliStaging = Join-Path $PWD "windows-cli-staging"
+if (Test-Path $CliStaging) { Remove-Item -Recurse -Force $CliStaging }
+New-Item -ItemType Directory -Path $CliStaging | Out-Null
+Copy-Item $CliExe (Join-Path $CliStaging "copypolish.exe")
+$CliArchive = Join-Path $DistDir "CopyPolish-cli-windows-x64.7z"
+if (Test-Path $CliArchive) { Remove-Item -Force $CliArchive }
+Push-Location $CliStaging
+try {
+    & 7z.exe a -t7z -mx=9 $CliArchive "copypolish.exe" | Out-Host
+    if ($LASTEXITCODE -ne 0) { Write-Error "7z (CLI) 压缩失败，退出码 $LASTEXITCODE" }
+}
+finally {
+    Pop-Location
+}
+Remove-Item -Recurse -Force $CliStaging
+
 Write-Host "== 校验产物（Windows 平台资产）=="
 & python3 "$RepoRoot\scripts\verify_release_assets.py" $Tag --dist-dir $DistDir --platform windows
 if ($LASTEXITCODE -ne 0) {
