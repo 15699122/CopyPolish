@@ -1,10 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import { isTauri } from "./core";
 import {
   normalizeCommandError,
+  SAFE_COMMAND_ERROR_MESSAGES,
   type CommandError,
+  type CommandErrorCode,
   type ExportTextFileResult,
+  type FileDragHoverPayload,
+  type FileDropResultPayload,
   type ImportTextFileResult,
 } from "./types";
 
@@ -36,4 +41,39 @@ export async function exportTextFile(content: string): Promise<ExportTextFileRes
   } catch (cause) {
     throw normalizeCommandError(cause);
   }
+}
+
+/** 监听主窗口拖拽悬停事件（仅含布尔态，绝不含路径）；浏览器演示模式返回空清理函数。 */
+export async function onFileDragHover(
+  handler: (payload: FileDragHoverPayload) => void,
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<FileDragHoverPayload>("file-drag-hover", (event) => {
+    handler({ dragging: event.payload?.dragging === true });
+  });
+}
+
+/** 监听主窗口原生文件拖放结果事件；浏览器演示模式返回空清理函数。 */
+export async function onFileDropResult(
+  handler: (payload: FileDropResultPayload) => void,
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<FileDropResultPayload>("file-drop-result", (event) => {
+    const raw = event.payload;
+    const ok = raw?.ok === true;
+    const errorCode =
+      typeof raw?.errorCode === "string" && raw.errorCode in SAFE_COMMAND_ERROR_MESSAGES
+        ? (raw.errorCode as CommandErrorCode)
+        : null;
+    handler({
+      ok,
+      content: ok && typeof raw?.content === "string" ? raw.content : null,
+      fileName: ok && typeof raw?.fileName === "string" ? raw.fileName : null,
+      errorCode,
+      errorMessage:
+        !ok && typeof raw?.errorMessage === "string" && raw.errorMessage.trim().length > 0
+          ? raw.errorMessage
+          : null,
+    });
+  });
 }

@@ -160,6 +160,8 @@ vi.mock("@/lib/tauri", () => ({
   })),
   onClipboardFormatResult: vi.fn(async () => () => {}),
   onSettingsSyncedFromTray: mocks.onSettingsSyncedFromTray,
+  onFileDragHover: vi.fn(async () => () => {}),
+  onFileDropResult: vi.fn(async () => () => {}),
 }));
 
 vi.mock("./useClearFeedback", () => ({

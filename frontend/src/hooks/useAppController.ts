@@ -132,6 +132,7 @@ export interface UseAppControllerResult {
   onUndoInput: () => void;
   fileNotice: FileTransferNotice | null;
   isFileBusy: boolean;
+  isDragHovering: boolean;
   onImportFile: () => Promise<void>;
   onExportFile: () => Promise<void>;
   onFormatNow: () => void;
@@ -607,6 +608,7 @@ export function useAppController(): UseAppControllerResult {
     },
     fileNotice: fileTransfer.fileNotice,
     isFileBusy: fileTransfer.isFileBusy,
+    isDragHovering: fileTransfer.isDragHovering,
     onImportFile: fileTransfer.onImportFile,
     onExportFile: fileTransfer.onExportFile,
     onFormatNow: formatNow,
