@@ -7,11 +7,12 @@
 ```text
 React + TypeScript UI
         │
-        │ frontend/src/lib/tauri.ts
+        │ frontend/src/lib/tauri/
         ▼
 Tauri commands
         │
         ├── Rust engine::format_text / format_text_detailed
+        ├── file_io（显式纯文本导入/导出）
         └── user_settings（rules.yaml）
 
 Ratatui TUI ───────────────┘
@@ -25,17 +26,18 @@ Ratatui TUI ───────────────┘
 frontend/src/
 ├── App.tsx                    主界面编排
 ├── components/                标题栏、设置窗口和 UI 基础组件
-├── hooks/                     格式化、设置、主题、快捷键和窗口控制
-├── lib/tauri.ts               前端唯一的 Tauri IPC 封装
+├── hooks/                     格式化、设置动作拆分、桌面同步、文件导入导出、撤销栈、主题与快捷键
+├── lib/tauri/                 前端唯一的 Tauri IPC 领域封装（types/core/format/settings/desktop/files/index）
 └── test/                      Vitest 全局测试环境
 
 src-tauri/src/
 ├── commands.rs                Tauri command 边界
-├── user_settings.rs           rules.yaml、备份和旧 JSON 迁移
+├── file_io.rs                 显式纯文本文件读写（UTF-8、2 MiB 上限、符号链接/reparse point 拒绝、原子写）
+├── user_settings/             rules.yaml、备份、自定义预设 JSON 与旧 JSON 迁移
 ├── engine/
 │   ├── registry.rs             稳定 key、元数据、默认状态和依赖
 │   ├── pipeline.rs             唯一生产格式化入口
-│   ├── spans.rs                结构/语义 span 扫描与仲裁
+│   ├── spans/                  结构/语义 span 扫描与仲裁（mod/arbitrate/semantic/markdown/math_latex/tests）
 │   ├── protection.rs           Markdown、LaTeX、URL、邮箱和化学式保护
 │   ├── tokenizer.rs            字符分类和化学式识别
 │   ├── semantic_tokens.rs      单位与数学语义识别
@@ -58,7 +60,7 @@ src-tauri/src/
 ```text
 用户输入
   → App/hooks
-  → lib/tauri.ts
+  → lib/tauri/
   → commands::format_text / format_text_detailed
   → engine::format_text / format_text_detailed
   → FormatRequest（规则选择、字面量替换、字符转换）
@@ -125,9 +127,9 @@ GUI 静态帮助由 `HelpDialog` 提供，首次使用提示由 `useFirstRunNoti
 | 增加数值标点空格修复 | `engine/rule_impls.rs`、`engine/registry.rs`、`spacing.yaml`；默认关闭并补充数值/版本/IP/结构保护反例 |
 | 增加运行时替换/预设 | `engine/model.rs`、`engine/pipeline.rs`、`commands.rs`、`frontend/src/lib/tauri.ts` |
 | 增加简繁转换 | 已以 `opencc-fmmseg` 接入（`engine/pipeline.rs` + `simplified-trad-conversion` feature）；扩展语义或地区词需补 `docs/decisions/` 记录 |
-| 修改保护边界 | `engine/spans.rs`、`engine/protection.rs`、保护 fixture |
-| 优化 inline-code 扫描 | `engine/spans.rs::scan_inline_code_spans`、结构 span 回归测试 |
-| 优化 span 仲裁 | `engine/spans.rs::arbitrate_spans`、span 优先级回归测试 |
+| 修改保护边界 | `engine/spans/`、`engine/protection.rs`、保护 fixture |
+| 优化 inline-code 扫描 | `engine/spans/markdown.rs::scan_inline_code_spans`、结构 span 回归测试 |
+| 优化 span 仲裁 | `engine/spans/arbitrate.rs::arbitrate_spans`、span 优先级回归测试 |
 | 修改单位/数学识别 | `engine/semantic_tokens.rs`、`engine/unit_lexicon.rs` |
 | 修改前端格式化状态 | `frontend/src/hooks/useFormatter.ts`、`useInputFormatting.ts` |
 | 修改前端页面编排 | `frontend/src/hooks/useAppController.ts`、`frontend/src/App.tsx` |

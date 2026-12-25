@@ -3,15 +3,15 @@
   "scope": "e2e-development-dependencies-only",
   "accepted_advisories": [
     {
-      "id": "GHSA-jmr9-qjv8-65gv",
+      "id": "GHSA-42h4-gpjh-8xhf",
       "severity": "high",
-      "package": "extract-zip",
-      "affected_range": "<=2.0.1",
-      "dependency_chain": "@wdio/utils -> @puppeteer/browsers -> extract-zip",
-      "reason": "The compatible WebdriverIO 9/Tauri provider toolchain still resolves extract-zip 2.0.1. npm's available automatic fix is a breaking WebdriverIO 8 downgrade. Re-verified 2026-12-18: extract-zip 2.0.1 is still the latest published version; @puppeteer/browsers 3.3.3 removed extract-zip and @wdio/utils 10.2.0 depends on @puppeteer/browsers ^3.2.1, awaiting the WebdriverIO 10 upgrade window.",
+      "package": "domutils",
+      "affected_range": "<=4.0.2",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> domutils@3.2.2",
+      "reason": "Patched in domutils 4.1.2 (cross-major from 3.2.2). cheerio 1.2.0 is already the latest published version and constrains domutils to ^3.2.2; npm audit fix --force would downgrade @wdio/cli to 8.46.0. Per docs/upgrade-runbook.md §8.1, cross-major overrides are not applied.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "E2E runs use trusted repository-controlled inputs and CI artifacts are not treated as production data",
+        "E2E specs only query trusted repository-controlled app DOM, never untrusted external HTML",
         "npm install and audit commands use --ignore-scripts where applicable",
         "The E2E audit fails for any high/critical advisory not explicitly listed here"
       ],
@@ -20,17 +20,15 @@
       "tracking": "docs/decisions/wdio-transitive-dependencies.md"
     },
     {
-      "id": "GHSA-7pqw-9j4j-h8q3",
+      "id": "GHSA-qx47-vpjg-465w",
       "severity": "high",
-      "package": "extract-zip",
-      "affected_range": "<=2.0.1",
-      "dependency_chain": "@wdio/utils -> @puppeteer/browsers -> extract-zip",
-      "reason": "extract-zip 2.0.1 is the latest published version as of 2026-12-18; no patched version exists and npm's only automatic fix is a breaking WebdriverIO 8 downgrade. Same blocked dependency chain as GHSA-jmr9-qjv8-65gv; @puppeteer/browsers 3.3.3 removed extract-zip and @wdio/utils 10.2.0 upgraded to @puppeteer/browsers ^3.2.1, awaiting the WebdriverIO 10 upgrade window.",
+      "package": "domutils",
+      "affected_range": "<=4.0.2",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> domutils@3.2.2",
+      "reason": "Same upstream cheerio@1.2.0 -> domutils@^3.2.2 cross-major blocker as GHSA-42h4-gpjh-8xhf (patched in domutils 4.1.2).",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "E2E runs use trusted repository-controlled inputs and CI artifacts are not treated as production data",
-        "npm install and audit commands use --ignore-scripts where applicable",
-        "extract-zip only processes archives downloaded by @puppeteer/browsers from the pinned WebdriverIO toolchain, not arbitrary user-supplied archives",
+        "E2E specs only query trusted repository-controlled app DOM",
         "The E2E audit fails for any high/critical advisory not explicitly listed here"
       ],
       "owner": "CopyPolish maintainers",
@@ -38,16 +36,15 @@
       "tracking": "docs/decisions/wdio-transitive-dependencies.md"
     },
     {
-      "id": "GHSA-c475-qrg2-pj4r",
+      "id": "GHSA-f3vc-4w2g-4762",
       "severity": "high",
-      "package": "basic-ftp",
-      "affected_range": "<=6.2.0",
-      "dependency_chain": "proxy-agent -> pac-proxy-agent -> get-uri -> basic-ftp",
-      "reason": "Quadratic-time CPU denial of service in Client.list(). Re-verified 2026-12-18: get-uri 8.0.2 now allows basic-ftp ^6.2.4, but the WebdriverIO 9 chain (@puppeteer/browsers 2.13.2 -> proxy-agent 6.5.0 -> pac-proxy-agent 7.2.0) still constrains get-uri to ^6.0.1 (resolving get-uri 6.0.5 -> basic-ftp 5.3.1), so no same-major fix exists; a cross-major override is not accepted without a full provider regression (docs/upgrade-runbook.md §8.1).",
+      "package": "domutils",
+      "affected_range": "<=4.0.2",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> domutils@3.2.2",
+      "reason": "Same upstream cheerio@1.2.0 -> domutils@^3.2.2 cross-major blocker as GHSA-42h4-gpjh-8xhf (patched in domutils 4.1.2).",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "No E2E spec exercises the FTP/FTPS code path; basic-ftp is only reached through get-uri proxy resolution",
-        "E2E runs use trusted repository-controlled inputs and CI artifacts are not treated as production data",
+        "E2E specs only query trusted repository-controlled app DOM",
         "The E2E audit fails for any high/critical advisory not explicitly listed here"
       ],
       "owner": "CopyPolish maintainers",
@@ -55,32 +52,64 @@
       "tracking": "docs/decisions/wdio-transitive-dependencies.md"
     },
     {
-      "id": "GHSA-5pm8-86m8-9m6r",
-      "severity": "moderate",
-      "package": "basic-ftp",
-      "affected_range": "<=6.2.3",
-      "dependency_chain": "@puppeteer/browsers -> proxy-agent -> pac-proxy-agent -> get-uri -> basic-ftp",
-      "reason": "Same blocked WebdriverIO 9 chain as GHSA-c475-qrg2-pj4r (pac-proxy-agent 7.2.0 constrains get-uri to ^6.0.1 -> basic-ftp 5.3.1); no same-major fix exists.",
+      "id": "GHSA-5pwf-qwq7-cwxj",
+      "severity": "high",
+      "package": "domutils",
+      "affected_range": "<=4.0.2",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> domutils@3.2.2",
+      "reason": "Same upstream cheerio@1.2.0 -> domutils@^3.2.2 cross-major blocker as GHSA-42h4-gpjh-8xhf (patched in domutils 4.1.2).",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "No E2E spec exercises FTP/FTPS or MLSD directory listing",
-        "E2E runs use trusted repository-controlled inputs"
+        "E2E specs only query trusted repository-controlled app DOM",
+        "The E2E audit fails for any high/critical advisory not explicitly listed here"
       ],
       "owner": "CopyPolish maintainers",
       "review_after": "2027-03-31",
       "tracking": "docs/decisions/wdio-transitive-dependencies.md"
     },
     {
-      "id": "GHSA-r4jh-29pc-gfqr",
-      "severity": "moderate",
-      "package": "basic-ftp",
-      "affected_range": "<=6.2.2",
-      "dependency_chain": "@puppeteer/browsers -> proxy-agent -> pac-proxy-agent -> get-uri -> basic-ftp",
-      "reason": "Same blocked WebdriverIO 9 chain as GHSA-c475-qrg2-pj4r (pac-proxy-agent 7.2.0 constrains get-uri to ^6.0.1 -> basic-ftp 5.3.1); no same-major fix exists.",
+      "id": "GHSA-pvqx-4ghw-x6gp",
+      "severity": "high",
+      "package": "domutils",
+      "affected_range": "<=4.0.2",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> domutils@3.2.2",
+      "reason": "Same upstream cheerio@1.2.0 -> domutils@^3.2.2 cross-major blocker as GHSA-42h4-gpjh-8xhf (patched in domutils 4.1.2).",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "No E2E spec exercises FTP/FTPS or credentials containing CR/LF",
-        "E2E runs use trusted repository-controlled inputs"
+        "E2E specs only query trusted repository-controlled app DOM",
+        "The E2E audit fails for any high/critical advisory not explicitly listed here"
+      ],
+      "owner": "CopyPolish maintainers",
+      "review_after": "2027-03-31",
+      "tracking": "docs/decisions/wdio-transitive-dependencies.md"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "severity": "high",
+      "package": "domutils",
+      "affected_range": "<=4.0.2",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> domutils@3.2.2",
+      "reason": "Same upstream cheerio@1.2.0 -> domutils@^3.2.2 cross-major blocker as GHSA-42h4-gpjh-8xhf (patched in domutils 4.1.2).",
+      "scope": "E2E tooling; not included in production application or release assets",
+      "mitigations": [
+        "E2E specs never parse RSS/Atom feeds via getFeed()",
+        "The E2E audit fails for any high/critical advisory not explicitly listed here"
+      ],
+      "owner": "CopyPolish maintainers",
+      "review_after": "2027-03-31",
+      "tracking": "docs/decisions/wdio-transitive-dependencies.md"
+    },
+    {
+      "id": "GHSA-wp8c-jm64-5g84",
+      "severity": "high",
+      "package": "parse5",
+      "affected_range": ">=7.0.0 <=8.1.0",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> parse5@7.3.0",
+      "reason": "Patched in parse5 8.1.1 (cross-major from 7.3.0). cheerio 1.2.0 is already the latest published version and constrains parse5 to ^7.3.0; npm audit fix --force would downgrade @wdio/cli to 8.46.0.",
+      "scope": "E2E tooling; not included in production application or release assets",
+      "mitigations": [
+        "E2E specs only parse trusted local app DOM",
+        "The E2E audit fails for any high/critical advisory not explicitly listed here"
       ],
       "owner": "CopyPolish maintainers",
       "review_after": "2027-03-31",
@@ -91,8 +120,8 @@
       "severity": "moderate",
       "package": "css-what",
       "affected_range": ">=2.0.0 <8.1.0",
-      "dependency_chain": "webdriverio -> cheerio -> css-select -> css-what (6.2.2)",
-      "reason": "Patched in css-what 8.1.0 (cross-major from 6.2.2); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> css-select -> css-what@6.2.2",
+      "reason": "Patched in css-what 8.1.0 (cross-major from 6.2.2); blocked upstream by cheerio@1.2.0 -> css-select.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
         "E2E specs only evaluate static repository-controlled CSS selectors",
@@ -107,8 +136,8 @@
       "severity": "moderate",
       "package": "css-what",
       "affected_range": ">=3.0.0 <8.1.0",
-      "dependency_chain": "webdriverio -> cheerio -> css-select -> css-what (6.2.2)",
-      "reason": "Patched in css-what 8.1.0 (cross-major from 6.2.2); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> css-select -> css-what@6.2.2",
+      "reason": "Patched in css-what 8.1.0 (cross-major from 6.2.2); blocked upstream by cheerio@1.2.0 -> css-select.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
         "E2E specs only evaluate static repository-controlled CSS selectors",
@@ -123,8 +152,8 @@
       "severity": "moderate",
       "package": "css-what",
       "affected_range": ">=3.0.0 <8.1.0",
-      "dependency_chain": "webdriverio -> cheerio -> css-select -> css-what (6.2.2)",
-      "reason": "Patched in css-what 8.1.0 (cross-major from 6.2.2); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
+      "dependency_chain": "webdriverio@10.2.0 -> cheerio@1.2.0 -> css-select -> css-what@6.2.2",
+      "reason": "Patched in css-what 8.1.0 (cross-major from 6.2.2); blocked upstream by cheerio@1.2.0 -> css-select.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
         "E2E specs only evaluate static repository-controlled CSS selectors",
@@ -135,27 +164,12 @@
       "tracking": "docs/decisions/wdio-transitive-dependencies.md"
     },
     {
-      "id": "GHSA-3g3m-2fjr-6pw4",
+      "id": "GHSA-qxr8-q827-836c",
       "severity": "moderate",
       "package": "glob",
-      "affected_range": ">=9.0.0 <13.0.7",
-      "dependency_chain": "WebdriverIO 9 / mocha transitive glob (8.1.0 / 10.5.0)",
-      "reason": "Patched in glob 13.0.7+ (cross-major from 8.x/10.x); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
-      "scope": "E2E tooling; not included in production application or release assets",
-      "mitigations": [
-        "E2E glob patterns only match trusted local repository spec paths"
-      ],
-      "owner": "CopyPolish maintainers",
-      "review_after": "2027-03-31",
-      "tracking": "docs/decisions/wdio-transitive-dependencies.md"
-    },
-    {
-      "id": "GHSA-c6wh-w8c3-cv3g",
-      "severity": "moderate",
-      "package": "glob",
-      "affected_range": "<=14.0.5",
-      "dependency_chain": "WebdriverIO 9 / mocha transitive glob (8.1.0 / 10.5.0)",
-      "reason": "Patched in glob 14.0.6+ (cross-major from 8.x/10.x); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
+      "affected_range": ">=9.0.0 <=14.0.5",
+      "dependency_chain": "@wdio/mocha-framework@10.2.0 -> mocha -> glob@13.0.7",
+      "reason": "Patched in glob 14.0.6+ (cross-major from mocha's glob@13.0.7); blocked upstream by mocha.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
         "E2E glob patterns only match trusted local repository spec paths"
@@ -168,12 +182,12 @@
       "id": "GHSA-c859-jr93-m5j4",
       "severity": "moderate",
       "package": "minimatch",
-      "affected_range": ">=7.4.0 <=11.0.7",
-      "dependency_chain": "WebdriverIO 9 / mocha transitive minimatch (3.1.5 / 5.1.9 / 9.0.9)",
-      "reason": "Patched in minimatch 11.0.8+ (cross-major from 3.x/5.x/9.x); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
+      "affected_range": ">=7.0.0 <=11.0.7",
+      "dependency_chain": "@wdio/mocha-framework@10.2.0 / archiver -> readdir-glob -> minimatch",
+      "reason": "Patched in minimatch 11.0.8+ (cross-major for nested mocha/readdir-glob constraints); awaiting upstream mocha / readdir-glob release.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "E2E glob/minimatch patterns only match trusted local repository spec paths"
+        "E2E glob patterns only match trusted local repository paths"
       ],
       "owner": "CopyPolish maintainers",
       "review_after": "2027-03-31",
@@ -183,12 +197,12 @@
       "id": "GHSA-g3hv-75wg-m249",
       "severity": "moderate",
       "package": "minimatch",
-      "affected_range": ">=7.0.0 <11.0.1",
-      "dependency_chain": "WebdriverIO 9 / mocha transitive minimatch (3.1.5 / 5.1.9 / 9.0.9)",
-      "reason": "Patched in minimatch 11.0.1+ (cross-major from 3.x/5.x/9.x); deferred to WebdriverIO 10 upgrade window per docs/upgrade-runbook.md §8.1.",
+      "affected_range": ">=7.0.0 <=11.0.7",
+      "dependency_chain": "@wdio/mocha-framework@10.2.0 / archiver -> readdir-glob -> minimatch",
+      "reason": "Patched in minimatch 11.0.8+ (cross-major for nested mocha/readdir-glob constraints); awaiting upstream mocha / readdir-glob release.",
       "scope": "E2E tooling; not included in production application or release assets",
       "mitigations": [
-        "E2E glob/minimatch patterns only match trusted local repository spec paths"
+        "E2E glob patterns only match trusted local repository paths"
       ],
       "owner": "CopyPolish maintainers",
       "review_after": "2027-03-31",

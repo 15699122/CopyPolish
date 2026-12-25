@@ -4,6 +4,7 @@
 mod commands;
 mod desktop;
 pub mod engine;
+mod file_io;
 mod user_settings;
 
 #[cfg(all(feature = "e2e-wdio", feature = "e2e-webdriver"))]
@@ -13,8 +14,9 @@ compile_error!("e2e-wdio and e2e-webdriver cannot be enabled together");
 pub mod tui;
 
 pub fn run() {
-    let builder =
-        tauri::Builder::default().plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build());
 
     #[cfg(feature = "e2e-wdio")]
     let builder = builder
@@ -42,6 +44,10 @@ pub fn run() {
             commands::save_user_settings,
             commands::validate_replacements,
             commands::validate_user_preset_name,
+            commands::export_user_presets_json,
+            commands::import_user_presets_json,
+            commands::import_text_file,
+            commands::export_text_file,
             commands::get_desktop_runtime_status,
             commands::format_clipboard_now,
         ])

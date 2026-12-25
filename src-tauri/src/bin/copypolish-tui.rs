@@ -22,10 +22,20 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(cli::run_non_interactive(&parsed) as u8);
     }
 
-    // 交互模式：优先使用共享设置中的规则与最近输入（--no-config 时跳过）。
-    let shared = settings::load_shared(parsed.no_config);
+    // 交互模式：优先使用显式 --config 或共享设置中的规则与最近输入（--no-config 时跳过）。
+    let (shared, no_persist) = if let Some(config_path) = &parsed.config {
+        match settings::load_from_explicit_config(config_path) {
+            Ok(cfg) => (Some(cfg), true),
+            Err(error) => {
+                eprintln!("文案净排：{error}");
+                return std::process::ExitCode::from(cli::EXIT_ERROR as u8);
+            }
+        }
+    } else {
+        (settings::load_shared(parsed.no_config), parsed.no_config)
+    };
     if let Err(error) =
-        chinese_copywriting_formatter_lib::tui::run(App::with_config(shared, parsed.no_config))
+        chinese_copywriting_formatter_lib::tui::run(App::with_config(shared, no_persist))
     {
         eprintln!("文案净排：终端界面运行失败：{error}");
         return std::process::ExitCode::from(1);

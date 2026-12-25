@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Eraser } from "lucide-react";
+import { Check, Copy, Download, Eraser, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +16,11 @@ import { OutputDiffView } from "@/components/OutputDiffView";
 import { RuleHitSummary } from "@/components/RuleHitSummary";
 import { useAppController } from "@/hooks/useAppController";
 import { useFirstRunNotice } from "@/hooks/useFirstRunNotice";
+import {
+  builtinPresetOptionValue,
+  CUSTOM_PRESET_VALUE,
+  userPresetOptionValue,
+} from "@/lib/presets";
 import { isSettingsLoadNoticeAlert, settingsLoadNoticeText } from "@/lib/settingsLoadNotices";
 
 export const APP_NAME = "文案净排";
@@ -46,11 +51,21 @@ export default function App() {
     lastFormatDuration,
     input,
     onInputChange,
+    canUndo,
+    onUndoInput,
+    fileNotice,
+    isFileBusy,
+    onImportFile,
+    onExportFile,
     onFormatNow,
     outputMode,
     layoutMode,
     onOutputModeChange,
     onLayoutModeChange,
+    presets,
+    userPresets,
+    activePresetValue,
+    onQuickPresetChange,
     copied,
     copyOutput,
     copyAndClear,
@@ -107,6 +122,21 @@ export default function App() {
         </div>
       )}
 
+      {fileNotice && (
+        <div
+          className={
+            fileNotice.tone === "error"
+              ? "border-b border-destructive/30 bg-destructive/10 px-6 py-2 text-sm text-destructive"
+              : "border-b border-emerald-200 bg-emerald-50 px-6 py-2 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100"
+          }
+          role={fileNotice.tone === "error" ? "alert" : "status"}
+          aria-live="polite"
+          data-testid="file-transfer-notice"
+        >
+          {fileNotice.message}
+        </div>
+      )}
+
       {isDemoMode && (
         <div
           className="border-b border-sky-200 bg-sky-50 px-6 py-2 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100"
@@ -155,6 +185,52 @@ export default function App() {
         className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-5 py-2"
         data-testid="workspace-toolbar"
       >
+        <label className="prose-helper flex items-center gap-2 text-muted-foreground">
+          <span className="shrink-0 font-medium">当前预设</span>
+          <select
+            value={isDemoMode ? CUSTOM_PRESET_VALUE : activePresetValue}
+            onChange={(event) => onQuickPresetChange(event.target.value)}
+            disabled={isDemoMode || (presets.length === 0 && userPresets.length === 0)}
+            title={
+              isDemoMode
+                ? "演示模式不提供预设切换（需桌面版 Rust 引擎）"
+                : "快速切换排版预设"
+            }
+            data-testid="preset-toolbar"
+            aria-label="当前预设"
+            className="h-8 max-w-44 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          >
+            {isDemoMode ? (
+              <option value={CUSTOM_PRESET_VALUE}>演示模式不可用</option>
+            ) : (
+              <>
+                {activePresetValue === CUSTOM_PRESET_VALUE && (
+                  <option value={CUSTOM_PRESET_VALUE} disabled>
+                    自定义
+                  </option>
+                )}
+                {presets.length > 0 && (
+                  <optgroup label="内置预设">
+                    {presets.map((preset) => (
+                      <option key={preset.key} value={builtinPresetOptionValue(preset.key)}>
+                        {preset.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {userPresets.length > 0 && (
+                  <optgroup label="我的预设">
+                    {userPresets.map((preset) => (
+                      <option key={preset.name} value={userPresetOptionValue(preset.name)}>
+                        {preset.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            )}
+          </select>
+        </label>
         <label className="prose-helper flex items-center gap-2 text-muted-foreground">
           <span className="shrink-0 font-medium">输出模式</span>
           <select
@@ -212,20 +288,50 @@ export default function App() {
                 输入或粘贴中文原文，{manualMode ? "手动模式下需要主动触发排版" : "排版结果会跟随输入自动更新"}
               </CardDescription>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              data-testid="clear-input"
-              onClick={onClear}
-              className="shrink-0"
-            >
-              {cleared ? (
-                <Check className="h-4 w-4 text-green-600" />
-              ) : (
-                <Eraser className="h-4 w-4" />
-              )}
-              清空输入
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="import-file"
+                disabled={isDemoMode || isFileBusy}
+                onClick={() => void onImportFile()}
+                title={
+                  isDemoMode
+                    ? "演示模式不支持本地文件导入（需桌面版）"
+                    : "从本地导入纯文本文件（最大 2 MiB，UTF-8）"
+                }
+                className="shrink-0"
+              >
+                <Upload className="h-4 w-4" />
+                导入文件
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="undo-input"
+                disabled={!canUndo}
+                onClick={onUndoInput}
+                title="撤销上次清空或大段输入变更（仅内存保留，不落盘）"
+                className="shrink-0"
+              >
+                <RotateCcw className="h-4 w-4" />
+                撤销
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="clear-input"
+                onClick={onClear}
+                className="shrink-0"
+              >
+                {cleared ? (
+                  <Check className="h-4 w-4 text-green-600" />
+                ) : (
+                  <Eraser className="h-4 w-4" />
+                )}
+                清空输入
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 px-5">
             <Textarea
@@ -270,6 +376,21 @@ export default function App() {
               </CardDescription>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="export-file"
+                disabled={isDemoMode || isFileBusy || !output}
+                onClick={() => void onExportFile()}
+                title={
+                  isDemoMode
+                    ? "演示模式不支持本地文件导出（需桌面版）"
+                    : "将排版结果导出为本地纯文本文件（最大 2 MiB，UTF-8）"
+                }
+              >
+                <Download className="h-4 w-4" />
+                导出文件
+              </Button>
               <Button
                 variant={diffHighlight && !isDemoMode ? "secondary" : "ghost"}
                 size="sm"

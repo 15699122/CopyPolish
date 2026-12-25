@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useMemo, useRef, type RefObject } from "react";
 
 import {
   DEFAULT_GLOBAL_HOTKEY_SETTINGS,
   DEFAULT_TRAY_SETTINGS,
-  getDesktopRuntimeStatus,
   isDefaultGlobalHotkeySettings,
   isDefaultTraySettings,
   isTauri,
@@ -34,10 +33,17 @@ import {
   type UserSettings,
 } from "@/lib/tauri";
 
+import {
+  CUSTOM_PRESET_VALUE,
+  findActivePresetValue,
+  userPresetToPreset,
+} from "@/lib/presets";
 import { useClearFeedback } from "./useClearFeedback";
 import { useClipboardFormatToast } from "./useClipboardFormatToast";
 import { useClipboardStatus } from "./useClipboardStatus";
+import { useDesktopSync } from "./useDesktopSync";
 import { useDiffHighlightPreference } from "./useDiffHighlightPreference";
+import { useFileTransfer, type FileTransferNotice } from "./useFileTransfer";
 import { useFormatter } from "./useFormatter";
 import { useInputFormatting } from "./useInputFormatting";
 import { useRuleCatalog } from "./useRuleCatalog";
@@ -89,6 +95,7 @@ export interface SettingsDialogProps {
   onApplyPreset: (preset: Preset) => void;
   onSaveUserPreset: (name: string) => void;
   onDeleteUserPreset: (name: string) => void;
+  onImportUserPresets: (mergedPresets: UserPreset[]) => void;
   restoreLastInput: boolean;
   onRestoreLastInputChange: (enabled: boolean) => void;
   onClearSavedInput: () => void;
@@ -121,11 +128,21 @@ export interface UseAppControllerResult {
   lastFormatDuration: number | null;
   input: string;
   onInputChange: (input: string) => void;
+  canUndo: boolean;
+  onUndoInput: () => void;
+  fileNotice: FileTransferNotice | null;
+  isFileBusy: boolean;
+  onImportFile: () => Promise<void>;
+  onExportFile: () => Promise<void>;
   onFormatNow: () => void;
   outputMode: OutputMode;
   layoutMode: LayoutMode;
   onOutputModeChange: (mode: OutputMode) => void;
   onLayoutModeChange: (mode: LayoutMode) => void;
+  presets: Preset[];
+  userPresets: UserPreset[];
+  activePresetValue: string;
+  onQuickPresetChange: (value: string) => void;
   copied: boolean;
   copyOutput: () => void;
   copyAndClear: () => Promise<void>;
@@ -149,13 +166,6 @@ export function useAppController(): UseAppControllerResult {
   const diffHighlightPref = useDiffHighlightPreference();
   const isDemoMode = !isTauri();
   const clipboardToast = useClipboardFormatToast();
-  const [desktopRuntimeStatus, setDesktopRuntimeStatus] = useState<DesktopRuntimeStatus>({
-    trayActive: false,
-    trayError: null,
-    hotkeyStatus: "disabled",
-    hotkeyBinding: null,
-    hotkeyError: null,
-  });
 
   // ---- 2. 格式化 ----
   const rulesRef = useRef<Rule[]>([]);
@@ -281,7 +291,10 @@ export function useAppController(): UseAppControllerResult {
 
   // ---- 9. 清空反馈 ----
   const clear = useClearFeedback({
-    clearInput: () => input.setInput(""),
+    clearInput: () => {
+      input.recordClearSnapshot();
+      input.setInput("");
+    },
     clearOutput: formatter.clearOutput,
     cancelFormat: formatter.cancelFormat,
     clearError: formatter.clearError,
@@ -310,32 +323,69 @@ export function useAppController(): UseAppControllerResult {
     uiScale: settings.uiScale,
   });
 
-  // ---- 11. 窗口控制与桌面运行态刷新 ----
+  // ---- 11. 窗口控制、桌面运行态刷新与托盘预设单向同步 ----
   const windowControls = useWindowControls({ onError: formatter.reportError });
-  useEffect(() => {
-    if (isDemoMode) return;
-    let active = true;
-    const refresh = () => {
-      void getDesktopRuntimeStatus()
-        .then((status) => {
-          if (active) setDesktopRuntimeStatus(status);
-        })
-        .catch(() => {
-          // 忽略运行态读取异常，避免影响主编辑流程。
-        });
-    };
-    refresh();
-    if (persistence.settingsStatus === "saved" || dialog.open) {
-      const timer = window.setTimeout(refresh, 150);
-      return () => {
-        active = false;
-        window.clearTimeout(timer);
-      };
-    }
-    return () => {
-      active = false;
-    };
-  }, [isDemoMode, persistence.settingsStatus, dialog.open]);
+  const desktopRuntimeStatus = useDesktopSync({
+    isDemoMode,
+    settingsStatus: persistence.settingsStatus,
+    dialogOpen: dialog.open,
+    outputMode: settings.outputMode,
+    conversionAvailable: settings.buildCapabilities.simplifiedTradConversion,
+    getCurrentInput: () => inputRef.current,
+    cancelScheduledPersist: persistence.cancelScheduledPersist,
+    setEnabled: settings.setEnabled,
+    setReplacements: settings.setReplacements,
+    setConversion: settings.setConversion,
+    scheduleFormat: formatter.scheduleFormat,
+  });
+
+  // ---- 11.5 显式纯文本文件导入/导出 ----
+  const fileTransfer = useFileTransfer({
+    isDemoMode,
+    output: formatter.output,
+    recordUndoSnapshot: input.recordClearSnapshot,
+    onApplyImportedText: input.onInputChange,
+  });
+
+  const activePresetValue = useMemo(
+    () =>
+      findActivePresetValue({
+        enabled: settings.enabled,
+        replacements: settings.replacements,
+        conversion: effectiveConversion,
+        rules: rules.rules,
+        presets: rules.presets,
+        userPresets: settings.userPresets,
+        conversionAvailable: settings.buildCapabilities.simplifiedTradConversion,
+      }),
+    [
+      effectiveConversion,
+      rules.presets,
+      rules.rules,
+      settings.buildCapabilities.simplifiedTradConversion,
+      settings.enabled,
+      settings.replacements,
+      settings.userPresets,
+    ],
+  );
+
+  const onQuickPresetChange = useCallback(
+    (value: string) => {
+      if (value === CUSTOM_PRESET_VALUE) return;
+      if (value.startsWith("builtin:")) {
+        const key = value.slice("builtin:".length);
+        const target = rules.presets.find((preset) => preset.key === key);
+        if (target) actions.onApplyPreset(target);
+        return;
+      }
+      if (value.startsWith("user:")) {
+        const name = value.slice("user:".length);
+        const target = settings.userPresets.find((preset) => preset.name === name);
+        if (target) actions.onApplyPreset(userPresetToPreset(target));
+      }
+    },
+    [actions.onApplyPreset, rules.presets, settings.userPresets],
+  );
 
   // ---- 12. 快捷键 ----
   const formatNow = useCallback(() => {
@@ -445,6 +495,7 @@ export function useAppController(): UseAppControllerResult {
       onApplyPreset: actions.onApplyPreset,
       onSaveUserPreset: actions.onSaveUserPreset,
       onDeleteUserPreset: actions.onDeleteUserPreset,
+      onImportUserPresets: actions.onImportUserPresets,
       outputMode: settings.outputMode,
       layoutMode: settings.layoutMode,
       onOutputModeChange: actions.onOutputModeChange,
@@ -498,6 +549,7 @@ export function useAppController(): UseAppControllerResult {
       actions.onApplyPreset,
       actions.onSaveUserPreset,
       actions.onDeleteUserPreset,
+      actions.onImportUserPresets,
       settings.outputMode,
       settings.layoutMode,
       actions.onOutputModeChange,
@@ -549,11 +601,23 @@ export function useAppController(): UseAppControllerResult {
     lastFormatDuration: formatter.lastFormatDuration,
     input: input.input,
     onInputChange: input.onInputChange,
+    canUndo: input.canUndo,
+    onUndoInput: () => {
+      input.onUndoInput();
+    },
+    fileNotice: fileTransfer.fileNotice,
+    isFileBusy: fileTransfer.isFileBusy,
+    onImportFile: fileTransfer.onImportFile,
+    onExportFile: fileTransfer.onExportFile,
     onFormatNow: formatNow,
     outputMode: settings.outputMode,
     layoutMode: settings.layoutMode,
     onOutputModeChange: actions.onOutputModeChange,
     onLayoutModeChange: actions.onLayoutModeChange,
+    presets: rules.presets,
+    userPresets: settings.userPresets,
+    activePresetValue,
+    onQuickPresetChange,
     copied: clipboard.copied,
     copyOutput: clipboard.copy,
     copyAndClear,

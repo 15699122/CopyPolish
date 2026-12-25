@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => {
   ];
   return {
     rules,
+    isTauri: vi.fn(() => false),
     formatText: vi.fn(),
     getRules: vi.fn(),
     getEnabledDefaults: vi.fn(),
@@ -42,13 +43,18 @@ const mocks = vi.hoisted(() => {
     saveUserSettings: vi.fn(),
     getAppVersion: vi.fn(),
     getBuildCapabilities: vi.fn(),
+    importTextFile: vi.fn(),
+    exportTextFile: vi.fn(),
+    onSettingsSyncedFromTray: vi.fn(
+      async (_handler: (snapshot: import("@/lib/tauri").TraySyncedSettings) => void) => () => {},
+    ),
   };
 });
 
 const clipboardWriteText = vi.fn();
 
 vi.mock("@/lib/tauri", () => ({
-  isTauri: () => false,
+  isTauri: () => mocks.isTauri(),
   formatText: mocks.formatText,
   formatTextDetailed: async (req: unknown) => {
     const text = await mocks.formatText(req);
@@ -69,6 +75,8 @@ vi.mock("@/lib/tauri", () => ({
   saveUserSettings: mocks.saveUserSettings,
   getAppVersion: mocks.getAppVersion,
   getBuildCapabilities: mocks.getBuildCapabilities,
+  importTextFile: mocks.importTextFile,
+  exportTextFile: mocks.exportTextFile,
   normalizeCommandError: (cause: unknown) => ({
     code: "internal",
     message: cause instanceof Error ? cause.message : "操作失败，请检查输入后重试。",
@@ -102,6 +110,7 @@ vi.mock("@/lib/tauri", () => ({
     hotkeyError: null,
   })),
   onClipboardFormatResult: vi.fn(async () => () => {}),
+  onSettingsSyncedFromTray: mocks.onSettingsSyncedFromTray,
 }));
 
 // 默认排版实现：模拟引擎输出，便于断言防抖后的结果。
@@ -144,10 +153,13 @@ beforeEach(() => {
     value: { writeText: clipboardWriteText },
   });
   vi.clearAllMocks();
+  mocks.isTauri.mockReturnValue(false);
+  mocks.onSettingsSyncedFromTray.mockImplementation(async () => () => {});
   clipboardWriteText.mockResolvedValue(undefined);
   window.localStorage.clear();
   mocks.getRules.mockResolvedValue(mocks.rules);
   mocks.getEnabledDefaults.mockResolvedValue(["rule-a", "rule-b"]);
+  mocks.getPresets.mockResolvedValue([]);
   mocks.getUserSettings.mockResolvedValue(null);
   mocks.saveUserSettings.mockResolvedValue(undefined);
   mocks.getAppVersion.mockResolvedValue("0.5.0-test");
@@ -1107,5 +1119,238 @@ describe("快捷键配置", () => {
       await Promise.resolve();
     });
     expect(input).toHaveValue("");
+  });
+});
+
+describe("主工具栏快捷预设与托盘同步", () => {
+  it("演示模式下主工具栏预设选择器呈禁用态", async () => {
+    await setup();
+    const select = screen.getByTestId("preset-toolbar") as HTMLSelectElement;
+    expect(select).toBeDisabled();
+    expect(select.value).toBe("__custom__");
+  });
+
+  it("桌面模式下可在主工具栏切换内置与自定义预设，并在偏离预设时显示自定义态", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `结果:${t}`);
+    mocks.getPresets.mockResolvedValue([
+      {
+        key: "copywriting",
+        name: "中文文案",
+        description: "默认规则",
+        selection: { mode: "defaults" },
+        replacements: [],
+        conversion: "none",
+      },
+      {
+        key: "technical-docs",
+        name: "技术文档",
+        description: "技术规则",
+        selection: { mode: "only", keys: ["rule-a", "rule-c"] },
+        replacements: [],
+        conversion: "none",
+      },
+    ]);
+    mocks.getUserSettings.mockResolvedValue({
+      enabled: ["rule-a", "rule-b"],
+      last_input: "",
+      theme: "system",
+      font: "system",
+      editor_font_size: "normal",
+      ui_scale: "normal",
+      notices: [],
+      replacements: [],
+      conversion: "none",
+      user_presets: [
+        {
+          name: "我的规范",
+          enabled: ["rule-b"],
+          replacements: [{ from: "旧词", to: "新词", active: true }],
+          conversion: "s2twp",
+        },
+      ],
+      shortcuts: {
+        enabled: true,
+        bindings: {
+          format_now: "CtrlOrCmd+Enter",
+          copy_output: "CtrlOrCmd+Shift+KeyC",
+          open_settings: "CtrlOrCmd+Comma",
+        },
+      },
+      restore_last_input: false,
+    });
+
+    const { user } = await setup();
+    const select = screen.getByTestId("preset-toolbar") as HTMLSelectElement;
+    expect(select).toBeEnabled();
+    expect(select.value).toBe("builtin:copywriting");
+
+    await user.selectOptions(select, "user:我的规范");
+    expect(select.value).toBe("user:我的规范");
+    await waitFor(() => {
+      const lastSaved = mocks.saveUserSettings.mock.calls.at(-1)?.[0] as
+        | { enabled?: string[]; conversion?: string }
+        | undefined;
+      expect(lastSaved?.enabled).toEqual(["rule-b"]);
+      expect(lastSaved?.conversion).toBe("s2twp");
+    });
+  });
+
+  it("收到托盘同步事件后更新工具栏预设显示且不触发 saveUserSettings 回写", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `结果:${t}`);
+    let trayHandler: ((snapshot: import("@/lib/tauri").TraySyncedSettings) => void) | undefined;
+    mocks.onSettingsSyncedFromTray.mockImplementation(async (handler) => {
+      trayHandler = handler;
+      return () => {};
+    });
+    mocks.getPresets.mockResolvedValue([
+      {
+        key: "copywriting",
+        name: "中文文案",
+        description: "默认规则",
+        selection: { mode: "defaults" },
+        replacements: [],
+        conversion: "none",
+      },
+      {
+        key: "technical-docs",
+        name: "技术文档",
+        description: "技术规则",
+        selection: { mode: "only", keys: ["rule-a", "rule-c"] },
+        replacements: [],
+        conversion: "none",
+      },
+    ]);
+
+    await setup();
+    mocks.saveUserSettings.mockClear();
+    const select = screen.getByTestId("preset-toolbar") as HTMLSelectElement;
+    expect(select.value).toBe("builtin:copywriting");
+
+    act(() => {
+      trayHandler?.({
+        enabled: ["rule-a", "rule-c"],
+        replacements: [],
+        conversion: "none",
+      });
+    });
+
+    await waitFor(() => {
+      expect(select.value).toBe("builtin:technical-docs");
+    });
+    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+
+    // 偏离所有预设时显示“自定义”态
+    act(() => {
+      trayHandler?.({
+        enabled: ["rule-c"],
+        replacements: [],
+        conversion: "none",
+      });
+    });
+    await waitFor(() => {
+      expect(select.value).toBe("__custom__");
+    });
+    expect(mocks.saveUserSettings).not.toHaveBeenCalled();
+  });
+
+  it("清空输入与复制并清空后可通过纯内存撤销按钮恢复，且不落盘历史栈", async () => {
+    mockFormat((t) => `排版:${t}`);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const { user } = await setup();
+    const textarea = screen.getByTestId("input-textarea") as HTMLTextAreaElement;
+    const undoButton = screen.getByTestId("undo-input");
+    expect(undoButton).toBeDisabled();
+
+    // 输入内容后点击「清空输入」，再点击「撤销」恢复
+    await user.type(textarea, "重要原文");
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:重要原文"));
+
+    await user.click(screen.getByTestId("clear-input"));
+    expect(textarea).toHaveValue("");
+    expect(undoButton).toBeEnabled();
+
+    await user.click(undoButton);
+    expect(textarea).toHaveValue("重要原文");
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:重要原文"));
+
+    // 点击「复制并清空」后同样可通过「撤销」恢复
+    await user.click(screen.getByTestId("copy-and-clear"));
+    await waitFor(() => expect(textarea).toHaveValue(""));
+    expect(undoButton).toBeEnabled();
+
+    await user.click(undoButton);
+    expect(textarea).toHaveValue("重要原文");
+
+    // 撤销栈纯驻留内存：绝不写入 localStorage，也绝不把正文写入 rules.yaml（隐私默认关闭）
+    expect(setItemSpy).not.toHaveBeenCalled();
+    for (const call of mocks.saveUserSettings.mock.calls) {
+      const saved = call[0] as { last_input?: string };
+      expect(saved.last_input).toBe("");
+    }
+    setItemSpy.mockRestore();
+  });
+});
+
+describe("显式文件导入与导出", () => {
+  it("演示模式下导入与导出文件按钮均呈禁用态", async () => {
+    await setup();
+    expect(screen.getByTestId("import-file")).toBeDisabled();
+    expect(screen.getByTestId("export-file")).toBeDisabled();
+  });
+
+  it("桌面模式下导入文件会压入内存撤销栈，导出按钮随输出状态启用，取消对话框不报错", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mockFormat((t) => `排版:${t}`);
+    mocks.importTextFile
+      .mockResolvedValueOnce({ cancelled: true, content: null, fileName: null })
+      .mockResolvedValueOnce({ cancelled: false, content: "导入的新正文", fileName: "draft.md" });
+    mocks.exportTextFile
+      .mockResolvedValueOnce({ cancelled: true, fileName: null })
+      .mockResolvedValueOnce({ cancelled: false, fileName: "formatted.md" });
+
+    const { user } = await setup();
+    const textarea = screen.getByTestId("input-textarea") as HTMLTextAreaElement;
+    const importBtn = screen.getByTestId("import-file");
+    const exportBtn = screen.getByTestId("export-file");
+    expect(importBtn).toBeEnabled();
+    expect(exportBtn).toBeDisabled();
+
+    // 先输入一段原有内容
+    await user.type(textarea, "原始草稿");
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:原始草稿"));
+    expect(exportBtn).toBeEnabled();
+
+    // 取消导入：不改变输入，也不显示提示或错误
+    await user.click(importBtn);
+    expect(textarea).toHaveValue("原始草稿");
+    expect(screen.queryByTestId("file-transfer-notice")).toBeNull();
+
+    // 确认导入：更新正文、展示导入提示，并可通过「撤销」恢复原始草稿
+    await user.click(importBtn);
+    await waitFor(() => expect(textarea).toHaveValue("导入的新正文"));
+    await waitFor(() => expect(screen.getByTestId("output-scroller")).toHaveTextContent("排版:导入的新正文"));
+    expect(screen.getByTestId("file-transfer-notice")).toHaveTextContent("已导入文件：draft.md");
+
+    // 取消导出与成功导出
+    await user.click(exportBtn);
+    expect(mocks.exportTextFile).toHaveBeenCalledWith("排版:导入的新正文");
+    await user.click(exportBtn);
+    await waitFor(() =>
+      expect(screen.getByTestId("file-transfer-notice")).toHaveTextContent("已导出文件：formatted.md"),
+    );
+
+    // 点击撤销恢复导入前的原始草稿
+    const undoBtn = screen.getByTestId("undo-input");
+    expect(undoBtn).toBeEnabled();
+    await user.click(undoBtn);
+    expect(textarea).toHaveValue("原始草稿");
   });
 });

@@ -172,6 +172,32 @@ fn roundtrip_preserves_fields() {
 }
 
 #[test]
+fn regional_conversion_modes_roundtrip_in_yaml() {
+    for mode in [
+        CharacterConversion::SimplifiedToTaiwanWithPhrases,
+        CharacterConversion::TaiwanToSimplifiedWithPhrases,
+        CharacterConversion::SimplifiedToHongKong,
+    ] {
+        let path = temp_settings_file(&format!("regional-{}", mode.as_str()));
+        let settings = UserSettings {
+            conversion: mode,
+            ..UserSettings::default()
+        };
+        save_to(&path, &settings).expect("save regional conversion should succeed");
+        let raw = fs::read_to_string(&path).expect("settings file must be readable");
+        assert!(
+            raw.contains(&format!("conversion: {}", mode.as_str())),
+            "expected conversion key {} in yaml:\n{raw}",
+            mode.as_str()
+        );
+        let loaded = load_from(&path).expect("load regional conversion should succeed");
+        assert_eq!(loaded.conversion, mode);
+        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(backup_path_for(&path));
+    }
+}
+
+#[test]
 fn second_save_creates_backup_of_previous_settings() {
     let path = temp_settings_file("backup");
     let backup = backup_path_for(&path);

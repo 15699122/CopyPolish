@@ -30,7 +30,8 @@
 24. [decisions/fullwidth-ascii.md](decisions/fullwidth-ascii.md)：全角 ASCII 转半角的有限映射、职责边界和 NFKC 限制。
 25. [archive/decisions/e2e-provider-selection.md](archive/decisions/e2e-provider-selection.md)：E2E provider 选型决策（已归档，仅保留选型依据）；
 26. [validation/windows.md](validation/windows.md)：Windows 平台验证队列、验证清单、状态标记与每次结果记录；
-27. [development/cross-platform-validation.md](development/cross-platform-validation.md)：跨平台开发与 Windows 验证工作流、状态模型、同步规则、延后验证机制与 Computer Use 故障处理。
+27. [development/cross-platform-validation.md](development/cross-platform-validation.md)：跨平台开发与 Windows 验证工作流、状态模型、同步规则、延后验证机制与 Computer Use 故障处理；
+28. [integrations.md](integrations.md)：`pre-commit`、GitHub Actions / GitLab CI、VS Code 与 Obsidian 开发者生态集成指南。
 
 ## 文档职责
 
@@ -42,6 +43,7 @@
 | `architecture.md` | 当前架构、模块边界和修改入口 | 架构变化时 |
 | `testing.md` | 测试策略、功能映射和测试规范 | 测试结构或门禁变化时 |
 | `development.md` | 开发快速入口、工具链、命令和工程约束 | 工具链或常用命令变化时 |
+| `integrations.md` | `pre-commit`、GitHub Actions / GitLab CI、VS Code 与 Obsidian 集成模板 | CLI 参数、Release 资产或钩子配置变化时 |
 | `development/cross-platform-validation.md` | 跨平台开发与 Windows 验证工作流、验证状态模型、同步规则、延后验证机制与 Computer Use 故障处理 | 验证流程、状态模型、同步、延后验证或 Computer Use 处理规则变化时 |
 | `roadmap.md` | 尚未完成的开发工作及其验收标准 | 优先级或任务状态变化时 |
 | `release/manual-release.md` | 与版本无关、可重复执行的发布步骤 | 发布流程、脚本或资产变化时 |

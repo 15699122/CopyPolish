@@ -22,6 +22,11 @@ pub enum CommandErrorCode {
     RegexTooComplex,
     TooManyRegexReplacements,
     InvalidPresetName,
+    InvalidPresetImport,
+    FileTooLarge,
+    FileInvalidUtf8,
+    FilePathUnsafe,
+    FileIoFailed,
     SettingsTooLarge,
     SettingsInvalid,
     SettingsPermissionDenied,
@@ -345,6 +350,39 @@ pub fn validate_user_preset_name(
         .map_err(|msg| CommandError::new(CommandErrorCode::InvalidPresetName, msg))
 }
 
+fn map_preset_bundle_error(error: crate::user_settings::PresetBundleError) -> CommandError {
+    use crate::user_settings::PresetBundleError;
+    match error {
+        PresetBundleError::TooLarge(msg) => CommandError::new(CommandErrorCode::InputTooLarge, msg),
+        PresetBundleError::InvalidRegex(msg) => {
+            CommandError::new(CommandErrorCode::InvalidRegex, msg)
+        }
+        PresetBundleError::InvalidJson(msg)
+        | PresetBundleError::InvalidPreset(msg)
+        | PresetBundleError::LimitExceeded(msg) => {
+            CommandError::new(CommandErrorCode::InvalidPresetImport, msg)
+        }
+    }
+}
+
+/// 导出自定义预设为版本化 JSON（仅包含预设定义，绝不含正文或个人设置）。
+#[tauri::command]
+pub fn export_user_presets_json(
+    presets: Vec<crate::user_settings::UserPreset>,
+) -> Result<String, CommandError> {
+    crate::user_settings::export_user_presets_json(&presets).map_err(map_preset_bundle_error)
+}
+
+/// 导入并校验自定义预设 JSON，与现有预设合并（重名跳过不覆盖）。
+#[tauri::command]
+pub fn import_user_presets_json(
+    json: String,
+    existing: Vec<crate::user_settings::UserPreset>,
+) -> Result<crate::user_settings::PresetImportResult, CommandError> {
+    crate::user_settings::import_user_presets_json(&json, &existing)
+        .map_err(map_preset_bundle_error)
+}
+
 /// get_rules() -> Vec<RuleMeta>
 /// 注册表内置规则元数据。
 #[tauri::command]
@@ -370,4 +408,97 @@ pub fn get_enabled_defaults() -> Result<Vec<String>, String> {
 #[tauri::command]
 pub fn get_presets() -> Result<Vec<engine::Preset>, String> {
     Ok(engine::presets())
+}
+
+fn map_file_io_error(error: crate::file_io::FileIoError) -> CommandError {
+    use crate::file_io::FileIoError;
+    match error {
+        FileIoError::TooLarge => CommandError::new(
+            CommandErrorCode::FileTooLarge,
+            "文件超过允许大小（2 MiB）。",
+        ),
+        FileIoError::InvalidUtf8 => CommandError::new(
+            CommandErrorCode::FileInvalidUtf8,
+            "文件不是有效的 UTF-8 纯文本，已拒绝导入。",
+        ),
+        FileIoError::PathUnsafe => CommandError::new(
+            CommandErrorCode::FilePathUnsafe,
+            "目标路径不安全（符号链接或非普通文件），已拒绝读写。",
+        ),
+        FileIoError::IoFailed(_) => CommandError::new(
+            CommandErrorCode::FileIoFailed,
+            "文件读写失败，请检查权限或路径后重试。",
+        ),
+    }
+}
+
+/// 弹出原生打开对话框并由 Rust 后端安全读取 UTF-8 纯文本文件（最大 2 MiB）。
+#[tauri::command]
+pub async fn import_text_file(
+    app: tauri::AppHandle,
+) -> Result<crate::file_io::ImportTextFileResult, CommandError> {
+    use tauri_plugin_dialog::DialogExt;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("导入纯文本文件")
+            .add_filter("纯文本与标记文档", crate::file_io::TEXT_FILE_EXTENSIONS)
+            .blocking_pick_file();
+
+        let Some(file_path) = picked else {
+            return Ok(crate::file_io::ImportTextFileResult::cancelled());
+        };
+        let path = file_path
+            .into_path()
+            .map_err(|_| map_file_io_error(crate::file_io::FileIoError::PathUnsafe))?;
+        let (content, file_name) =
+            crate::file_io::read_text_file(&path).map_err(map_file_io_error)?;
+        Ok(crate::file_io::ImportTextFileResult {
+            cancelled: false,
+            content: Some(content),
+            file_name,
+        })
+    })
+    .await
+    .map_err(|_| CommandError::new(CommandErrorCode::FileIoFailed, "文件导入任务异常中断。"))?
+}
+
+/// 弹出原生保存对话框并由 Rust 后端原子写入 UTF-8 纯文本文件（最大 2 MiB）。
+#[tauri::command]
+pub async fn export_text_file(
+    app: tauri::AppHandle,
+    content: String,
+) -> Result<crate::file_io::ExportTextFileResult, CommandError> {
+    use tauri_plugin_dialog::DialogExt;
+
+    if content.len() as u64 > crate::file_io::MAX_TEXT_FILE_BYTES {
+        return Err(map_file_io_error(crate::file_io::FileIoError::TooLarge));
+    }
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("导出排版结果")
+            .set_file_name("formatted.md")
+            .add_filter("纯文本与标记文档", crate::file_io::TEXT_FILE_EXTENSIONS)
+            .blocking_save_file();
+
+        let Some(file_path) = picked else {
+            return Ok(crate::file_io::ExportTextFileResult::cancelled());
+        };
+        let path = file_path
+            .into_path()
+            .map_err(|_| map_file_io_error(crate::file_io::FileIoError::PathUnsafe))?;
+        let file_name =
+            crate::file_io::write_text_file_atomic(&path, &content).map_err(map_file_io_error)?;
+        Ok(crate::file_io::ExportTextFileResult {
+            cancelled: false,
+            file_name,
+        })
+    })
+    .await
+    .map_err(|_| CommandError::new(CommandErrorCode::FileIoFailed, "文件导出任务异常中断。"))?
 }

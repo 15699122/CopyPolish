@@ -4,6 +4,40 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+### Added
+
+- 阶段 4B 开发者生态集成：
+  - 新增根目录 `.pre-commit-hooks.yaml`（采用 `language: system` 调用 PATH 中的 `copypolish-tui`，提供 `copypolish-check` 与 `copypolish-fix` 两个钩子，默认匹配仓库支持的 7 种文本扩展名并支持通过 `args` 追加 `--config`/`--preset`/`--conversion`），并补充 `tests/test_pre_commit_hooks.py` 校验语法、必需字段、扩展名正则与 CLI 参数一致性；
+  - 新增 `docs/integrations.md`（同步在 `README.md` 与 `docs/README.md` 添加导航入口），提供项目级 `rules.yaml` + `pre-commit`、GitHub Actions / GitLab CI（含 `SHA256SUMS` 校验与 `--stats=json`）、VS Code Tasks 与 Obsidian Shell Commands 集成模板。
+- 阶段 4A CLI 参数对等补齐与子模块拆分：
+  - 为 `copypolish-tui` 补齐 `--config <路径>`（严格加载项目级 `rules.yaml`，复用符号链接/Windows reparse point 拒绝、2 MiB 上限与 YAML 校验，缺失或非法直接退出码 `2` 且与 `--no-config` 互斥）、`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>`（`--no-default-features` 构建下传入非 `none` 直接报错退出 `2`）、`--list-rules[=<text|json>]` / `--list-presets[=<text|json>]`（只读查询后退出 `0`，`--list-presets` 尊重 `--config`/`--no-config`）以及 `--clipboard`（复用 `arboard` + 重试与 1 MiB 保护，配合 `--check`/`--diff`/`--stats` 只检不回写，单独使用仅在有改动时回写）；
+  - 完善 CLI 配置与预设优先级链（规则集：`--rules` > `--preset` > `--config`/共享 `rules.yaml` > 默认，再叠加 `--disable`/`--enable`；自定义替换：`--preset` > `--config`/共享 `rules.yaml` > 空；简繁转换：`--conversion` > `--preset` > `--config`/共享 `rules.yaml` > `none`），并在零 `clap` 依赖下将 `src-tauri/src/tui/cli/` 拆分为 `args.rs`、`list.rs`、`clipboard_cmd.rs`、`request.rs`、`io_batch.rs`、`report.rs`、`mod.rs`；同步更新 `README.md` 与 `cli_batch.rs` 集成测试。
+- 阶段 3C 显式纯文本文件导入/导出与前端热点模块拆分：
+  - 仅在桌面端 Rust 引入 `tauri-plugin-dialog 2.9.0`（不向前端暴露 `tauri-plugin-fs` 权限，也不启用会与 Windows WebView2 HTML5 拖拽冲突的 `dragDropEnabled`）；新增 `src-tauri/src/file_io.rs` 与 `import_text_file` / `export_text_file` 命令，默认筛选 `md`/`txt`/`tex`/`rst`/`adoc`/`markdown`/`org` 纯文本，后端严格校验 UTF-8、2 MiB 文件大小上限与拒绝符号链接/Windows reparse point，导出采用同目录临时文件 + `sync_all` + `rename` 原子写入，取消对话框返回明确取消态而不报错；
+  - 主界面输入区新增「导入文件」按钮（导入前自动将旧输入压入阶段 3B 的纯内存撤销栈），输出区新增「导出文件」按钮，演示模式保持禁用态；
+  - 将前端热点模块 `frontend/src/lib/tauri.ts` 拆分为 `frontend/src/lib/tauri/{types,core,format,settings,desktop,files,index}.ts`（外部 `@/lib/tauri` 导入路径零破坏），并将 `useSettingsActions.ts` 拆出 `useRuleAndPresetActions.ts` / `usePreferenceActions.ts`、`useAppController.ts` 拆出 `useDesktopSync.ts` / `useFileTransfer.ts`；同步刷新 `docs/licenses.md` 与 `docs/architecture.md`。
+- 阶段 3B 自定义预设 JSON 导入导出与纯内存轻量撤销栈：
+  - Rust 端新增 `export_user_presets_json` / `import_user_presets_json` 命令，支持单条与全部自定义预设的版本化 JSON 导出/导入（仅含预设定义，绝不含 `last_input` 等个人数据），复用名称/容量上限（20 条）/大小上限（512 KiB）/未知规则剔除与正则安全校验，同名预设显式跳过不覆盖；设置弹窗新增「复制全部 JSON」「复制 JSON」与粘贴导入面板，导入后同步刷新主工具栏与系统托盘预设菜单（演示模式只读禁用）；
+  - 前端新增纯内存固定容量（20 条）撤销栈 `useInputHistory`，在「清空输入」「复制并清空」及大段输入变更节点记录快照，并在输入区提供显式「撤销」按钮（绝不写入 `localStorage` 或 `rules.yaml`，且不劫持 `<textarea>` 原生 `Ctrl/Cmd+Z`）。
+- 阶段 3A 预设快捷切换与系统托盘同步：主界面顶部工具栏新增「当前预设」快捷选择器（列出内置预设与 `user_presets`，偏离预设时显示「自定义」态，演示模式降级禁用）；系统托盘使用 Tauri 2 原生 `SubmenuBuilder` + `CheckMenuItem` 提供「排版预设」二级菜单并在设置保存后动态刷新；托盘切换预设时由 Rust 后端单次落盘并通过 `settings-synced-from-tray`（仅含配置快照，绝不含正文）单向同步至前端内存态与实时重排，避免循环回写。
+- 阶段 2A 地区简繁转换扩展：基于已内置的 `opencc-fmmseg`（零新增依赖与体积增量）在 `CharacterConversion` 中新增 `s2twp`（简体转台湾正体，含地区词）、`tw2sp`（台湾正体转简体，含地区词）与 `s2hk`（简体转香港繁体）三种互斥模式；引擎合并为单个 `OnceLock<OpenCC>` 统一调度且仅作用于可编辑区间；同步更新 ADR（`docs/decisions/simplified-trad-capability.md`）、GUI 设置选择器、TUI 转换循环与 `--no-default-features` 降级归一化。
+
+### Changed
+
+- 开发基线版本提升至 `0.8.0-dev.1`，归档 `v0.7.0` 周期已完成路线图至 `docs/archive/release-plans/v0.7.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.8.0` 阶段 0–5 实施计划。
+- 强化验证门禁（`scripts/verify.py`）：`--profile audit` 新增 `docs/decisions/e2e-audit-policy.json` 中 `review_after` 格式与到期日拦截（防止过期风险豁免静默通过）；`--profile rust` 新增 `cargo check --manifest-path src-tauri/Cargo.toml --features e2e-wdio`，使常规 CI 与 Dependabot PR 自动覆盖可选 E2E Rust 插件编译。
+- 阶段 1 依赖升级与安全门禁清零：
+  - Node 基线升级至 `24.24.0`（`.nvmrc`、`.gitlab-ci.yml`、`scripts/ci/build_windows_gitlab.ps1`），`frontend/package.json` 与 `e2e/package.json` 的 `engines.node` 统一为 `>=24.22.1 <25`；
+  - 三端 E2E 工具链升级至 WebdriverIO `10.2.0`、`@wdio/tauri-service` / `@wdio/tauri-plugin` `2.0.0` 与 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` `2.0.0` 稳定版，移除 `e2e/package.json` 全部 8 条历史 `overrides` 并彻底消除 `extract-zip` / `basic-ftp` 历史漏洞链；
+  - 修复前端 `parse5` 高危告警（`GHSA-wp8c-jm64-5g84`，前端审计 0 漏洞），整合低风险 patch/minor 更新（`opencc-fmmseg` `0.13.3`、`typescript` `7.1.2`、`@radix-ui/*`、`@types/node` `26.6.12`、`expect` `30.5.2`、`tsx` `4.23.16`），并刷新 `docs/licenses.md` 与 `docs/decisions/e2e-audit-policy.json`（SBOM 校验通过）。
+- 阶段 2B `spans.rs` 零行为变更拆分：将 1,214 行的 `src-tauri/src/engine/spans.rs` 按语法域拆分为 `src-tauri/src/engine/spans/{mod,arbitrate,semantic,markdown,math_latex,tests}.rs`（各子模块均 ≤ 500 行，远低于 `MAX_SOURCE_FILE_LINES = 1000`），保持外部导入路径、全部单测/属性测试与性能门禁无回退。
+
+### Release policy
+
+- `v0.8.0` 正式发布候选（自 `v0.7.0` 演进）：完成阶段 0–4B 全部开发与 2026-12-24 至 2026-12-25 Windows 原生集中验收（`Q14`–`Q17` 全部 `WINDOWS_PASS`），发布说明见 [docs/archive/releases/v0.8.0.md](docs/archive/releases/v0.8.0.md)。
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

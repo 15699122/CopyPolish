@@ -27,12 +27,13 @@ pub use desktop::{
     validate_global_hotkey_binding, GlobalHotkeySettings, TraySettings, DEFAULT_CLIPBOARD_TARGET,
     MAX_CLIPBOARD_TARGET_BYTES,
 };
-#[cfg(test)]
-pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
 pub use presets::{
-    validate_preset_name_with_existing, UserPreset, MAX_USER_PRESETS_HARD,
+    export_user_presets_json, import_user_presets_json, validate_preset_name_with_existing,
+    PresetBundleError, PresetImportResult, UserPreset, MAX_USER_PRESETS_HARD,
     MAX_USER_PRESET_NAME_BYTES,
 };
+#[cfg(test)]
+pub use presets::{validate_preset_name, MAX_USER_PRESETS, MAX_USER_PRESET_NAME_CHARS};
 
 use crate::engine::{
     CharacterConversion, ReplacementPair, MAX_REGEX_PATTERN_BYTES, MAX_REGEX_REPLACEMENTS,
@@ -312,7 +313,7 @@ pub fn sanitize_user_settings(settings: &mut UserSettings) -> Vec<SettingsLoadNo
     notices
 }
 
-fn validate_replacements_hard(replacements: &[ReplacementPair]) -> Result<(), String> {
+pub(crate) fn validate_replacements_hard(replacements: &[ReplacementPair]) -> Result<(), String> {
     if replacements.len() > MAX_REPLACEMENTS {
         return Err(format!(
             "replacements exceed the {} item limit",
@@ -554,6 +555,93 @@ pub fn settings_path() -> PathBuf {
 /// 当前是否因 exe 目录不可写而回退到平台应用数据目录。
 pub fn uses_app_data_fallback() -> bool {
     storage().uses_app_data_fallback
+}
+
+#[cfg(all(feature = "tui", windows))]
+fn is_symlink_or_reparse(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+    metadata.file_type().is_symlink()
+        || (metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+}
+
+#[cfg(all(feature = "tui", not(windows)))]
+fn is_symlink_or_reparse(metadata: &fs::Metadata) -> bool {
+    metadata.file_type().is_symlink()
+}
+
+/// 严格从指定路径加载项目级 `rules.yaml`（供 CLI `--config <路径>` 使用）。
+/// 拒绝符号链接/Windows reparse point、非普通文件、超过 2 MiB、非 UTF-8、非法 YAML 或超出硬资源上限，
+/// 任何错误都直接返回 `Err`，绝不静默回退默认值。
+#[cfg(feature = "tui")]
+pub fn load_strict_from_path(path: &Path) -> Result<LoadedUserSettings, String> {
+    use std::io::Read;
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        let parent_meta = fs::symlink_metadata(parent).map_err(|error| {
+            if error.kind() == ErrorKind::NotFound {
+                format!("配置文件目录不存在：{}", parent.display())
+            } else {
+                format!("检查配置文件目录 {} 失败：{error}", parent.display())
+            }
+        })?;
+        if is_symlink_or_reparse(&parent_meta) || !parent_meta.is_dir() {
+            return Err(format!(
+                "安全策略拒绝从符号链接或非目录路径读取配置：{}",
+                parent.display()
+            ));
+        }
+    }
+
+    let metadata = fs::symlink_metadata(path).map_err(|error| {
+        if error.kind() == ErrorKind::NotFound {
+            format!("读取配置文件 {} 失败：文件不存在", path.display())
+        } else {
+            format!("读取配置文件 {} 失败：{error}", path.display())
+        }
+    })?;
+    if is_symlink_or_reparse(&metadata) {
+        return Err(format!(
+            "安全策略拒绝读取符号链接或重解析点配置文件：{}",
+            path.display()
+        ));
+    }
+    if !metadata.is_file() {
+        return Err(format!("配置文件路径不是普通文件：{}", path.display()));
+    }
+    if metadata.len() > MAX_SETTINGS_FILE_BYTES {
+        return Err(format!(
+            "配置文件超过 {} MiB 上限：{}",
+            MAX_SETTINGS_FILE_BYTES / (1024 * 1024),
+            path.display()
+        ));
+    }
+
+    let file = fs::File::open(path)
+        .map_err(|error| format!("打开配置文件 {} 失败：{error}", path.display()))?;
+    let mut bytes = Vec::with_capacity(metadata.len().min(MAX_SETTINGS_FILE_BYTES) as usize);
+    file.take(MAX_SETTINGS_FILE_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| format!("读取配置文件 {} 失败：{error}", path.display()))?;
+    if bytes.len() as u64 > MAX_SETTINGS_FILE_BYTES {
+        return Err(format!(
+            "配置文件超过 {} MiB 上限：{}",
+            MAX_SETTINGS_FILE_BYTES / (1024 * 1024),
+            path.display()
+        ));
+    }
+
+    let text = String::from_utf8(bytes)
+        .map_err(|_| format!("配置文件 {} 不是有效的 UTF-8 文本", path.display()))?;
+    let mut settings: UserSettings = serde_yaml::from_str(&text).map_err(|error| {
+        format!(
+            "解析配置文件 {} 失败（YAML 格式错误）：{error}",
+            path.display()
+        )
+    })?;
+    validate_user_settings(&settings)
+        .map_err(|error| format!("配置文件 {} 校验失败：{error}", path.display()))?;
+    let notices = sanitize_user_settings(&mut settings);
+    Ok(LoadedUserSettings { settings, notices })
 }
 
 /// 从指定路径读取 YAML 设置，并返回加载过程中的软归一化提示。

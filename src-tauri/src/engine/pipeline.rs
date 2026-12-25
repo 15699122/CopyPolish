@@ -63,10 +63,10 @@ pub(super) fn opaque_ranges(text: &str) -> Vec<(usize, usize)> {
         .collect()
 }
 
-/// 应用字符转换（简繁）。
+/// 应用字符转换（简繁与地区词）。
 ///
 /// 未启用 `simplified-trad-conversion` feature 时为互斥占位：仅 `None`
-/// 实际生效，T2S/S2T 返回原文。
+/// 实际生效，其余转换模式均返回原文。
 #[cfg(not(feature = "simplified-trad-conversion"))]
 fn apply_character_conversion(
     text: &str,
@@ -75,17 +75,20 @@ fn apply_character_conversion(
 ) -> String {
     match conversion {
         CharacterConversion::None => text.to_string(),
-        // 简繁转换依赖与词汇级语义由独立 Spike 决策；默认构建占位保持原文。
+        // 未启用 simplified-trad-conversion 时的裁剪构建占位：保持原文。
         CharacterConversion::TraditionalToSimplified
-        | CharacterConversion::SimplifiedToTraditional => text.to_string(),
+        | CharacterConversion::SimplifiedToTraditional
+        | CharacterConversion::SimplifiedToTaiwanWithPhrases
+        | CharacterConversion::TaiwanToSimplifiedWithPhrases
+        | CharacterConversion::SimplifiedToHongKong => text.to_string(),
     }
 }
 
 /// 启用 `simplified-trad-conversion` 时的字符转换实现。
 ///
 /// 通过 `opencc-fmmseg`（MIT，OpenCC 风格词典 + FMM 分词）实现互斥的
-/// T2S/S2T；转换只作用于可编辑区间，不改写结构 span。转换器以
-/// `OnceLock` 缓存（内置压缩词典解压成本高），`convert_with_config`
+/// T2S / S2T / S2TWP / TW2SP / S2HK；转换只作用于可编辑区间，不改写结构 span。
+/// 转换器以单个 `OnceLock` 缓存（内置压缩词典解压成本高），`convert_with_config`
 /// 以 `&self` 调用，可安全跨请求共享。
 #[cfg(feature = "simplified-trad-conversion")]
 fn apply_character_conversion(
@@ -93,33 +96,23 @@ fn apply_character_conversion(
     conversion: CharacterConversion,
     recorder: Option<&mut HitRecorder>,
 ) -> String {
-    let result = match conversion {
+    let config = match conversion {
         CharacterConversion::None => return text.to_string(),
-        CharacterConversion::TraditionalToSimplified => {
-            static T2S: std::sync::OnceLock<OpenCC> = std::sync::OnceLock::new();
-            let conv = T2S.get_or_init(OpenCC::new);
-            convert_editable(text, |segment| convert_traditional(conv, segment))
-        }
-        CharacterConversion::SimplifiedToTraditional => {
-            static S2T: std::sync::OnceLock<OpenCC> = std::sync::OnceLock::new();
-            let conv = S2T.get_or_init(OpenCC::new);
-            convert_editable(text, |segment| convert_simplified(conv, segment))
-        }
+        CharacterConversion::TraditionalToSimplified => OpenccConfig::T2s,
+        CharacterConversion::SimplifiedToTraditional => OpenccConfig::S2t,
+        CharacterConversion::SimplifiedToTaiwanWithPhrases => OpenccConfig::S2twp,
+        CharacterConversion::TaiwanToSimplifiedWithPhrases => OpenccConfig::Tw2sp,
+        CharacterConversion::SimplifiedToHongKong => OpenccConfig::S2hk,
     };
+    static OPENCC: std::sync::OnceLock<OpenCC> = std::sync::OnceLock::new();
+    let conv = OPENCC.get_or_init(OpenCC::new);
+    let result = convert_editable(text, |segment| {
+        conv.convert_with_config(segment, config, false)
+    });
     if let Some(rec) = recorder {
         rec.record_conversion(text, &result);
     }
     result
-}
-
-#[cfg(feature = "simplified-trad-conversion")]
-fn convert_traditional(conv: &OpenCC, segment: &str) -> String {
-    conv.convert_with_config(segment, OpenccConfig::T2s, false)
-}
-
-#[cfg(feature = "simplified-trad-conversion")]
-fn convert_simplified(conv: &OpenCC, segment: &str) -> String {
-    conv.convert_with_config(segment, OpenccConfig::S2t, false)
 }
 
 /// 对文本的可编辑区间逐个应用转换函数，跳过不透明结构，再重组。

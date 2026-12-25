@@ -294,3 +294,283 @@ fn windows_junction_is_rejected_for_in_place_and_skipped_in_walk() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn config_preset_conversion_priority_chain_and_errors() {
+    let dir = unique_dir("config-priority");
+    let cfg_path = dir.join("project-rules.yaml");
+    let bad_cfg_path = dir.join("broken.yaml");
+    let doc_path = dir.join("sample.md");
+
+    fs::write(
+        &cfg_path,
+        r#"enabled:
+  - spacing.cjk-latin
+replacements:
+  - from: "FooCorp"
+    to: "富科"
+    active: true
+conversion: none
+user_presets:
+  - name: "TWDocs"
+    enabled:
+      - spacing.cjk-latin
+      - spacing.cjk-number
+    replacements:
+      - from: "v(\\d+)"
+        to: "版本 $1"
+        active: true
+        is_regex: true
+    conversion: s2twp
+"#,
+    )
+    .unwrap();
+    fs::write(&bad_cfg_path, "enabled: [unclosed\n").unwrap();
+    fs::write(&doc_path, "在FooCorp使用v2软件，花了5000元\n").unwrap();
+
+    // 1) --config 生效：继承规则与自定义替换
+    let from_cfg = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(&cfg_path)
+        .arg(&doc_path)
+        .output()
+        .expect("run with --config");
+    assert_eq!(from_cfg.status.code(), Some(0));
+    let from_cfg_out = String::from_utf8_lossy(&from_cfg.stdout);
+    assert!(from_cfg_out.contains("富科"), "stdout: {from_cfg_out}");
+    assert!(
+        from_cfg_out.contains("花了5000元"),
+        "only spacing.cjk-latin enabled in config: {from_cfg_out}"
+    );
+
+    // 2) --preset 完整展开用户预设（覆盖 --config 的规则、替换与转换）
+    let from_preset = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(&cfg_path)
+        .args(["--preset", "TWDocs"])
+        .arg(&doc_path)
+        .output()
+        .expect("run with --config --preset");
+    assert_eq!(from_preset.status.code(), Some(0));
+    let from_preset_out = String::from_utf8_lossy(&from_preset.stdout);
+    assert!(
+        from_preset_out.contains("版本 2"),
+        "preset regex replacement should apply: {from_preset_out}"
+    );
+    assert!(
+        from_preset_out.contains("花了 5000 元"),
+        "preset spacing.cjk-number should apply: {from_preset_out}"
+    );
+    if cfg!(feature = "simplified-trad-conversion") {
+        assert!(
+            from_preset_out.contains("軟體"),
+            "preset s2twp should convert 软件 -> 軟體: {from_preset_out}"
+        );
+    }
+
+    // 3) 显式 --conversion none 覆盖 --preset 中的 s2twp，显式 --rules none 覆盖规则
+    let overridden = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(&cfg_path)
+        .args([
+            "--preset",
+            "TWDocs",
+            "--rules",
+            "none",
+            "--conversion",
+            "none",
+        ])
+        .arg(&doc_path)
+        .output()
+        .expect("run with explicit overrides");
+    assert_eq!(overridden.status.code(), Some(0));
+    let overridden_out = String::from_utf8_lossy(&overridden.stdout);
+    assert!(
+        overridden_out.contains("版本 2软件，花了5000元"),
+        "expected preset replacement + no rules + no conversion, got: {overridden_out}"
+    );
+
+    // 4) --config 缺失或非法 YAML 直接退出码 2
+    let missing_cfg = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(dir.join("missing.yaml"))
+        .arg(&doc_path)
+        .output()
+        .expect("run with missing --config");
+    assert_eq!(missing_cfg.status.code(), Some(2));
+
+    let broken_cfg = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(&bad_cfg_path)
+        .arg(&doc_path)
+        .output()
+        .expect("run with broken --config");
+    assert_eq!(broken_cfg.status.code(), Some(2));
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn explicit_conversion_behavior_matches_feature_capability() {
+    let mut child = Command::new(cli_bin())
+        .args(["--stdin", "--conversion", "s2twp", "--no-config"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn --conversion s2twp");
+    child
+        .stdin
+        .as_mut()
+        .unwrap()
+        .write_all("使用软件".as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    if cfg!(feature = "simplified-trad-conversion") {
+        assert_eq!(out.status.code(), Some(0));
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "使用軟體");
+    } else {
+        assert_eq!(out.status.code(), Some(2));
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("simplified-trad-conversion"),
+            "stderr: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+#[test]
+fn list_rules_and_list_presets_and_mutual_exclusion_exit_codes() {
+    let dir = unique_dir("list-and-conflicts");
+    let cfg_path = dir.join("rules.yaml");
+    fs::write(
+        &cfg_path,
+        r#"user_presets:
+  - name: "CustomTeam"
+    enabled:
+      - spacing.cjk-latin
+    replacements: []
+    conversion: none
+"#,
+    )
+    .unwrap();
+
+    // --list-rules=json 退出 0 并返回合法数组
+    let rules_json = Command::new(cli_bin())
+        .args(["--list-rules=json"])
+        .output()
+        .expect("run --list-rules=json");
+    assert_eq!(rules_json.status.code(), Some(0));
+    let parsed_rules: serde_json::Value =
+        serde_json::from_slice(&rules_json.stdout).expect("valid rules json");
+    assert!(parsed_rules
+        .as_array()
+        .is_some_and(|arr| arr.iter().any(|r| r["key"] == "spacing.cjk-latin")));
+
+    // --list-presets=json --config 包含内置与自定义预设
+    let presets_with_cfg = Command::new(cli_bin())
+        .args(["--list-presets=json", "--config"])
+        .arg(&cfg_path)
+        .output()
+        .expect("run --list-presets=json --config");
+    assert_eq!(presets_with_cfg.status.code(), Some(0));
+    let parsed_presets: serde_json::Value =
+        serde_json::from_slice(&presets_with_cfg.stdout).expect("valid presets json");
+    let arr = parsed_presets.as_array().unwrap();
+    assert!(arr
+        .iter()
+        .any(|p| p["source"] == "builtin" && p["key"] == "copywriting"));
+    assert!(arr
+        .iter()
+        .any(|p| p["source"] == "user" && p["key"] == "CustomTeam"));
+
+    // --list-presets=text --no-config 不含自定义预设
+    let presets_no_cfg = Command::new(cli_bin())
+        .args(["--list-presets=text", "--no-config"])
+        .output()
+        .expect("run --list-presets=text --no-config");
+    assert_eq!(presets_no_cfg.status.code(), Some(0));
+    let presets_text = String::from_utf8_lossy(&presets_no_cfg.stdout);
+    assert!(presets_text.contains("copywriting"));
+    assert!(!presets_text.contains("CustomTeam"));
+
+    // 互斥参数全部返回退出码 2
+    for conflict_args in [
+        vec!["--config", "a.yaml", "--no-config", "--stdin"],
+        vec!["--list-rules", "--stdin"],
+        vec!["--list-presets", "--clipboard"],
+        vec!["--list-rules", "--list-presets"],
+        vec!["--clipboard", "--stdin"],
+        vec!["--clipboard", "--in-place"],
+        vec!["--clipboard", "--output", "out.md"],
+        vec!["--clipboard", "article.md"],
+    ] {
+        let out = Command::new(cli_bin())
+            .args(&conflict_args)
+            .output()
+            .expect("run conflicting cli args");
+        assert_eq!(
+            out.status.code(),
+            Some(2),
+            "expected exit 2 for {conflict_args:?}, stderr: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn config_rejects_symlink_with_exit_code_2() {
+    use std::os::unix::fs::symlink;
+
+    let dir = unique_dir("config-symlink");
+    let real_cfg = dir.join("real.yaml");
+    let link_cfg = dir.join("link.yaml");
+    let doc = dir.join("doc.md");
+    fs::write(&real_cfg, "enabled: []\n").unwrap();
+    fs::write(&doc, "在GitHub上\n").unwrap();
+    symlink(&real_cfg, &link_cfg).unwrap();
+
+    let out = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(&link_cfg)
+        .arg(&doc)
+        .output()
+        .expect("run --config symlink");
+    assert_eq!(out.status.code(), Some(2));
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[cfg(windows)]
+#[test]
+fn config_rejects_windows_junction_parent_with_exit_code_2() {
+    let dir = unique_dir("config-win-junction");
+    let real_dir = dir.join("real_cfg_dir");
+    fs::create_dir_all(&real_dir).unwrap();
+    let real_cfg = real_dir.join("rules.yaml");
+    let doc = dir.join("doc.md");
+    fs::write(&real_cfg, "enabled: []\n").unwrap();
+    fs::write(&doc, "在GitHub上\n").unwrap();
+
+    let junction_dir = dir.join("linked_cfg_dir");
+    let status = Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(&junction_dir)
+        .arg(&real_dir)
+        .status()
+        .expect("create NTFS junction");
+    assert!(status.success());
+
+    let out = Command::new(cli_bin())
+        .args(["--config"])
+        .arg(junction_dir.join("rules.yaml"))
+        .arg(&doc)
+        .output()
+        .expect("run --config via junction");
+    assert_eq!(out.status.code(), Some(2));
+
+    let _ = fs::remove_dir_all(&dir);
+}

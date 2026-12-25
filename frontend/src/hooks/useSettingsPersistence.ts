@@ -15,6 +15,7 @@ export interface UseSettingsPersistenceResult {
   settingsError: string | null;
   persistSettings: (patch?: Partial<UserSettings>) => void;
   schedulePersist: (patch?: Partial<UserSettings>) => void;
+  cancelScheduledPersist: () => void;
 }
 
 /** 设置保存生命周期：保存状态、错误、输入防抖和卸载时的定时器清理。 */
@@ -72,5 +73,11 @@ export function useSettingsPersistence({
     };
   }, [cancelScheduledPersist]);
 
-  return { settingsStatus, settingsError, persistSettings, schedulePersist };
+  return {
+    settingsStatus,
+    settingsError,
+    persistSettings,
+    schedulePersist,
+    cancelScheduledPersist,
+  };
 }

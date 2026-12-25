@@ -4,12 +4,12 @@
 `src-tauri/Cargo.lock` 对应的 `cargo metadata --locked`；npm 依赖来自
 `frontend/package-lock.json` 的 `packages` 条目。
 
-> 生成日期：2026-12-21；依赖升级后必须重新生成并审阅差异。
+> 生成日期：2026-12-24；依赖升级后必须重新生成并审阅差异。
 
 ## 汇总
 
-- Rust 依赖：426 条（含不同版本的同名包）；
-- npm 依赖：283 条；
+- Rust 依赖：430 条（含不同版本的同名包）；
+- npm 依赖：273 条；
 - 许可证字段缺失：0 条。
 
 | 许可证字段 | 数量 |
@@ -17,11 +17,11 @@
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 |
 | `0BSD` | 1 |
 | `0BSD OR MIT OR Apache-2.0` | 1 |
-| `Apache-2.0` | 30 |
+| `Apache-2.0` | 31 |
 | `Apache-2.0 / MIT` | 1 |
 | `Apache-2.0 AND MIT` | 1 |
 | `Apache-2.0 OR BSL-1.0` | 1 |
-| `Apache-2.0 OR MIT` | 50 |
+| `Apache-2.0 OR MIT` | 51 |
 | `Apache-2.0 WITH LLVM-exception` | 1 |
 | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | 5 |
 | `Apache-2.0/MIT` | 3 |
@@ -35,8 +35,8 @@
 | `CC0-1.0` | 1 |
 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | 1 |
 | `ISC` | 5 |
-| `MIT` | 320 |
-| `MIT OR Apache-2.0` | 193 |
+| `MIT` | 312 |
+| `MIT OR Apache-2.0` | 192 |
 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | 2 |
 | `MIT OR Apache-2.0 OR Zlib` | 3 |
 | `MIT OR Zlib OR Apache-2.0` | 1 |
@@ -47,7 +47,7 @@
 | `Unlicense OR MIT` | 4 |
 | `Unlicense/MIT` | 2 |
 | `Zlib` | 2 |
-| `Zlib OR Apache-2.0 OR MIT` | 15 |
+| `Zlib OR Apache-2.0 OR MIT` | 16 |
 
 ## Rust 依赖
 
@@ -260,10 +260,11 @@
 | `objc2-io-surface` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-quartz-core` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-ui-kit` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
+| `objc2-uniform-type-identifiers` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-user-notifications` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `objc2-web-kit` | `0.3.2` | `Zlib OR Apache-2.0 OR MIT` |
 | `once_cell` | `1.21.4` | `MIT OR Apache-2.0` |
-| `opencc-fmmseg` | `0.13.1` | `MIT` |
+| `opencc-fmmseg` | `0.13.3` | `MIT` |
 | `option-ext` | `0.2.0` | `MPL-2.0` |
 | `os_pipe` | `1.2.4` | `MIT` |
 | `pango` | `0.22.9` | `MIT` |
@@ -300,6 +301,7 @@
 | `regex-automata` | `0.4.19` | `MIT OR Apache-2.0` |
 | `regex-syntax` | `0.8.12` | `MIT OR Apache-2.0` |
 | `reqwest` | `0.13.4` | `MIT OR Apache-2.0` |
+| `rfd` | `0.18.0` | `MIT` |
 | `rustc-hash` | `2.1.1` | `Apache-2.0 OR MIT` |
 | `rustc_version` | `0.4.1` | `MIT OR Apache-2.0` |
 | `rustix` | `1.1.6` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
@@ -356,6 +358,8 @@
 | `tauri-codegen` | `2.8.1` | `Apache-2.0 OR MIT` |
 | `tauri-macros` | `2.8.1` | `Apache-2.0 OR MIT` |
 | `tauri-plugin` | `2.8.1` | `Apache-2.0 OR MIT` |
+| `tauri-plugin-dialog` | `2.9.0` | `Apache-2.0 OR MIT` |
+| `tauri-plugin-fs` | `2.8.0` | `Apache-2.0 OR MIT` |
 | `tauri-plugin-global-shortcut` | `2.4.1` | `Apache-2.0 OR MIT` |
 | `tauri-runtime` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `tauri-runtime-wry` | `2.14.0` | `Apache-2.0 OR MIT` |
@@ -535,38 +539,37 @@
 | `@napi-rs/wasm-runtime` | `1.2.2` | `MIT` |
 | `@oxc-project/types` | `0.163.0` | `MIT` |
 | `@radix-ui/number` | `1.1.3` | `MIT` |
-| `@radix-ui/primitive` | `1.1.7` | `MIT` |
 | `@radix-ui/primitive` | `1.2.0` | `MIT` |
 | `@radix-ui/react-checkbox` | `1.4.1` | `MIT` |
 | `@radix-ui/react-compose-refs` | `1.1.5` | `MIT` |
 | `@radix-ui/react-compose-refs` | `1.1.7` | `MIT` |
-| `@radix-ui/react-context` | `1.2.2` | `MIT` |
 | `@radix-ui/react-context` | `1.3.0` | `MIT` |
-| `@radix-ui/react-dialog` | `1.1.23` | `MIT` |
+| `@radix-ui/react-context` | `1.3.2` | `MIT` |
+| `@radix-ui/react-dialog` | `1.3.6` | `MIT` |
 | `@radix-ui/react-direction` | `1.2.0` | `MIT` |
-| `@radix-ui/react-dismissable-layer` | `1.1.19` | `MIT` |
-| `@radix-ui/react-focus-guards` | `1.1.6` | `MIT` |
-| `@radix-ui/react-focus-scope` | `1.1.16` | `MIT` |
-| `@radix-ui/react-id` | `1.1.4` | `MIT` |
-| `@radix-ui/react-label` | `2.1.20` | `MIT` |
-| `@radix-ui/react-portal` | `1.1.17` | `MIT` |
-| `@radix-ui/react-presence` | `1.1.10` | `MIT` |
+| `@radix-ui/react-dismissable-layer` | `1.2.5` | `MIT` |
+| `@radix-ui/react-focus-guards` | `1.2.2` | `MIT` |
+| `@radix-ui/react-focus-scope` | `1.3.5` | `MIT` |
+| `@radix-ui/react-id` | `1.1.7` | `MIT` |
+| `@radix-ui/react-label` | `2.1.21` | `MIT` |
+| `@radix-ui/react-portal` | `1.3.1` | `MIT` |
 | `@radix-ui/react-presence` | `1.1.11` | `MIT` |
-| `@radix-ui/react-primitive` | `2.1.10` | `MIT` |
+| `@radix-ui/react-presence` | `1.1.15` | `MIT` |
 | `@radix-ui/react-primitive` | `2.2.0` | `MIT` |
-| `@radix-ui/react-primitive` | `2.2.3` | `MIT` |
+| `@radix-ui/react-primitive` | `2.2.4` | `MIT` |
 | `@radix-ui/react-scroll-area` | `1.4.0` | `MIT` |
-| `@radix-ui/react-slot` | `1.3.3` | `MIT` |
 | `@radix-ui/react-slot` | `1.5.0` | `MIT` |
-| `@radix-ui/react-slot` | `1.5.3` | `MIT` |
-| `@radix-ui/react-use-callback-ref` | `1.1.4` | `MIT` |
+| `@radix-ui/react-slot` | `1.5.4` | `MIT` |
 | `@radix-ui/react-use-callback-ref` | `1.1.5` | `MIT` |
-| `@radix-ui/react-use-controllable-state` | `1.2.6` | `MIT` |
+| `@radix-ui/react-use-callback-ref` | `1.1.7` | `MIT` |
 | `@radix-ui/react-use-controllable-state` | `1.3.0` | `MIT` |
+| `@radix-ui/react-use-controllable-state` | `1.3.4` | `MIT` |
 | `@radix-ui/react-use-effect-event` | `0.0.5` | `MIT` |
+| `@radix-ui/react-use-effect-event` | `0.0.7` | `MIT` |
 | `@radix-ui/react-use-layout-effect` | `1.1.4` | `MIT` |
+| `@radix-ui/react-use-layout-effect` | `1.1.6` | `MIT` |
 | `@radix-ui/react-use-size` | `1.1.5` | `MIT` |
-| `@radix-ui/utils` | `0.0.5` | `MIT` |
+| `@radix-ui/utils` | `0.0.6` | `MIT` |
 | `@rolldown/binding-android-arm-eabi` | `1.5.1` | `MIT` |
 | `@rolldown/binding-android-arm64` | `1.5.1` | `MIT` |
 | `@rolldown/binding-darwin-arm64` | `1.5.1` | `MIT` |
@@ -599,7 +602,6 @@
 | `@tailwindcss/oxide-win32-arm64-msvc` | `4.3.5` | `MIT` |
 | `@tailwindcss/oxide-win32-x64-msvc` | `4.3.5` | `MIT` |
 | `@tailwindcss/vite` | `4.3.5` | `MIT` |
-| `@tauri-apps/api` | `2.12.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/api` | `2.13.0` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli-darwin-arm64` | `2.13.1` | `Apache-2.0 OR MIT` |
@@ -613,7 +615,6 @@
 | `@tauri-apps/cli-win32-arm64-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli-win32-ia32-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli-win32-x64-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
-| `@tauri-apps/plugin-log` | `2.10.1` | `MIT OR Apache-2.0` |
 | `@testing-library/dom` | `10.4.1` | `MIT` |
 | `@testing-library/jest-dom` | `7.0.1` | `MIT` |
 | `@testing-library/react` | `16.3.3` | `MIT` |
@@ -623,45 +624,43 @@
 | `@types/chai` | `5.2.3` | `MIT` |
 | `@types/deep-eql` | `4.0.2` | `MIT` |
 | `@types/estree` | `1.0.9` | `MIT` |
-| `@types/node` | `26.6.6` | `MIT` |
+| `@types/node` | `26.6.12` | `MIT` |
 | `@types/react` | `19.3.0` | `MIT` |
 | `@types/react-dom` | `19.3.0` | `MIT` |
-| `@typescript/typescript-aix-ppc64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-darwin-arm64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-darwin-x64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-freebsd-arm64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-freebsd-x64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-arm` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-arm64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-loong64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-mips64el` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-ppc64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-riscv64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-s390x` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-linux-x64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-netbsd-arm64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-netbsd-x64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-openbsd-arm64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-openbsd-x64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-sunos-x64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-win32-arm64` | `7.0.2` | `Apache-2.0` |
-| `@typescript/typescript-win32-x64` | `7.0.2` | `Apache-2.0` |
+| `@typescript/typescript-aix-ppc64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-android-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-darwin-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-darwin-x64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-freebsd-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-freebsd-x64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-arm` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-loong64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-mips64el` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-ppc64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-riscv64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-s390x` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-linux-x64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-netbsd-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-netbsd-x64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-openbsd-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-openbsd-x64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-sunos-x64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-win32-arm64` | `7.1.2` | `Apache-2.0` |
+| `@typescript/typescript-win32-x64` | `7.1.2` | `Apache-2.0` |
 | `@vitejs/plugin-react` | `6.1.2` | `MIT` |
 | `@vitest/mocker` | `5.0.3` | `MIT` |
 | `@vitest/spy` | `5.0.3` | `MIT` |
-| `@wdio/logger` | `9.29.1` | `MIT` |
-| `@wdio/native-spy` | `1.4.1` | `MIT` |
-| `@wdio/native-utils` | `2.8.1` | `MIT` |
-| `@wdio/tauri-plugin` | `1.5.1` | `MIT` |
+| `@wdio/native-spy` | `2.0.0` | `MIT` |
+| `@wdio/native-types` | `3.0.0` | `MIT` |
+| `@wdio/native-utils` | `3.0.0` | `MIT` |
+| `@wdio/tauri-plugin` | `2.0.0` | `MIT` |
 | `ansi-regex` | `5.0.1` | `MIT` |
-| `ansi-regex` | `6.6.0` | `MIT` |
 | `ansi-styles` | `5.2.0` | `MIT` |
-| `aria-hidden` | `1.2.6` | `MIT` |
 | `aria-query` | `5.3.0` | `Apache-2.0` |
 | `assertion-error` | `2.0.1` | `MIT` |
 | `bidi-js` | `1.1.0` | `MIT` |
 | `chai` | `6.2.2` | `MIT` |
-| `chalk` | `5.6.2` | `MIT` |
 | `class-variance-authority` | `0.7.1` | `Apache-2.0` |
 | `clsx` | `2.1.1` | `MIT` |
 | `css-tree` | `3.2.1` | `MIT` |
@@ -676,7 +675,7 @@
 | `dom-accessibility-api` | `0.5.16` | `MIT` |
 | `dom-accessibility-api` | `0.6.3` | `MIT` |
 | `enhanced-resolve` | `5.27.3` | `MIT` |
-| `entities` | `8.0.0` | `BSD-2-Clause` |
+| `entities` | `9.0.0` | `BSD-2-Clause` |
 | `es-module-lexer` | `2.3.2` | `MIT` |
 | `esbuild` | `0.28.2` | `MIT` |
 | `estree-walker` | `3.0.3` | `MIT` |
@@ -705,8 +704,6 @@
 | `lightningcss-linux-x64-musl` | `1.33.0` | `MPL-2.0` |
 | `lightningcss-win32-arm64-msvc` | `1.33.0` | `MPL-2.0` |
 | `lightningcss-win32-x64-msvc` | `1.33.0` | `MPL-2.0` |
-| `loglevel` | `1.9.2` | `MIT` |
-| `loglevel-plugin-prefix` | `0.8.4` | `MIT` |
 | `lru-cache` | `11.6.0` | `BlueOak-1.0.0` |
 | `lucide-react` | `1.93.0` | `ISC` |
 | `lz-string` | `1.5.0` | `MIT` |
@@ -717,7 +714,7 @@
 | `nanoid` | `3.3.20` | `MIT` |
 | `napi-windows-process-start-time` | `0.1.0` | `MIT` |
 | `obug` | `2.1.4` | `MIT` |
-| `parse5` | `8.0.1` | `MIT` |
+| `parse5` | `8.1.1` | `MIT` |
 | `picocolors` | `1.1.1` | `ISC` |
 | `picomatch` | `4.0.7` | `MIT` |
 | `postcss` | `8.5.35` | `MIT` |
@@ -731,15 +728,12 @@
 | `react-style-singleton` | `2.2.3` | `MIT` |
 | `redent` | `3.0.0` | `MIT` |
 | `require-from-string` | `2.0.2` | `MIT` |
-| `ret` | `0.5.1` | `MIT` |
 | `rolldown` | `1.5.1` | `MIT` |
-| `safe-regex2` | `5.1.2` | `MIT` |
 | `saxes` | `6.0.0` | `ISC` |
 | `scheduler` | `0.28.0` | `MIT` |
 | `smol-toml` | `1.9.1` | `BSD-3-Clause` |
 | `source-map-js` | `1.3.0` | `BSD-3-Clause` |
 | `std-env` | `4.2.0` | `MIT` |
-| `strip-ansi` | `7.2.0` | `MIT` |
 | `strip-indent` | `3.0.0` | `MIT` |
 | `tailwind-merge` | `3.7.3` | `MIT` |
 | `tailwindcss` | `4.3.5` | `MIT` |
@@ -752,7 +746,7 @@
 | `tough-cookie` | `6.0.2` | `BSD-3-Clause` |
 | `tr46` | `7.0.0` | `MIT` |
 | `tslib` | `2.8.1` | `0BSD` |
-| `typescript` | `7.0.2` | `Apache-2.0` |
+| `typescript` | `7.1.2` | `Apache-2.0` |
 | `undici` | `8.12.3` | `MIT` |
 | `undici-types` | `8.9.0` | `MIT` |
 | `use-callback-ref` | `1.3.3` | `MIT` |

@@ -267,7 +267,16 @@ impl App {
                 CharacterConversion::TraditionalToSimplified => {
                     CharacterConversion::SimplifiedToTraditional
                 }
-                CharacterConversion::SimplifiedToTraditional => CharacterConversion::None,
+                CharacterConversion::SimplifiedToTraditional => {
+                    CharacterConversion::SimplifiedToTaiwanWithPhrases
+                }
+                CharacterConversion::SimplifiedToTaiwanWithPhrases => {
+                    CharacterConversion::TaiwanToSimplifiedWithPhrases
+                }
+                CharacterConversion::TaiwanToSimplifiedWithPhrases => {
+                    CharacterConversion::SimplifiedToHongKong
+                }
+                CharacterConversion::SimplifiedToHongKong => CharacterConversion::None,
             }
         };
         self.format();
@@ -534,5 +543,27 @@ mod tests {
             Overlay::Request,
             Overlay::Presets,
         );
+    }
+
+    #[test]
+    fn cycle_conversion_steps_through_all_modes_and_respects_feature() {
+        let mut app = App::new();
+        assert_eq!(app.conversion, CharacterConversion::None);
+        let expected_sequence = [
+            CharacterConversion::TraditionalToSimplified,
+            CharacterConversion::SimplifiedToTraditional,
+            CharacterConversion::SimplifiedToTaiwanWithPhrases,
+            CharacterConversion::TaiwanToSimplifiedWithPhrases,
+            CharacterConversion::SimplifiedToHongKong,
+            CharacterConversion::None,
+        ];
+        for expected in expected_sequence {
+            app.cycle_conversion();
+            if cfg!(feature = "simplified-trad-conversion") {
+                assert_eq!(app.conversion, expected);
+            } else {
+                assert_eq!(app.conversion, CharacterConversion::None);
+            }
+        }
     }
 }
