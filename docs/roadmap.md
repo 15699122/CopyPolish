@@ -25,10 +25,10 @@
 
 ### 阶段 1：纯 CLI 轻量二进制解耦（P1）
 
-- [ ] 采用 **方案 B-lite** 拆出独立 `copypolish` CLI 二进制：在同一 `src-tauri` crate 内新增 `desktop` default feature 门控 `tauri` / `tauri-build` 及桌面模块，抽离纯 Rust `src/cli/`、`src/shared_config.rs`、`src/clipboard.rs`，实现不依赖 `tui`（`ratatui` / `crossterm` / `unicode-width`）且不编译 `tauri` / GTK / WebKitGTK 的轻量纯 CLI 二进制；
-- [ ] 保持 `copypolish-tui` 的交互式终端界面与非交互 CLI 参数/退出码行为 100% 向后兼容；
-- [ ] 同步将 `CopyPolish-cli-windows-x64.7z` 与 `CopyPolish-cli-linux-x86_64.7z` 纳入 `release.yml`、`scripts/build_release_local.{sh,ps1}` 与 `scripts/verify_release_assets.py`（发布资产 9 → 11 项，保留 `CopyPolish-tui-*` 不变）；
-- [ ] 补齐独立 `copypolish` 二进制的集成测试、构建验证与文档同步（`README.md`、`docs/architecture.md`、`docs/integrations.md`、`.pre-commit-hooks.yaml`）。
+- [x] 采用 **方案 B-lite** 拆出独立 `copypolish` CLI 二进制：在同一 `src-tauri` crate 内新增 `desktop` default feature 门控 `tauri` / `tauri-build` 及桌面模块，抽离纯 Rust `src/cli/`、`src/shared_config.rs`、`src/clipboard.rs`，实现不依赖 `tui`（`ratatui` / `crossterm` / `unicode-width`）且不编译 `tauri` / GTK / WebKitGTK 的轻量纯 CLI 二进制；
+- [x] 保持 `copypolish-tui` 的交互式终端界面与非交互 CLI 参数/退出码行为 100% 向后兼容；
+- [x] 同步将 `CopyPolish-cli-windows-x64.7z` 与 `CopyPolish-cli-linux-x86_64.7z` 纳入 `release.yml`、`scripts/build_release_local.{sh,ps1}` 与 `scripts/verify_release_assets.py`（发布资产 9 → 11 项，保留 `CopyPolish-tui-*` 不变）；
+- [x] 补齐独立 `copypolish` 二进制的集成测试、构建验证与文档同步（`README.md`、`docs/architecture.md`、`docs/integrations.md`、`.pre-commit-hooks.yaml`）。
 
 ### 阶段 2：桌面端窗口文件拖拽载入（P1）
 
