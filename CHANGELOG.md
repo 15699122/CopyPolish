@@ -6,6 +6,10 @@
 
 ### Added
 
+- 阶段 2 桌面端窗口文件拖拽载入（最小权限原生方案）：
+  - 在 `src-tauri/tauri.conf.json` 为 `main` 窗口显式启用 `"dragDropEnabled": true`，新增 `src-tauri/src/desktop/drag_drop.rs` 并在 `desktop/mod.rs` 的 `handle_window_event` 接入 `WindowEvent::DragDrop`（仅对 `main` 窗口生效，绝不向前端暴露任意路径读取命令）；
+  - 复用 `file_io::read_text_file` 与 `commands::map_file_io_error`：空列表静默忽略，多文件拖入显式拒绝（「一次仅支持拖入单个纯文本文件。」），目录/符号链接/Windows junction/超 2 MiB/非 UTF-8 均拒绝并返回安全中文提示；悬停事件 `file-drag-hover` 仅在 `Enter`/`Leave`/`Drop` 发射布尔态（不含路径、不在高频 `Over` 广播），成功事件 `file-drop-result` 仅含文件基名与正文；
+  - 前端 `lib/tauri/files.ts`、`useFileTransfer.ts` 与 `App.tsx` 接入悬停浅/深色高亮遮罩与拖放载入（成功自动压入纯内存撤销栈并提示文件名，失败保留当前输入并显示错误提示，演示模式安全降级），并补齐 Rust 单测与 Vitest 单测。
 - 阶段 1 纯 CLI 轻量二进制解耦（方案 B-lite）：
   - 在 `src-tauri/Cargo.toml` 中新增 `desktop` default feature 门控 `tauri` / `tauri-plugin-dialog` / `tauri-plugin-global-shortcut` 及 `build.rs` 桌面构建逻辑，将纯 Rust CLI 命令层（`src-tauri/src/cli/`）、共享配置桥接（`src-tauri/src/shared_config.rs`）与剪贴板抽象（`src-tauri/src/clipboard.rs`）从 `tui/` / `desktop/` 中抽离；
   - 新增独立轻量 CLI 二进制 `copypolish`（`--no-default-features --features simplified-trad-conversion --bin copypolish`，零 `desktop` / 零 `tauri` / 零 GTK / 零 `tui` 编译依赖），无参数运行直接打印帮助并退出；`copypolish-tui` 复用 `crate::cli` 保持交互式终端界面与非交互 CLI 参数 100% 向后兼容；

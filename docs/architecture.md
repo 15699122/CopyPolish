@@ -36,7 +36,7 @@ src-tauri/src/
 ├── clipboard.rs                纯 Rust 系统纯文本剪贴板读写抽象（arboard，零 Tauri 依赖）
 ├── shared_config.rs            GUI / TUI / CLI 共享 rules.yaml 配置桥接层
 ├── commands.rs                 Tauri IPC 命令装配（`#[cfg(feature = "desktop")]`）
-├── desktop/                    系统托盘、全局热键与桌面剪贴板编排（`#[cfg(feature = "desktop")]`）
+├── desktop/                    系统托盘、全局热键、原生窗口文件拖放与桌面剪贴板编排（`#[cfg(feature = "desktop")]`）
 ├── file_io.rs                  显式纯文本文件读写（UTF-8、2 MiB 上限、符号链接/reparse point 拒绝、原子写，`#[cfg(feature = "desktop")]`）
 ├── bin/
 │   ├── copypolish.rs           独立轻量纯 CLI 二进制（零 desktop / 零 TUI 依赖）

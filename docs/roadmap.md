@@ -32,9 +32,9 @@
 
 ### 阶段 2：桌面端窗口文件拖拽载入（P1）
 
-- [ ] 在确认前端无 HTML5 内部拖拽冲突的前提下，启用 Tauri 原生文件拖放（`dragDropEnabled: true`）；
-- [ ] 在 Rust 侧直接处理 `WindowEvent::DragDrop` 并复用 `src-tauri/src/file_io.rs` 安全边界（单文件校验、2 MiB + TOCTOU 上限、严格 UTF-8、拒绝符号链接/Windows reparse point，拒绝多文件与目录拖入），向前端广播已校验的文本内容与状态事件，绝不向前端暴露任意路径读取命令；
-- [ ] 前端接收拖放内容后自动将旧输入压入纯内存撤销栈并更新编辑器与提示反馈（含拖拽悬停态轻量视觉反馈），补齐 Rust 单测与 Vitest 单测。
+- [x] 在确认前端无 HTML5 内部拖拽冲突的前提下，启用 Tauri 原生文件拖放（`dragDropEnabled: true`）；
+- [x] 在 Rust 侧直接处理 `WindowEvent::DragDrop` 并复用 `src-tauri/src/file_io.rs` 安全边界（单文件校验、2 MiB + TOCTOU 上限、严格 UTF-8、拒绝符号链接/Windows reparse point，拒绝多文件与目录拖入），向前端广播已校验的文本内容与状态事件，绝不向前端暴露任意路径读取命令；
+- [x] 前端接收拖放内容后自动将旧输入压入纯内存撤销栈并更新编辑器与提示反馈（含拖拽悬停态轻量视觉反馈），补齐 Rust 单测与 Vitest 单测。
 
 ### 阶段 3：集中 Windows 原生验收与发布（P2）
 
