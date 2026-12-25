@@ -93,7 +93,7 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 
 优先级：`P0`（必须验证，失败意味着任务不能完成）、`P1`（重要的平台兼容性验证）、`P2`（建议验证，但不阻塞主要功能）。
 
-### 4.2 当前队列（截至 2026-12-19）
+### 4.2 当前队列（截至 2026-12-25）
 
 | ID | 验证项 | 状态 | 优先级 | 阻塞后续 Linux 开发 |
 | --- | --- | --- | --- | --- |
@@ -110,8 +110,12 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q11 | M2 CLI `--check`/`--diff`/`--stats`/目录批处理/`--in-place` 路径、CRLF 与退出码原生验收 | `WINDOWS_PASS`（中文/空格路径、CRLF、`0`/`1`/`2`、`--diff`、`--stats=json`、mtime 保留与 NTFS junction 拒绝/跳过全部通过） | P1 | 否 |
 | Q12 | M3-1：GUI 自定义预设保存/应用/删除与 `rules.yaml` 持久化（exe 目录与 `%APPDATA%\CopyPolish` 回退、NTFS ACL 保持）；WebView2 中文 IME 在正则模式输入框的组合输入与内联错误显示；CLI `--preset <中文名>` 在 PowerShell / cmd 下的参数编码；Windows Terminal TUI 自定义预设浮层中文名显示；WebView2 粘贴含 NUL/C0/bidi 字符的文本后格式化与纯文本复制结果 | `WINDOWS_PASS`（2026-12-21 实测：PowerShell 7 `--preset 公众号排期` + 正则 + bidi/C0 清洗自动化与 GUI/TUI 人工项均通过；TUI 帮助浮层对齐已随本轮微修） | P1 | 否 |
 | Q13 | M3-2：显式全局热键（失焦/最小化单次触发、冲突降级）、系统托盘图标/DPI/Tooltip/菜单、「关闭最小化到托盘」与彻底退出无残留（进程/幽灵图标/热键释放）、非文本剪贴板零破坏、中文/多行/Emoji 回写 | `WINDOWS_PASS`（2026-12-21 人工实测：热键、托盘图标/DPI/菜单、非文本保护、中文/多行/Emoji 回写、最小化与彻底退出无残留均通过） | P1 | 否 |
+| Q14 | v0.8.0 阶段 1：WebdriverIO 10.2.0 + `tauri-plugin-wdio 2.0.0` / `tauri-plugin-wdio-webdriver 2.0.0` 原生 embedded E2E 与标准 W3C smoke 回归 | `WINDOWS_PASS`（2026-12-24 自动化实测：embedded 核心 6/6、W3C smoke 2/2、`e2e` typecheck 全部通过） | P0 | 否 |
+| Q15 | v0.8.0 阶段 2A：地区简繁转换（`s2twp` / `tw2sp` / `s2hk`）GUI / TUI / CLI 原生验收（含行内代码保护与 TUI `Ctrl+E` 循环） | `WINDOWS_PASS`（2026-12-24/25 CLI 实测与 M1 人工复核均通过） | P1 | 否 |
+| Q16 | v0.8.0 阶段 3A / 3B / 3C：主工具栏与系统托盘预设二级菜单同步、隐藏窗口切换与彻底退出、自定义预设 JSON 导入导出与同名冲突提示、纯内存撤销栈（不劫持原生 `Ctrl+Z`）、`tauri-plugin-dialog` 原生打开/保存对话框与取消态 | `WINDOWS_PASS`（2026-12-25 M2 / M3 / M4 人工复核全部通过） | P1 | 否 |
+| Q17 | v0.8.0 阶段 4A：CLI `--config`（含缺失与 NTFS junction 拒绝退出码 `2`）、`--conversion`、`--list-rules` / `--list-presets`、`--preset` 完整展开与 `--clipboard` 真实 Windows 剪贴板往返 | `WINDOWS_PASS`（2026-12-24 PowerShell 7 实测 14/14 全部通过） | P1 | 否 |
 
-当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；计划见 `docs/roadmap.md`「后续主线里程碑（M1–M3）」。
+当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；Q14–Q17 于 2026-12-25 随 `v0.8.0` 阶段 5 集中验收新增并闭环；计划见 `docs/roadmap.md`。
 
 **Q7 状态说明（2026-09-30）**：四个 Actions PR（#65、#64、#69、#67）已 squash 合并到 `dev`，组合演练 run **36689011567** 与最终基线复验 run **36693479446** 均在 GitHub Actions 上实际执行，`validate → build-linux → build-windows → windows-smoke → assemble` 全部 `success`，artifact 上传、跨平台下载与汇总链路均产出完整资产。因此发布链路的**自动化部分已取得真实执行证据**，不再依赖普通 PR CI 推断；仍保留本项以记录 Windows 资产在真实环境的人工复核。
 
@@ -228,6 +232,42 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 - prerequisite：Windows 原生 checkout，构建桌面版应用（`npm run build:app --prefix e2e` 或 `npm run tauri:build`）；
 - expected result：全局热键、托盘生命周期、非文本保护与纯文本回写全部符合安全契约，无崩溃与资源残留。
 
+#### Q14 — v0.8.0 WebdriverIO 10 + `tauri-plugin-wdio 2.0.0` E2E 回归
+
+- related change：v0.8.0 阶段 1 依赖债清零（PR #185）；
+- relevant files / modules：`src-tauri/Cargo.toml`、`e2e/package.json`、`e2e/wdio.conf.ts`、`e2e/wdio.webdriver.conf.ts`、`frontend/package.json`；
+- why Windows validation is required：WebdriverIO 10 与 `tauri-plugin-wdio 2.0.0` / `tauri-plugin-wdio-webdriver 2.0.0` 在 Windows WebView2 下的会话建立、embedded IPC 与 W3C WebDriver 通信只能在 Windows 原生环境验证；
+- exact behavior to verify：执行 `npm run build:app --prefix e2e && npm run test --prefix e2e` 与 `npm run build:app:webdriver --prefix e2e && npm run test:webdriver --prefix e2e`，核对真实用例通过计数（严禁 `finished=0`）；
+- prerequisite：Windows 原生 checkout，WebView2 Evergreen Runtime 可用；
+- expected result：embedded 核心 spec（6/6）与 W3C smoke（2/2）全部通过，退出后无残留进程。
+
+#### Q15 — v0.8.0 地区简繁转换（`s2twp` / `tw2sp` / `s2hk`）原生验收
+
+- related change：v0.8.0 阶段 2A 地区简繁转换扩展（PR #186）；
+- relevant files / modules：`src-tauri/src/engine/model.rs`、`src-tauri/src/engine/pipeline.rs`、`src-tauri/src/tui/`、`frontend/src/components/settings/`；
+- why Windows validation is required：验证默认构建的 `opencc-fmmseg 0.13.3` 在 Windows GUI/TUI/CLI 下的真实地区词输出、行内代码受保护区间与 Windows Terminal `Ctrl+E` 循环；
+- exact behavior to verify：GUI 设置「替换与转换」依次切换 `s2twp` / `tw2sp` / `s2hk` 核对 `使用软件在LeanCloud上` 实时输出及行内代码保护；CLI `--conversion` 覆盖三种模式；
+- prerequisite：启用 `custom-protocol` 的桌面二进制与 release `copypolish-tui.exe`；
+- expected result：三种地区词模式输出准确、保护区间不被误转。
+
+#### Q16 — v0.8.0 桌面 GUI、托盘预设同步、预设 JSON 导入导出、内存撤销栈与原生文件对话框验收
+
+- related change：v0.8.0 阶段 3A / 3B / 3C（PR #188、#189、#190）；
+- relevant files / modules：`src-tauri/src/desktop/tray.rs`、`src-tauri/src/desktop/mod.rs`、`src-tauri/src/user_settings/presets.rs`、`src-tauri/src/file_io.rs`、`frontend/src/hooks/useInputHistory.ts`、`frontend/src/components/settings/UserPresetsSection.tsx`、`frontend/src/lib/tauri/`；
+- why Windows validation is required：Tauri 2 `SubmenuBuilder` + `CheckMenuItem` 在 Windows 任务栏托盘下的勾选刷新、隐藏窗口状态同步、彻底退出无残留，以及 `tauri-plugin-dialog` Windows 原生打开/保存对话框与取消态只能在 Windows 原生桌面验收；
+- exact behavior to verify：主工具栏与托盘「排版预设」二级菜单双向同步（含隐藏窗口后切换与彻底退出）；自定义预设 JSON 复制导出、粘贴导入与同名冲突提示；清空/导入前压入纯内存撤销栈且不劫持原生 `Ctrl+Z`；原生打开/保存对话框取消态安静不报错、读写 UTF-8 内容一致；
+- prerequisite：启用 `custom-protocol` 的桌面二进制 + 隔离临时 `COPYPOLISH_E2E_SETTINGS_DIR`；
+- expected result：M2、M3、M4 人工核查项全部通过，无报错、无残留进程或幽灵图标。
+
+#### Q17 — v0.8.0 CLI 参数对等与真实 Windows 剪贴板往返验收
+
+- related change：v0.8.0 阶段 4A CLI 能力对等补齐（PR #191）；
+- relevant files / modules：`src-tauri/src/tui/cli/`、`src-tauri/src/user_settings/storage.rs`；
+- why Windows validation is required：验证 PowerShell 7 下 `--config` 路径加载、NTFS junction 拒绝（退出码 `2`）、`--list-rules=json` / `--list-presets=json` 编码、以及 `--clipboard` 通过 Win32 `arboard` 与真实 Windows 剪贴板的只读检查和写回幂等性；
+- exact behavior to verify：执行 `--help`、`--list-rules=json`、`--list-presets=json --config`、`--config`（有效/缺失/NTFS junction）、`--preset` 覆盖、`--conversion s2twp/tw2sp/s2hk`、`--clipboard --check`（不改写，退出码 `1`）与 `--clipboard` 写回及二次幂等运行；
+- prerequisite：release `copypolish-tui.exe`；
+- expected result：14 项原生 CLI 与剪贴板用例全部通过，原剪贴板可无损还原。
+
 ### 4.3 集中验证计划（Windows Validation Preparation 输出）
 
 本轮（2026-09-15）变更影响评估：final diff 只包含文档（`AGENTS.md`、`docs/**`、`docs/validation/**`），没有应用代码、构建配置或依赖变化。
@@ -343,12 +383,12 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 
 Windows 验证阶段结束时按以下四组汇报，Manual validation required 不得只给名称：
 
-| 组 | 含义 | 当前（截至 2026-12-21，基线 `903b8e5` v0.7.0 发布前集中验收） |
+| 组 | 含义 | 当前（截至 2026-12-25，基线 `faca924` v0.8.0 集中 Windows 原生验收） |
 | --- | --- | --- |
-| Automated PASS | 自动完成并通过的测试 | `W1`（`frontend`/`e2e` `npm ci` + `typecheck`）、`build:app`（默认含简繁）、`startup-formatting`（1/1）、`selection-and-persistence`（默认 3/3 + `--no-default-features` 3/3）、`simplified-trad-conversion`（2/2）、`corrupt-settings`（3/3）、`restart-settings`（2/2）、`acl-settings`（1/1）、`gui-visual-artifacts`（1/1 DPI 200%）、`settings-shortcut-console`（1/1）、`tui-transcript`（4/4）、`Q12` PowerShell 7 CLI 实测 |
+| Automated PASS | 自动完成并通过的测试 | `W1`（`frontend`/`e2e` `npm ci` + `typecheck`）、`W2 / W3 / A2`（WDIO 10 + `tauri-plugin-wdio 2.0.0` embedded：`selection-and-persistence` 3/3、`simplified-trad-conversion` 2/2、`startup-formatting` 1/1，核心 6/6）、`W4`（W3C smoke 2/2）、`A7 / Q15 / Q17`（release `copypolish-tui.exe` + PowerShell 7 原生 CLI / NTFS junction / 地区转换 / `--clipboard` 真实剪贴板往返 14/14） |
 | Automated FAIL | 实际执行但发现项目问题 | 无 |
-| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py`（待候选 tag 确定后执行 `release.yml` 演练）；`WIN-MANUAL-003`（Deferred） |
-| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `WIN-MANUAL-001`、`WIN-MANUAL-002`、`WIN-MANUAL-004`、`Q10`、`Q12`、`Q13`：`PASS`（本轮人工发现 TUI 帮助浮层列未对齐，已于 `src-tauri/src/tui/ui.rs` 修复） |
+| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py`（待 `dev -> master` 与 `v0.8.0` 候选 tag 确定后执行 `release.yml` `publish=false` 演练）；`WIN-MANUAL-003`（Deferred） |
+| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `M1`（Q15 地区简繁转换 GUI/TUI）、`M2`（Q16 工具栏与托盘预设切换 + 隐藏窗口同步 + 彻底退出）、`M3`（Q16 预设 JSON 导入导出/同名冲突 + 内存撤销栈/原生 `Ctrl+Z`）、`M4`（Q16 原生文件导入导出对话框与取消态）：全部 `PASS` |
 
 在用户实际执行人工测试并反馈结果前，Manual validation required 项目不得标记为 `PASS`。
 
@@ -551,6 +591,49 @@ Windows 验证阶段结束时按以下四组汇报，Manual validation required 
 | 项目 | 原因类别 | 说明 |
 | --- | --- | --- |
 | `verify_release_assets.py`（完整通过） | 前置条件缺失 | 待 `dev → master` 与候选 `v0.7.0` tag 确定后执行 `release.yml` 演练与资产哈希校验 |
+| `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
+
+### 5.6 2026-12-25 — v0.8.0 集中 Windows 原生验收（`Q14`–`Q17`，基线 `origin/dev` `faca924`）
+
+本轮在主工作区之外的独立 `git worktree` 中基于最新 `origin/dev`（`faca924`，包含 `v0.8.0` 阶段 0–4B 全部合并提交 PR #184–#192）完成 WebdriverIO 10 全量 embedded / W3C 自动化回归、Release `copypolish-tui.exe` 原生 CLI 与真实 Windows 剪贴板往返测试，以及启用 `custom-protocol` 的候选桌面 GUI 人工复核（M1–M4）；未合入 `master`，未创建 tag / Release。
+
+#### Validation Environment
+
+| 项 | 值 |
+| --- | --- |
+| 验证日期 | 2026-12-24 至 2026-12-25 |
+| Windows version | `Microsoft Windows NT 10.0.29728.0` |
+| Architecture | `X64` |
+| Runtime / toolchain 版本 | `rustc 1.98.0`（2026-08-18）、`cargo 1.98.0`（2026-08-05）、`node v26.15.1`（`EBADENGINE` 提示要求 `>=24.22.1 <25`）、`npm 11.21.3`、WebView2 `159.0.4402.78`（`msedge 159.0.0.0`） |
+| Source branch | `docs/v0-8-0-windows-validation`（基于 `origin/dev`） |
+| Source commit | `faca924`（clean working tree，无业务代码修改） |
+| 是否包含未提交修改 | 否（验证阶段代码零修改，仅回写本验证文档与 `docs/roadmap.md`） |
+| Windows 验证 worktree | `E:\Shiraishi\VSCode Workspace\chinese_copywriting_formatter-win-val`（主工作区未改动） |
+| 候选测试二进制路径 | GUI：`src-tauri\target\debug\chinese-copywriting-formatter.exe`（`--features custom-protocol`）；TUI：`src-tauri\target\release\copypolish-tui.exe`（`--features tui --release`） |
+
+#### Validation Results
+
+| ID | 验证项目 | 状态 | 执行命令 | 简要结果 |
+| --- | --- | --- | --- | --- |
+| W1 | 依赖安装与 E2E 类型检查 | `PASS` | `npm ci --prefix frontend && npm ci --prefix e2e && npm run typecheck --prefix e2e` | `frontend` 0 漏洞、`e2e` typecheck 退出码 `0` |
+| W2 / W3 / A2 / `Q14` | WebdriverIO 10 + `tauri-plugin-wdio 2.0.0` embedded E2E | `PASS` | `npm run build:app --prefix e2e && npm run test --prefix e2e` | 4m13s，退出码 `0`：`selection-and-persistence` **3/3**、`simplified-trad-conversion` **2/2**、`startup-formatting` **1/1**（核心 **6/6**；6 个专用 runner-gated spec 按预期 skipped） |
+| W4 / `Q14` | 标准 W3C WebDriver smoke | `PASS` | `npm run build:app:webdriver --prefix e2e && npm run test:webdriver --prefix e2e` | 1m21s，退出码 `0`：`specs/w3c/smoke.spec.ts` **2/2**（565ms） |
+| A7 / `Q15` / `Q17` | Release TUI 构建与 Windows 原生 CLI / 剪贴板回归 | `PASS` | `cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui` + PowerShell 7 原生校验脚本 | **14/14** 全过：`--help`、`--list-rules=json`（25 条）、`--list-presets=json --config`（4 组含自定义）、`--config` 应用与 `--preset` 覆盖、缺失配置与 NTFS junction 拒绝（退出码 `2`）、`--conversion`（`s2twp`/`tw2sp`/`s2hk`）、`--clipboard --check`（退出码 `1` 且不改写）、`--clipboard` 写回与二次幂等（退出码 `0`）；无残留进程 |
+| M1 / `Q15` | 地区简繁转换（GUI / TUI 人工复核） | `PASS` | 人工启动 `--features custom-protocol` 桌面二进制（隔离临时 `COPYPOLISH_E2E_SETTINGS_DIR`） | `s2twp` / `tw2sp` / `s2hk` 地区词转换与行内代码保护均正常 |
+| M2 / `Q16` | 主工具栏与系统托盘预设切换 + 隐藏窗口同步 + 彻底退出 | `PASS` | 同上 | 工具栏与托盘「排版预设」二级菜单勾选同步、隐藏窗口切换恢复后一致、托盘退出无残留进程与幽灵图标 |
+| M3 / `Q16` | 自定义预设 JSON 导入导出 / 同名冲突提示 + 内存撤销栈 / 原生 `Ctrl+Z` | `PASS` | 同上 | JSON 复制导出、删除后导入恢复、同名冲突明确提示、清空后「撤销」按钮恢复且未劫持 `<textarea>` 原生 `Ctrl+Z` |
+| M4 / `Q16` | `tauri-plugin-dialog` 原生打开/保存对话框与取消态 | `PASS` | 同上 | 打开/保存对话框取消态安静无报错，导入前压入撤销栈，导出 UTF-8 内容与输出区完全一致 |
+
+#### Errors
+
+- 本轮无产品代码缺陷。
+- 人工测试准备阶段，初次使用 `cargo build --bin chinese-copywriting-formatter`（未带 `--features custom-protocol`）导致桌面窗口尝试访问 `http://localhost:1420` 报 `ERR_CONNECTION_REFUSED`（构建参数疏漏，非代码缺陷）；补加 `--features custom-protocol` 重新编译后立即恢复正常并完成 M1–M4 全部验收。
+
+#### Not Executed / Blocked
+
+| 项目 | 原因类别 | 说明 |
+| --- | --- | --- |
+| W8 `verify_release_assets.py`（完整通过） | 前置条件缺失 | 待本次验证记录合入 `dev` 后推进 `dev -> master` 并执行 `v0.8.0` 的 `release.yml`（`publish=false`）演练与统一资产校验 |
 | `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
 
 ## 6. Final Review 检查项

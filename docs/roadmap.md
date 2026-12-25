@@ -50,7 +50,7 @@
 
 ### 阶段 5：集中 Windows 原生验收与发布（P2）
 
-- [ ] **单次集中 Windows 原生验收窗口**：在完成阶段 0–4 的全部 Linux/跨平台验证后，集中执行一次 Windows 原生验收（覆盖 WebdriverIO 10 embedded / W3C E2E、托盘预设子菜单与状态同步、地区简繁转换、文件对话框导入/导出、CLI `--config`/`--clipboard` 与 TUI 回归），并将结论写回 [validation/windows.md](validation/windows.md)；
+- [x] **单次集中 Windows 原生验收窗口**：已完成（2026-12-24 至 2026-12-25，基线 `origin/dev` `faca924`；覆盖 WebdriverIO 10 embedded 6/6 与 W3C smoke 2/2、CLI `--config`/`--conversion`/`--list-*`/`--clipboard` 14/14，以及 M1–M4 地区简繁转换、托盘预设子菜单与状态同步、预设 JSON 导入导出与内存撤销栈、原生文件对话框人工复核），完整结论已记录至 [validation/windows.md](validation/windows.md) §5.6；
 - [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.8.0` GA；
 - [ ] **后续评估（v0.8.0 之后）**：评估 `winget-releaser` / Scoop 包管理器分发、macOS 原生构建与签名可行性，以及纯 opt-in 的 `tauri-plugin-updater` 检查机制（不默认后台联网）。
 
