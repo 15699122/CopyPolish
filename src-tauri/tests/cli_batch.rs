@@ -1,9 +1,9 @@
 #![cfg(feature = "tui")]
 
 use std::fs;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -12,6 +12,18 @@ static DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn cli_bin() -> &'static str {
     env!("CARGO_BIN_EXE_copypolish-tui")
+}
+
+/// 向子进程 `stdin` 写入测试输入并在写入后立即关闭管道；
+/// 若子进程因参数/能力校验早退而提前关闭管道，容忍 `BrokenPipe`，其余 I/O 错误直接 panic。
+fn write_stdin_allow_broken_pipe(child: &mut Child, input: &str) {
+    if let Some(mut stdin) = child.stdin.take() {
+        match stdin.write_all(input.as_bytes()) {
+            Ok(()) => {}
+            Err(err) if err.kind() == ErrorKind::BrokenPipe => {}
+            Err(err) => panic!("write stdin failed: {err}"),
+        }
+    }
 }
 
 fn unique_dir(tag: &str) -> PathBuf {
@@ -119,12 +131,7 @@ fn diff_and_stats_follow_stdout_stderr_contract() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("spawn --stdin --stats=json");
-    child
-        .stdin
-        .as_mut()
-        .unwrap()
-        .write_all("在GitHub上".as_bytes())
-        .unwrap();
+    write_stdin_allow_broken_pipe(&mut child, "在GitHub上");
     let stdin_out = child.wait_with_output().unwrap();
     assert_eq!(stdin_out.status.code(), Some(0));
     assert_eq!(
@@ -419,12 +426,7 @@ fn explicit_conversion_behavior_matches_feature_capability() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("spawn --conversion s2twp");
-    child
-        .stdin
-        .as_mut()
-        .unwrap()
-        .write_all("使用软件".as_bytes())
-        .unwrap();
+    write_stdin_allow_broken_pipe(&mut child, "使用软件");
     let out = child.wait_with_output().unwrap();
     if cfg!(feature = "simplified-trad-conversion") {
         assert_eq!(out.status.code(), Some(0));
