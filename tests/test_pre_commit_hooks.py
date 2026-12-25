@@ -14,8 +14,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_PATH = REPO_ROOT / ".pre-commit-hooks.yaml"
-IO_BATCH_PATH = REPO_ROOT / "src-tauri" / "src" / "tui" / "cli" / "io_batch.rs"
-ARGS_PATH = REPO_ROOT / "src-tauri" / "src" / "tui" / "cli" / "args.rs"
+IO_BATCH_PATH = REPO_ROOT / "src-tauri" / "src" / "cli" / "io_batch.rs"
+ARGS_PATH = REPO_ROOT / "src-tauri" / "src" / "cli" / "args.rs"
 
 
 def parse_hooks_yaml_stdlib(text: str) -> list[dict[str, object]]:

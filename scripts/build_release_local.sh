@@ -69,6 +69,20 @@ cp "$REPO_ROOT/src-tauri/target/release/copypolish-tui" "$TUI_STAGING/"
 (cd "$TUI_STAGING" && 7z a -t7z -mx=9 "$DIST_DIR/CopyPolish-tui-linux-x86_64.7z" copypolish-tui)
 rm -rf "$TUI_STAGING"
 
+echo "== 构建并打包 Linux 独立纯 CLI 资产（零 desktop / 零 TUI）=="
+cargo build \
+    --manifest-path "$REPO_ROOT/src-tauri/Cargo.toml" \
+    --no-default-features \
+    --features simplified-trad-conversion \
+    --release \
+    --bin copypolish
+
+CLI_STAGING="$DIST_DIR/cli-staging"
+mkdir -p "$CLI_STAGING"
+cp "$REPO_ROOT/src-tauri/target/release/copypolish" "$CLI_STAGING/"
+(cd "$CLI_STAGING" && 7z a -t7z -mx=9 "$DIST_DIR/CopyPolish-cli-linux-x86_64.7z" copypolish)
+rm -rf "$CLI_STAGING"
+
 BUNDLE_DIR="$REPO_ROOT/src-tauri/target/release/bundle"
 mkdir -p "$DIST_DIR"
 

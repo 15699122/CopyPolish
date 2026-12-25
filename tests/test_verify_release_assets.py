@@ -170,6 +170,15 @@ class CheckSumsTest(unittest.TestCase):
 
 
 class CheckAssetsAllowlistTest(unittest.TestCase):
+    def test_expected_assets_include_standalone_cli_archives(self) -> None:
+        self.assertEqual(
+            vra.CLI_ASSETS,
+            ("CopyPolish-cli-windows-x64.7z", "CopyPolish-cli-linux-x86_64.7z"),
+        )
+        self.assertEqual(len(vra.EXPECTED_ASSETS), 9)
+        for name in vra.CLI_ASSETS:
+            self.assertIn(name, vra.EXPECTED_ASSETS)
+
     def test_metadata_names_allowed_when_expected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp)
