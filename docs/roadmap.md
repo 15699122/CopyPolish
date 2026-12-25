@@ -13,46 +13,33 @@
 
 ## 当前基线
 
-- `v0.7.0` 已于 **2026-12-21** 正式发布（tag `v0.7.0` 指向 `master` 合并提交 `fc57e4e`），发布说明见 [archive/releases/v0.7.0.md](archive/releases/v0.7.0.md)。
-- span-aware 混合管线、25 条注册表规则、统一 `FormatRequest`（规则选择、自定义字面量/正则替换、互斥简繁转换与内置/自定义预设）、差异高亮与命中统计、CLI `--check`/`--diff`/`--stats`/`--in-place` 批处理、显式全局热键与系统托盘均已落地；`simplified-trad-conversion` 默认启用（保留 `--no-default-features` 裁剪构建），TUI 已正式脱离 Beta。
-- `v0.7.0` 周期已完成的主线里程碑（M1–M3）、历史 PR 评估与预发布准备记录已归档至 [archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)。
+- `v0.8.0` 已于 **2026-12-25** 正式发布（tag `v0.8.0` 指向 `master` 合并提交 `24c7a41`），发布说明见 [archive/releases/v0.8.0.md](archive/releases/v0.8.0.md)。
+- 当前已交付能力涵盖：span-aware 混合管线（`spans/` 模块化拆分）、25 条注册表规则、统一 `FormatRequest`、地区简繁转换（`none` / `t2s` / `s2t` / `s2twp` / `tw2sp` / `s2hk`，默认启用且保留 `--no-default-features` 裁剪构建）、差异高亮与命中统计、主工具栏与系统托盘预设快捷切换与同步、自定义预设 JSON 导入导出与纯内存轻量撤销栈、基于 `tauri-plugin-dialog` 的显式纯文本文件导入/导出、CLI 全参数对等（`--config` / `--conversion` / `--list-rules` / `--list-presets` / `--clipboard` / `--check` / `--diff` / `--stats` / `--in-place`）、`.pre-commit-hooks.yaml` 与 [integrations.md](integrations.md)，以及 WebdriverIO 10 + `tauri-plugin-wdio 2.0.0` E2E 工具链。
+- `v0.8.0` 周期已完成的阶段 0–5 计划与验收记录已归档至 [archive/release-plans/v0.8.0-roadmap.md](archive/release-plans/v0.8.0-roadmap.md)；`v0.7.0` 归档见 [archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)。
 
-## `v0.8.0` 分阶段实现计划
+## `v0.9.0` 分阶段实现计划
 
-### 阶段 0：基线与门禁（P0）
+### 阶段 0：基线推进（P0）
 
-- [x] 同步 `master` → `dev`（对齐 `v0.7.0` 合并历史，保留正常 merge commit）；
-- [x] 将开发基线版本提升至 `0.8.0-dev.1`（同步 `frontend/package.json`、`frontend/package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 并通过 `check_version.py` 校验）；
-- [x] 在 `scripts/verify.py` 中增加 `docs/decisions/e2e-audit-policy.json` 的 `review_after` 到期拦截，避免过期风险登记静默通过 `--profile audit`（补充 `tests/test_verify_audit_policy.py`）；
-- [x] 补齐 `cargo check --manifest-path src-tauri/Cargo.toml --features e2e-wdio` 验证覆盖（纳入 `--profile rust`），消除可选 E2E Rust 插件编译盲区。
+- [x] 将 `dev` 开发基线版本推进至 `0.9.0-dev.1`（同步 `frontend/package.json`、`frontend/package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 并通过 `scripts/check_version.py` 与 `verify.py --profile checks` 校验）。
 
-### 阶段 1：依赖债清零（P0）
+### 阶段 1：纯 CLI 轻量二进制解耦（P1）
 
-- [x] 协同升级 Rust `tauri-plugin-wdio` / `tauri-plugin-wdio-webdriver` 至 `2.0.0` 稳定版，以及 `/e2e`（与前端 devDependency）WebdriverIO 10.2.0 + `@wdio/tauri-service` / `@wdio/tauri-plugin` `2.0.0`，同步升级 Node 基线至 `24.24.0`（`engines.node: >=24.22.1 <25`）并清理 `e2e/package.json` 全部 8 条历史 `overrides`；
-- [x] 清空 [decisions/e2e-audit-policy.json](decisions/e2e-audit-policy.json) 中 WebdriverIO 9 遗留的 `extract-zip`、`basic-ftp` 与旧 `glob` 豁免（同步修复前端 `parse5` 高危告警），更新 [decisions/wdio-transitive-dependencies.md](decisions/wdio-transitive-dependencies.md)（登记上游 `cheerio@1.2.0` / `mocha` 新跨 major 阻塞项，`review_after: 2027-03-31`）并刷新 [licenses.md](licenses.md) 与通过 SBOM 生成校验；
-- [x] 整合低风险 Dependabot patch/minor 更新（保留 `similar` 2→3 跨 major 单独评估），确保 `--profile audit`、`--profile rust`、`--profile frontend`、`--profile checks` 与 `npm run typecheck --prefix e2e` 全绿（合并后关闭被覆盖的 Dependabot PR）。
+- [x] 采用 **方案 B-lite** 拆出独立 `copypolish` CLI 二进制：在同一 `src-tauri` crate 内新增 `desktop` default feature 门控 `tauri` / `tauri-build` 及桌面模块，抽离纯 Rust `src/cli/`、`src/shared_config.rs`、`src/clipboard.rs`，实现不依赖 `tui`（`ratatui` / `crossterm` / `unicode-width`）且不编译 `tauri` / GTK / WebKitGTK 的轻量纯 CLI 二进制；
+- [x] 保持 `copypolish-tui` 的交互式终端界面与非交互 CLI 参数/退出码行为 100% 向后兼容；
+- [x] 同步将 `CopyPolish-cli-windows-x64.7z` 与 `CopyPolish-cli-linux-x86_64.7z` 纳入 `release.yml`、`scripts/build_release_local.{sh,ps1}` 与 `scripts/verify_release_assets.py`（发布资产 9 → 11 项，保留 `CopyPolish-tui-*` 不变）；
+- [x] 补齐独立 `copypolish` 二进制的集成测试、构建验证与文档同步（`README.md`、`docs/architecture.md`、`docs/integrations.md`、`.pre-commit-hooks.yaml`）。
 
-### 阶段 2：引擎扩展与结构拆分（P1）
+### 阶段 2：桌面端窗口文件拖拽载入（P1）
 
-- [x] **2A 地区简繁转换扩展**：基于已内置的 `opencc-fmmseg`（零额外依赖、零许可证与二进制体积增量）扩展地区词转换模式（`s2twp`、`tw2sp`、`s2hk`），补齐 `docs/decisions/` ADR、结构保护单测、GUI/TUI 选择器适配与 `--no-default-features` 降级测试；
-- [x] **2B `spans.rs` 零行为变更拆分**：将超 1,000 行的 `src-tauri/src/engine/spans.rs`（当前 1,214 行）按语法域拆分为 `src-tauri/src/engine/spans/` 子模块（`mod.rs` / `markdown.rs` / `math_latex.rs` / `semantic.rs` / `arbitrate.rs` / `tests.rs`，各文件均 ≤ 1,000 行），保持全部既有单测、属性测试与性能门禁无回退。
+- [x] 在确认前端无 HTML5 内部拖拽冲突的前提下，启用 Tauri 原生文件拖放（`dragDropEnabled: true`）；
+- [x] 在 Rust 侧直接处理 `WindowEvent::DragDrop` 并复用 `src-tauri/src/file_io.rs` 安全边界（单文件校验、2 MiB + TOCTOU 上限、严格 UTF-8、拒绝符号链接/Windows reparse point，拒绝多文件与目录拖入），向前端广播已校验的文本内容与状态事件，绝不向前端暴露任意路径读取命令；
+- [x] 前端接收拖放内容后自动将旧输入压入纯内存撤销栈并更新编辑器与提示反馈（含拖拽悬停态轻量视觉反馈），补齐 Rust 单测与 Vitest 单测。
 
-### 阶段 3：桌面 GUI 与托盘体验（P1）
+### 阶段 3：集中 Windows 原生验收与发布（P2）
 
-- [x] **3A 预设快捷切换与托盘同步**：在主界面工具栏与系统托盘菜单（Tauri 2 `SubmenuBuilder` + `CheckMenuItem`）增加预设快捷切换，并通过后端单向广播事件保持前后端状态同步，避免触发重复持久化落盘；
-- [x] **3B 预设导入导出与轻量撤销栈**：支持自定义预设 JSON 片段导入导出（复用既有名称/正则/大小上限校验，同名跳过不覆盖）；为主界面编辑区增加纯内存轻量撤销栈（仅驻留内存，绝不落盘，不劫持原生 `Ctrl/Cmd+Z`）；
-- [x] **3C 显式文件导入/导出与前端热点拆分**：基于 `tauri-plugin-dialog` 提供显式「打开文本文件 / 导出排版结果」动作（规避 Windows WebView2 `dragDropEnabled` 冲突，维持纯文本定位）；同步拆分前端热点文件（`frontend/src/lib/tauri.ts`、`frontend/src/hooks/useAppController.ts`、`frontend/src/hooks/useSettingsActions.ts`）以维持清晰职责与可维护性。
-
-### 阶段 4：CLI 对等与开发者生态（P1）
-
-- [x] **4A CLI 能力对等补齐**：为 `copypolish-tui` 非交互模式补齐 `--config <路径>`、`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>`、`--list-rules` / `--list-presets`、`--clipboard` 及 `--preset` 完整展开（含自定义替换与简繁转换），明确并测试 `FormatRequest` 优先级链（显式参数 > `--preset` > 配置文件 > 默认）与冲突退出码（`2`）；
-- [x] **4B 开发者生态集成**：新增根目录 `.pre-commit-hooks.yaml` 与 [integrations.md](integrations.md)（覆盖 GitHub Actions / GitLab CI、pre-commit、VS Code 外部工具与 Obsidian 社区工作流集成指南）。
-
-### 阶段 5：集中 Windows 原生验收与发布（P2）
-
-- [x] **单次集中 Windows 原生验收窗口**：已完成（2026-12-24 至 2026-12-25，基线 `origin/dev` `faca924`；覆盖 WebdriverIO 10 embedded 6/6 与 W3C smoke 2/2、CLI `--config`/`--conversion`/`--list-*`/`--clipboard` 14/14，以及 M1–M4 地区简繁转换、托盘预设子菜单与状态同步、预设 JSON 导入导出与内存撤销栈、原生文件对话框人工复核），完整结论已记录至 [validation/windows.md](validation/windows.md) §5.6；
-- [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.8.0` GA；
-- [ ] **后续评估（v0.8.0 之后）**：评估 `winget-releaser` / Scoop 包管理器分发、macOS 原生构建与签名可行性，以及纯 opt-in 的 `tauri-plugin-updater` 检查机制（不默认后台联网）。
+- [x] **单次集中 Windows 原生验收窗口**：验证独立 `copypolish.exe` CLI / `--clipboard` 真实剪贴板回归与 `copypolish-tui.exe` 兼容性，以及桌面窗口真实文件拖放与异常文件（多文件、目录、超 2 MiB、非 UTF-8、NTFS junction）拦截，结果记录至 [validation/windows.md](validation/windows.md)；
+- [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.9.0` GA。
 
 ## Deferred：PDF / 学术来源文本清洗（2026-12-19 起推迟）
 
@@ -64,6 +51,13 @@
 - [ ] **Deferred**：收集至少 20 条真实脱敏 PDF/CAJ/Zotero 语料（覆盖单栏/多栏/表格/公式），放入 `src-tauri/tests/fixtures/corpus-local/`（不提交仓库）。
 - [ ] **Deferred**：基于真实语料完成 `cleanup.cjk-internal-space` 的正式验收，误改率 < 2%。
 - [ ] **Deferred**：根据语料结果决定是否进入段内软换行实现（Go/No-Go 决策）。
+
+## Deferred：新保护区间语法与其余 OpenCC 地区变体（2026-12-25 起推迟）
+
+- **推迟原因**：`v0.9.0` 主线聚焦轻量纯 CLI 解耦与桌面窗口原生文件拖放；新增保护区间语法与低频地区转换变体暂不引入额外解析复杂度与维护面。
+- **推迟范围**：
+  - [ ] **Deferred**：新增结构保护区间语法支持，包括 Obsidian `[[双链]]`、TOML frontmatter（`+++`）、Markdown 脚注 / Callout 块以及 Typst 公式；
+  - [ ] **Deferred**：扩展其余 OpenCC 地区转换变体（如 `hk2s`、`s2tw`、`tw2s` 等）及对应的 GUI/TUI/CLI 选项与回归语料。
 
 ## 规则扩展准入
 
@@ -81,7 +75,9 @@
 
 ## 历史计划与验证记录
 
-- `v0.8.0` 发布候选说明：[archive/releases/v0.8.0.md](archive/releases/v0.8.0.md)；
+- `v0.9.0` 正式发布说明（发布候选）：[archive/releases/v0.9.0.md](archive/releases/v0.9.0.md)；
+- `v0.8.0` 周期已完成计划与验收记录：[archive/release-plans/v0.8.0-roadmap.md](archive/release-plans/v0.8.0-roadmap.md)；
+- `v0.8.0` 正式发布说明：[archive/releases/v0.8.0.md](archive/releases/v0.8.0.md)；
 - `v0.7.0` 周期已完成计划、开放 PR 评估与预发布准备记录：[archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)；
 - `v0.7.0` 正式发布说明：[archive/releases/v0.7.0.md](archive/releases/v0.7.0.md)；
 - `v0.6.2` 维护与发布记录：[archive/releases/v0.6.2.md](archive/releases/v0.6.2.md)；

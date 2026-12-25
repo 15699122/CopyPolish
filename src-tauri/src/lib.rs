@@ -1,10 +1,17 @@
 // Tauri 2 应用装配：纯 Rust 实现（engine + user_settings），
 // 不依赖任何 Python / PyO3，也不受历史 12 条规则清单的架构约束。
 
+#[cfg(feature = "desktop")]
 mod commands;
+#[cfg(feature = "desktop")]
 mod desktop;
-pub mod engine;
+#[cfg(feature = "desktop")]
 mod file_io;
+
+pub mod cli;
+pub mod clipboard;
+pub mod engine;
+pub mod shared_config;
 mod user_settings;
 
 #[cfg(all(feature = "e2e-wdio", feature = "e2e-webdriver"))]
@@ -13,6 +20,7 @@ compile_error!("e2e-wdio and e2e-webdriver cannot be enabled together");
 #[cfg(feature = "tui")]
 pub mod tui;
 
+#[cfg(feature = "desktop")]
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

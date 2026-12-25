@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { exportTextFile, importTextFile, normalizeCommandError } from "@/lib/tauri";
+import {
+  exportTextFile,
+  importTextFile,
+  normalizeCommandError,
+  onFileDragHover,
+  onFileDropResult,
+} from "@/lib/tauri";
 
 export interface FileTransferNotice {
   tone: "info" | "error";
@@ -17,11 +23,12 @@ export interface UseFileTransferOptions {
 export interface UseFileTransferResult {
   fileNotice: FileTransferNotice | null;
   isFileBusy: boolean;
+  isDragHovering: boolean;
   onImportFile: () => Promise<void>;
   onExportFile: () => Promise<void>;
 }
 
-/** 管理显式纯文本文件导入/导出流程，导入前记录内存撤销快照并展示安全提示。 */
+/** 管理显式纯文本文件导入/导出与窗口原生拖放流程，导入前记录内存撤销快照并展示安全提示。 */
 export function useFileTransfer({
   isDemoMode,
   output,
@@ -30,7 +37,12 @@ export function useFileTransfer({
 }: UseFileTransferOptions): UseFileTransferResult {
   const [fileNotice, setFileNotice] = useState<FileTransferNotice | null>(null);
   const [isFileBusy, setIsFileBusy] = useState(false);
+  const [isDragHovering, setIsDragHovering] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const recordUndoSnapshotRef = useRef(recordUndoSnapshot);
+  const onApplyImportedTextRef = useRef(onApplyImportedText);
+  recordUndoSnapshotRef.current = recordUndoSnapshot;
+  onApplyImportedTextRef.current = onApplyImportedText;
 
   const showNotice = useCallback((notice: FileTransferNotice, durationMs: number) => {
     if (timerRef.current !== null) {
@@ -50,6 +62,62 @@ export function useFileTransfer({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (isDemoMode) {
+      setIsDragHovering(false);
+      return;
+    }
+
+    let cancelled = false;
+    let unlistenHover: (() => void) | null = null;
+    let unlistenDrop: (() => void) | null = null;
+
+    void onFileDragHover((payload) => {
+      if (cancelled) return;
+      setIsDragHovering(payload.dragging);
+    }).then((unlisten) => {
+      if (cancelled) {
+        unlisten();
+      } else {
+        unlistenHover = unlisten;
+      }
+    });
+
+    void onFileDropResult((payload) => {
+      if (cancelled) return;
+      setIsDragHovering(false);
+      if (payload.ok && payload.content !== null) {
+        recordUndoSnapshotRef.current();
+        onApplyImportedTextRef.current(payload.content);
+        showNotice(
+          {
+            tone: "info",
+            message: payload.fileName ? `已导入文件：${payload.fileName}` : "已导入纯文本文件。",
+          },
+          4000,
+        );
+        return;
+      }
+      const message =
+        payload.errorMessage ??
+        normalizeCommandError({ code: payload.errorCode ?? "file_io_failed" }).message;
+      showNotice({ tone: "error", message }, 5000);
+    }).then((unlisten) => {
+      if (cancelled) {
+        unlisten();
+      } else {
+        unlistenDrop = unlisten;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      setIsDragHovering(false);
+      unlistenHover?.();
+      unlistenDrop?.();
+    };
+  }, [isDemoMode, showNotice]);
 
   const onImportFile = useCallback(async () => {
     if (isDemoMode || isFileBusy) return;
@@ -100,6 +168,7 @@ export function useFileTransfer({
   return {
     fileNotice,
     isFileBusy,
+    isDragHovering,
     onImportFile,
     onExportFile,
   };

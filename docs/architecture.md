@@ -32,8 +32,16 @@ frontend/src/
 
 src-tauri/src/
 ├── commands.rs                Tauri command 边界
-├── file_io.rs                 显式纯文本文件读写（UTF-8、2 MiB 上限、符号链接/reparse point 拒绝、原子写）
-├── user_settings/             rules.yaml、备份、自定义预设 JSON 与旧 JSON 迁移
+├── cli/                        纯 Rust CLI 参数解析、批处理、列表查询与剪贴板命令（零 TUI/桌面依赖）
+├── clipboard.rs                纯 Rust 系统纯文本剪贴板读写抽象（arboard，零 Tauri 依赖）
+├── shared_config.rs            GUI / TUI / CLI 共享 rules.yaml 配置桥接层
+├── commands.rs                 Tauri IPC 命令装配（`#[cfg(feature = "desktop")]`）
+├── desktop/                    系统托盘、全局热键、原生窗口文件拖放与桌面剪贴板编排（`#[cfg(feature = "desktop")]`）
+├── file_io.rs                  显式纯文本文件读写（UTF-8、2 MiB 上限、符号链接/reparse point 拒绝、原子写，`#[cfg(feature = "desktop")]`）
+├── bin/
+│   ├── copypolish.rs           独立轻量纯 CLI 二进制（零 desktop / 零 TUI 依赖）
+│   └── copypolish-tui.rs       Ratatui 交互式终端 + 兼容 CLI 二进制（`--features tui`）
+├── user_settings/              rules.yaml、备份、自定义预设 JSON 与旧 JSON 迁移
 ├── engine/
 │   ├── registry.rs             稳定 key、元数据、默认状态和依赖
 │   ├── pipeline.rs             唯一生产格式化入口

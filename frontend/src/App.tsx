@@ -55,6 +55,7 @@ export default function App() {
     onUndoInput,
     fileNotice,
     isFileBusy,
+    isDragHovering,
     onImportFile,
     onExportFile,
     onFormatNow,
@@ -280,7 +281,16 @@ export default function App() {
           ].join(" ")}
           data-testid="editor-layout"
         >
-        <Card className="flex h-full min-h-0 min-w-0 flex-col shadow-none">
+        <Card
+          className={[
+            "flex h-full min-h-0 min-w-0 flex-col shadow-none transition-colors",
+            isDragHovering && !isDemoMode
+              ? "border-sky-500 ring-2 ring-sky-500/30 dark:border-sky-400 dark:ring-sky-400/30"
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
           <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 px-5 pb-2 pt-4">
             <div className="min-w-0 space-y-1">
               <CardTitle className="prose-title">原始文本</CardTitle>
@@ -333,7 +343,7 @@ export default function App() {
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="flex min-h-0 flex-1 px-5">
+          <CardContent className="relative flex min-h-0 flex-1 px-5">
             <Textarea
               className="editor-text min-h-0 flex-1 resize-none placeholder:text-muted-foreground/50"
               placeholder="请在这里粘贴或输入文字"
@@ -342,6 +352,16 @@ export default function App() {
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
             />
+            {isDragHovering && !isDemoMode && (
+              <div
+                className="pointer-events-none absolute inset-x-5 inset-y-0 z-10 flex items-center justify-center rounded-md border-2 border-dashed border-sky-500/80 bg-sky-50/90 px-4 text-center text-sm font-medium text-sky-900 backdrop-blur-[1px] dark:border-sky-400/80 dark:bg-sky-950/85 dark:text-sky-100"
+                role="status"
+                aria-live="polite"
+                data-testid="file-drag-overlay"
+              >
+                松开以导入纯文本文件（单个 UTF-8 文件，最大 2 MiB）
+              </div>
+            )}
           </CardContent>
           <div className="prose-stats px-5 pb-3 pt-2 text-muted-foreground" data-testid="input-stats">
             输入：{inputChars} 字符

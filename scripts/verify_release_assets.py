@@ -7,7 +7,7 @@
 校验内容：
 1. tag 命名符合 vX.Y.Z 或 vX.Y.Z-suffix；名称含 "-" 视为预发布；
 2. 版本一致性（复用 scripts/check_version.py）；
-3. 七个发布资产存在且命名正确（桌面版 Windows/Linux 五项 + TUI 独立资产两项）；
+3. 九个发布资产存在且命名正确（桌面版 Windows/Linux 五项 + TUI 两项 + 独立纯 CLI 两项）；
 4. Windows .7z 在 staging 目录内部压缩：根目录直接包含 CopyPolish.exe，
    不允许出现额外的父目录层；
 5. `--include-metadata` 模式额外校验 `sbom.json`（CycloneDX 格式、组件
@@ -49,7 +49,14 @@ TUI_ASSETS = (
     "CopyPolish-tui-linux-x86_64.7z",
 )
 
-EXPECTED_ASSETS = WINDOWS_ASSETS + LINUX_ASSETS + TUI_ASSETS
+# 独立纯 CLI 轻量发布资产（零 desktop / 零 TUI 依赖）：
+# 包内根目录直接包含对应二进制：Windows 为 copypolish.exe，Linux 为 copypolish。
+CLI_ASSETS = (
+    "CopyPolish-cli-windows-x64.7z",
+    "CopyPolish-cli-linux-x86_64.7z",
+)
+
+EXPECTED_ASSETS = WINDOWS_ASSETS + LINUX_ASSETS + TUI_ASSETS + CLI_ASSETS
 
 SBOM_NAME = "sbom.json"
 SUMS_NAME = "SHA256SUMS"
@@ -93,8 +100,10 @@ def check_assets(
 ) -> list[Path]:
     if expected is None:
         expected = {
-            "windows": WINDOWS_ASSETS + ("CopyPolish-tui-windows-x64.7z",),
-            "linux": LINUX_ASSETS + ("CopyPolish-tui-linux-x86_64.7z",),
+            "windows": WINDOWS_ASSETS
+            + ("CopyPolish-tui-windows-x64.7z", "CopyPolish-cli-windows-x64.7z"),
+            "linux": LINUX_ASSETS
+            + ("CopyPolish-tui-linux-x86_64.7z", "CopyPolish-cli-linux-x86_64.7z"),
             "all": EXPECTED_ASSETS,
         }[platform]
     expected_set = set(expected)
@@ -112,11 +121,13 @@ def check_assets(
 
 
 def check_7z_root_layout(archive: Path, errors: list[str]) -> None:
-    # 桌面版包根目录必须含 CopyPolish.exe；TUI 包根目录必须含其平台二进制。
+    # 桌面版包根目录必须含 CopyPolish.exe；TUI / CLI 包根目录必须含其平台二进制。
     required_binary = {
         "CopyPolish-windows-x64.7z": "CopyPolish.exe",
         "CopyPolish-tui-windows-x64.7z": "CopyPolish-tui.exe",
         "CopyPolish-tui-linux-x86_64.7z": "copypolish-tui",
+        "CopyPolish-cli-windows-x64.7z": "copypolish.exe",
+        "CopyPolish-cli-linux-x86_64.7z": "copypolish",
     }.get(archive.name)
     if required_binary is None:
         return
@@ -263,8 +274,10 @@ def main(argv: list[str] | None = None) -> int:
         check_versions(args.tag, errors)
 
     expected = {
-        "windows": WINDOWS_ASSETS + ("CopyPolish-tui-windows-x64.7z",),
-        "linux": LINUX_ASSETS + ("CopyPolish-tui-linux-x86_64.7z",),
+        "windows": WINDOWS_ASSETS
+        + ("CopyPolish-tui-windows-x64.7z", "CopyPolish-cli-windows-x64.7z"),
+        "linux": LINUX_ASSETS
+        + ("CopyPolish-tui-linux-x86_64.7z", "CopyPolish-cli-linux-x86_64.7z"),
         "all": EXPECTED_ASSETS,
     }[args.platform]
     if args.include_metadata:
@@ -279,12 +292,18 @@ def main(argv: list[str] | None = None) -> int:
             "windows": (
                 "CopyPolish-windows-x64.7z",
                 "CopyPolish-tui-windows-x64.7z",
+                "CopyPolish-cli-windows-x64.7z",
             ),
-            "linux": ("CopyPolish-tui-linux-x86_64.7z",),
+            "linux": (
+                "CopyPolish-tui-linux-x86_64.7z",
+                "CopyPolish-cli-linux-x86_64.7z",
+            ),
             "all": (
                 "CopyPolish-windows-x64.7z",
                 "CopyPolish-tui-windows-x64.7z",
                 "CopyPolish-tui-linux-x86_64.7z",
+                "CopyPolish-cli-windows-x64.7z",
+                "CopyPolish-cli-linux-x86_64.7z",
             ),
         }[args.platform]
         for name in platform_archives:
