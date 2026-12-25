@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 开发基线版本提升至 `0.9.0-dev.1`，归档 `v0.8.0` 周期已完成路线图至 `docs/archive/release-plans/v0.8.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.9.0` 阶段 0–3 实施计划（纯 CLI 轻量二进制解耦与桌面端窗口文件拖拽载入）。
+
 ## [0.8.0] - 2026-12-25
 
 ### Added
