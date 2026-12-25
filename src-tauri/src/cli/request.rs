@@ -10,7 +10,7 @@ use std::io::Write;
 use super::args::Cli;
 use super::{build_selection, unknown_filter_keys};
 use crate::engine::{self, CharacterConversion, Preset, ReplacementPair, RuleMeta, RuleSelection};
-use crate::tui::settings::{self, SharedConfig};
+use crate::shared_config::{self as settings, SharedConfig};
 use crate::user_settings::UserPreset;
 
 /// CLI 请求的基础配置（规则选择 + 可选的替换与字符转换）。
@@ -146,7 +146,7 @@ pub(super) fn resolve_request_config(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tui::cli::parse;
+    use crate::cli::parse;
 
     fn cli(args: &[&str]) -> Cli {
         let owned: Vec<String> = args.iter().map(|s| s.to_string()).collect();

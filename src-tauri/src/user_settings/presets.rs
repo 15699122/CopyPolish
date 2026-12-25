@@ -14,7 +14,9 @@ pub const MAX_USER_PRESETS_HARD: usize = 100;
 pub const MAX_USER_PRESET_NAME_CHARS: usize = 32;
 pub const MAX_USER_PRESET_NAME_BYTES: usize = 256;
 pub const USER_PRESET_KEY_PREFIX: &str = "user:";
+#[cfg(any(feature = "desktop", test))]
 pub const PRESET_BUNDLE_VERSION: u32 = 1;
+#[cfg(any(feature = "desktop", test))]
 pub const MAX_PRESET_IMPORT_BYTES: usize = 512 * 1024;
 
 /// 用户自定义预设（存储在 `rules.yaml` 的 `user_presets` 字段）。
@@ -93,6 +95,7 @@ pub fn validate_preset_name(raw_name: &str) -> Result<String, String> {
 }
 
 /// 校验自定义预设名称并检查是否与已有名称重名（ASCII 大小写不敏感）。
+#[cfg(any(feature = "desktop", test))]
 pub fn validate_preset_name_with_existing(
     raw_name: &str,
     existing_names: &[String],
@@ -145,6 +148,7 @@ pub fn sanitize_user_presets(presets: &mut Vec<UserPreset>) -> bool {
 }
 
 /// 版本化的自定义预设 JSON 导出/导入载荷（仅含预设定义，不含正文或个人配置）。
+#[cfg(any(feature = "desktop", test))]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct UserPresetBundle {
     pub version: u32,
@@ -152,6 +156,7 @@ pub struct UserPresetBundle {
 }
 
 /// 预设 JSON 导入结果：返回合并后的完整预设列表、新导入项与跳过的重名项。
+#[cfg(any(feature = "desktop", test))]
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PresetImportResult {
@@ -162,6 +167,7 @@ pub struct PresetImportResult {
 }
 
 /// 预设 JSON 导出/导入的分类错误，供 command 层映射为安全错误码与提示。
+#[cfg(any(feature = "desktop", test))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PresetBundleError {
     TooLarge(String),
@@ -172,6 +178,7 @@ pub enum PresetBundleError {
 }
 
 /// 将指定自定义预设序列化为带版本号的 JSON（绝不包含 `last_input` 或其他个人设置）。
+#[cfg(any(feature = "desktop", test))]
 pub fn export_user_presets_json(presets: &[UserPreset]) -> Result<String, PresetBundleError> {
     if presets.len() > MAX_USER_PRESETS {
         return Err(PresetBundleError::LimitExceeded(format!(
@@ -199,6 +206,7 @@ pub fn export_user_presets_json(presets: &[UserPreset]) -> Result<String, Preset
         .map_err(|_| PresetBundleError::InvalidJson("导出预设 JSON 序列化失败。".to_string()))
 }
 
+#[cfg(any(feature = "desktop", test))]
 fn normalize_conversion_for_build(conversion: CharacterConversion) -> CharacterConversion {
     #[cfg(feature = "simplified-trad-conversion")]
     {
@@ -216,6 +224,7 @@ fn normalize_conversion_for_build(conversion: CharacterConversion) -> CharacterC
 /// - 校验预设名称、规则 key 归一化（剔除未知 key）、替换数量与正则安全性；
 /// - 重名（与现有预设或同批次内重复，ASCII 大小写不敏感）一律跳过并记录在 `skipped_conflicts`，绝不静默覆盖；
 /// - 校验合并后总数不超过 `MAX_USER_PRESETS`（20）。
+#[cfg(any(feature = "desktop", test))]
 pub fn import_user_presets_json(
     raw_json: &str,
     existing: &[UserPreset],

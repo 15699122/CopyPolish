@@ -1,5 +1,3 @@
-#![cfg(feature = "tui")]
-
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::PathBuf;
@@ -11,7 +9,7 @@ use std::time::Duration;
 static DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn cli_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_copypolish-tui")
+    env!("CARGO_BIN_EXE_copypolish")
 }
 
 /// 向子进程 `stdin` 写入测试输入并在写入后立即关闭管道；
@@ -575,4 +573,66 @@ fn config_rejects_windows_junction_parent_with_exit_code_2() {
     assert_eq!(out.status.code(), Some(2));
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn standalone_cli_no_args_prints_usage_and_flags_without_input_exit_2() {
+    let no_args = Command::new(cli_bin())
+        .output()
+        .expect("run copypolish with no args");
+    assert_eq!(no_args.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&no_args.stdout);
+    assert!(stdout.contains("用法：copypolish"), "stdout: {stdout}");
+
+    let missing_input = Command::new(cli_bin())
+        .args(["--no-config"])
+        .output()
+        .expect("run copypolish --no-config without input");
+    assert_eq!(missing_input.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&missing_input.stderr);
+    assert!(stderr.contains("copypolish-tui"), "stderr: {stderr}");
+}
+
+#[cfg(feature = "tui")]
+#[test]
+fn copypolish_tui_non_interactive_cli_remains_100_percent_compatible() {
+    let tui_bin = env!("CARGO_BIN_EXE_copypolish-tui");
+
+    // 1) --list-rules=json 输出完全一致
+    let cli_rules = Command::new(cli_bin())
+        .args(["--list-rules=json"])
+        .output()
+        .expect("copypolish --list-rules=json");
+    let tui_rules = Command::new(tui_bin)
+        .args(["--list-rules=json"])
+        .output()
+        .expect("copypolish-tui --list-rules=json");
+    assert_eq!(cli_rules.status.code(), Some(0));
+    assert_eq!(tui_rules.status.code(), Some(0));
+    assert_eq!(cli_rules.stdout, tui_rules.stdout);
+
+    // 2) --stdin --no-config 输出完全一致
+    let mut child_cli = Command::new(cli_bin())
+        .args(["--stdin", "--no-config"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn copypolish");
+    write_stdin_allow_broken_pipe(&mut child_cli, "在GitHub上，花了5000元");
+    let out_cli = child_cli.wait_with_output().unwrap();
+
+    let mut child_tui = Command::new(tui_bin)
+        .args(["--stdin", "--no-config"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn copypolish-tui");
+    write_stdin_allow_broken_pipe(&mut child_tui, "在GitHub上，花了5000元");
+    let out_tui = child_tui.wait_with_output().unwrap();
+
+    assert_eq!(out_cli.status.code(), Some(0));
+    assert_eq!(out_tui.status.code(), Some(0));
+    assert_eq!(out_cli.stdout, out_tui.stdout);
 }

@@ -211,6 +211,62 @@ pub fn usage() -> &'static str {
 "
 }
 
+/// 返回独立轻量 CLI（`copypolish`）的 `--help` 文本。
+pub fn usage_cli() -> &'static str {
+    "用法：copypolish [选项] [文件或目录...]
+
+纯命令行轻量二进制（不包含交互式终端界面；如需 TUI 请使用 copypolish-tui）。
+
+输入与批处理：
+  --stdin                     从标准输入读取文本
+  --clipboard                 读取系统纯文本剪贴板（1 MiB 上限）；单独使用时仅在有改动时回写，
+                              配合 --check / --diff / --stats 时只检不回写
+  --input <路径>              添加输入文件或目录（可多次使用，也可直接作为位置参数）
+  --output <路径>             将单个输入的结果写入文件（缺省写到标准输出）
+  --in-place, -i              就地原子写回有改动的文件（无改动不改 mtime；拒绝符号链接）
+  --ext <扩展名列表>           覆盖目录遍历默认扩展名白名单（逗号分隔或多次使用；
+                              默认：md,markdown,mdx,txt,rst,adoc,tex）
+
+校验、差异与统计：
+  --check                     校验模式：不写正文；有改动退出码 1，无改动退出码 0，stderr 输出摘要
+  --diff                      输出标准 unified diff 到 stdout（可与 --check / --stats 组合）
+  --stats[=<text|json>]       输出按规则汇总的命中统计（默认 text）
+  --stats-format <text|json>  指定 --stats 输出格式（text 或 json）
+                              输出流规则：无正文且无 --diff 时写 stdout（便于管道接 jq）；
+                              与正文输出或 --diff 共存时写 stderr
+
+规则、预设与转换（优先级：显式参数 > --preset > --config/共享 rules.yaml > 默认）：
+  --rules <all|defaults|none> 指定基础规则集，覆盖预设与配置文件中的规则选择
+  --enable <key>              在基础集之上追加启用规则（可多次使用）
+  --disable <key>             从基础集移除规则（可多次使用）
+  --preset <名称>             应用内置预设（copywriting / pdf-cleaning / technical-docs）
+                              或配置中的用户自定义预设，完整展开规则、自定义替换与简繁转换
+  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2twp|tw2sp|s2hk）；
+                              未启用简繁转换特性时传入非 none 值报错退出 2
+
+配置与只读查询：
+  --config <路径>             显式加载项目级 rules.yaml（拒绝符号链接，缺失或非法直接报错退出 2）
+  --no-config                 不读取也不写入共享的 rules.yaml（与 --config 互斥）
+  --list-rules[=<text|json>]  列出全部已注册规则元数据后退出 0
+  --list-presets[=<text|json>] 列出内置与配置中的自定义预设后退出 0
+  --help, -h                  显示本帮助
+
+退出码：
+  0  成功（--check 模式下表示全部输入无需改动）
+  1  --check 模式下检测到至少一个输入需要排版
+  2  参数错误、互斥冲突、配置/IO/UTF-8 错误、符号链接拒绝或引擎错误
+
+示例：
+  printf '在LeanCloud上，花了5000元' | copypolish --stdin --no-config
+  copypolish --input article.md --output formatted.md --preset pdf-cleaning
+  copypolish --config ./rules.yaml --check --diff docs/
+  copypolish --stdin --conversion s2twp --no-config
+  copypolish --clipboard
+  copypolish --list-rules=json
+  copypolish --list-presets --config ./rules.yaml
+"
+}
+
 fn take_value<'a>(flag: &str, value: Option<&'a String>) -> Result<&'a str, String> {
     value
         .map(String::as_str)

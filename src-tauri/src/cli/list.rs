@@ -7,7 +7,7 @@ use serde::Serialize;
 use super::args::{Cli, ListFormat};
 use super::request::load_effective_shared_config;
 use crate::engine::{self, CharacterConversion, RuleMeta};
-use crate::tui::settings;
+use crate::shared_config as settings;
 use crate::user_settings::UserPreset;
 
 #[derive(Serialize)]
