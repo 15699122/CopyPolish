@@ -189,40 +189,48 @@ shortcuts:
 
 ## 终端版
 
-除桌面 GUI 外，项目还提供基于 Ratatui 的终端界面 `copypolish-tui`，与桌面版共用同一 Rust 排版引擎和 `rules.yaml` 规则设置。TUI 已正式脱离 Beta（Windows Terminal 交互、emoji 粘贴/`Win+.`/复制往返与默认简繁转换均已通过原生实测）：CLI 参数、规则选择和设置文件格式保持兼容；SSH 环境下 OSC 52 行为取决于终端支持。需从源码构建：
+除桌面 GUI 外，项目提供两个共用同一 Rust 排版引擎与 `rules.yaml` 设置的命令行二进制：
+
+- **`copypolish`（推荐用于脚本 / CI / `pre-commit`）**：独立轻量纯 CLI 二进制，不依赖 Tauri / GTK / WebKitGTK 也不依赖 Ratatui / Crossterm，无参数运行时直接打印帮助；
+- **`copypolish-tui`**：基于 Ratatui 的交互式终端界面（已正式脱离 Beta），同时 100% 兼容 `copypolish` 的全部非交互 CLI 参数与退出码；SSH 环境下 OSC 52 行为取决于终端支持。
+
+从源码构建：
 
 ```bash
-# 交互式终端界面
+# 独立轻量纯 CLI（零 desktop / 零 TUI 依赖，推荐无头服务器与 CI）
+cargo build --manifest-path src-tauri/Cargo.toml --no-default-features --features simplified-trad-conversion --release --bin copypolish
+
+# 交互式终端界面（含全部非交互 CLI 参数）
 cargo run --manifest-path src-tauri/Cargo.toml --features tui --bin copypolish-tui
 
-# 非交互模式（stdin → stdout）
-printf '在LeanCloud上，花了5000元' | copypolish-tui --stdin --no-config
+# 非交互模式（stdin → stdout；以下示例同样适用于 copypolish-tui）
+printf '在LeanCloud上，花了5000元' | copypolish --stdin --no-config
 
 # 文件输入输出
-copypolish-tui --input article.md --output formatted.md --rules all
+copypolish --input article.md --output formatted.md --rules all
 
 # CI / 校验模式（不写正文；有改动返回退出码 1，stderr 输出命中摘要）
-copypolish-tui --check --diff docs/
+copypolish --check --diff docs/
 
 # 按规则统计命中（无正文且无 --diff 时 JSON 输出到 stdout，便于管道接 jq）
-copypolish-tui --check --stats=json docs/
+copypolish --check --stats=json docs/
 
 # 目录批处理并就地原子写回（无改动不改 mtime，拒绝符号链接/reparse point）
-copypolish-tui --in-place docs/ README.md
+copypolish --in-place docs/ README.md
 
 # 指定项目级配置与简繁转换
-copypolish-tui --config ./rules.yaml --check --diff docs/
-printf '使用软件' | copypolish-tui --stdin --conversion s2twp --no-config
+copypolish --config ./rules.yaml --check --diff docs/
+printf '使用软件' | copypolish --stdin --conversion s2twp --no-config
 
 # 直接排版系统剪贴板（有改动才回写；配合 --check/--diff/--stats 只检不回写）
-copypolish-tui --clipboard
+copypolish --clipboard
 
 # 查询已注册规则与预设（支持 text / json）
-copypolish-tui --list-rules=json
-copypolish-tui --list-presets --config ./rules.yaml
+copypolish --list-rules=json
+copypolish --list-presets --config ./rules.yaml
 
 # 查看全部参数
-copypolish-tui --help
+copypolish --help
 ```
 
 非交互模式常用参数：

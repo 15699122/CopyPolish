@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- 阶段 1 纯 CLI 轻量二进制解耦（方案 B-lite）：
+  - 在 `src-tauri/Cargo.toml` 中新增 `desktop` default feature 门控 `tauri` / `tauri-plugin-dialog` / `tauri-plugin-global-shortcut` 及 `build.rs` 桌面构建逻辑，将纯 Rust CLI 命令层（`src-tauri/src/cli/`）、共享配置桥接（`src-tauri/src/shared_config.rs`）与剪贴板抽象（`src-tauri/src/clipboard.rs`）从 `tui/` / `desktop/` 中抽离；
+  - 新增独立轻量 CLI 二进制 `copypolish`（`--no-default-features --features simplified-trad-conversion --bin copypolish`，零 `desktop` / 零 `tauri` / 零 GTK / 零 `tui` 编译依赖），无参数运行直接打印帮助并退出；`copypolish-tui` 复用 `crate::cli` 保持交互式终端界面与非交互 CLI 参数 100% 向后兼容；
+  - 同步将 `CopyPolish-cli-windows-x64.7z` 与 `CopyPolish-cli-linux-x86_64.7z` 纳入 `release.yml`、`scripts/build_release_local.{sh,ps1}`、`scripts/verify_release_assets.py` 与单元测试（Release 资产由 9 项增至 11 项，保留 `CopyPolish-tui-*` 不变），并更新 `README.md`、`docs/integrations.md`、`docs/architecture.md` 与 `scripts/verify.py` 门禁覆盖。
+
 ### Changed
 
 - 开发基线版本提升至 `0.9.0-dev.1`，归档 `v0.8.0` 周期已完成路线图至 `docs/archive/release-plans/v0.8.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.9.0` 阶段 0–3 实施计划（纯 CLI 轻量二进制解耦与桌面端窗口文件拖拽载入）。

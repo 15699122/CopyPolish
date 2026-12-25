@@ -1,26 +1,34 @@
 # CopyPolish 开发者生态集成指南
 
-本文说明如何将 `copypolish-tui`（CopyPolish 命令行模式）集成到 `pre-commit`、GitHub Actions / GitLab CI、VS Code 与 Obsidian 工作流中。CLI 全部参数定义见 [../README.md](../README.md#终端版)。
+本文说明如何将 `copypolish`（独立轻量纯 CLI 二进制）或 `copypolish-tui`（含交互式终端界面的兼容二进制）集成到 `pre-commit`、GitHub Actions / GitLab CI、VS Code 与 Obsidian 工作流中。CLI 全部参数定义见 [../README.md](../README.md#终端版)。
 
-## 1. 准备 `copypolish-tui` 可执行文件
+## 1. 准备 `copypolish` / `copypolish-tui` 可执行文件
 
-在本地或 CI 中集成前，先获取 `copypolish-tui` 并确保其位于 `PATH` 中：
+在本地或 CI 中集成前，优先推荐使用独立的轻量纯 CLI 二进制 `copypolish`（零 Tauri / GTK / TUI 依赖）；若同时需要交互式终端界面或沿用 `.pre-commit-hooks.yaml` 默认入口，则使用 `copypolish-tui`（两者非交互 CLI 参数与退出码 100% 一致）：
 
 - **方式 A：从 GitHub Releases 下载预构建产物**
-  - Linux：`CopyPolish-tui-linux-x86_64.7z`
-  - Windows：`CopyPolish-tui-windows-x64.7z`
-  - 下载后建议同时获取同版本的 `SHA256SUMS` 校验完整性，再解压出 `copypolish-tui`（Windows 为 `copypolish-tui.exe`）放到 `PATH` 目录。
+  - **独立纯 CLI（推荐 CI / 脚本）**：
+    - Linux：`CopyPolish-cli-linux-x86_64.7z`（内含 `copypolish`）
+    - Windows：`CopyPolish-cli-windows-x64.7z`（内含 `copypolish.exe`）
+  - **交互式 TUI + 兼容 CLI**：
+    - Linux：`CopyPolish-tui-linux-x86_64.7z`（内含 `copypolish-tui`）
+    - Windows：`CopyPolish-tui-windows-x64.7z`（内含 `CopyPolish-tui.exe`）
+  - 下载后建议同时获取同版本的 `SHA256SUMS` 校验完整性，再解压并放到 `PATH` 目录。
 - **方式 B：从源码安装（需 Rust 工具链，版本见根目录 `rust-toolchain.toml`）**
 
 ```bash
+# 独立纯 CLI（无需 GTK / WebKitGTK / Ratatui）
+cargo install --path src-tauri --no-default-features --features simplified-trad-conversion --bin copypolish
+
+# 交互式 TUI + 兼容 CLI
 cargo install --path src-tauri --features tui --bin copypolish-tui
 ```
 
 确认安装与可用规则/预设：
 
 ```bash
-copypolish-tui --list-rules
-copypolish-tui --list-presets
+copypolish --list-rules
+copypolish --list-presets
 ```
 
 ---
@@ -50,7 +58,7 @@ conversion: none
 
 ### 2.2 使用根目录 `.pre-commit-hooks.yaml`
 
-本仓库根目录提供了 [.pre-commit-hooks.yaml](../.pre-commit-hooks.yaml)。由于 `Cargo.toml` 位于 `src-tauri/` 而非仓库根目录，钩子采用 `language: system` 直接调用 `PATH` 中的 `copypolish-tui`，避免 `pre-commit` 现场拉取 Rust 工具链编译。
+本仓库根目录提供了 [.pre-commit-hooks.yaml](../.pre-commit-hooks.yaml)。由于 `Cargo.toml` 位于 `src-tauri/` 而非仓库根目录，钩子采用 `language: system` 直接调用 `PATH` 中的 `copypolish-tui`（保持既有 Hook ID 与入口向后兼容；若本机仅安装了轻量 `copypolish`，可在 `.pre-commit-config.yaml` 中使用 `entry: copypolish --check --diff` 覆盖，或为 `copypolish` 创建别名），避免 `pre-commit` 现场拉取 Rust 工具链编译。
 
 内置两个钩子（默认匹配 `\.(md|markdown|mdx|txt|rst|adoc|tex)$`）：
 
@@ -97,7 +105,7 @@ pre-commit run --all-files copypolish-check
 
 ### 3.1 GitHub Actions 工作流模板
 
-以下模板从 GitHub Release 下载固定版本的 `CopyPolish-tui-linux-x86_64.7z` 与 `SHA256SUMS`，先执行 SHA-256 校验再解压运行 `--check --diff --stats=json`：
+以下模板从 GitHub Release 下载固定版本的轻量纯 CLI 资产 `CopyPolish-cli-linux-x86_64.7z` 与 `SHA256SUMS`，先执行 SHA-256 校验再解压运行 `--check --diff --stats=json`：
 
 ```yaml
 name: Docs CopyPolish Check
@@ -117,26 +125,26 @@ jobs:
     name: Check Chinese copywriting
     runs-on: ubuntu-latest
     env:
-      COPYPOLISH_VERSION: v0.8.0  # 请替换为目标 Release tag
+      COPYPOLISH_VERSION: v0.9.0  # 请替换为目标 Release tag
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download and verify copypolish-tui
+      - name: Download and verify copypolish
         run: |
           set -euo pipefail
           BASE_URL="https://github.com/15699122/CopyPolish/releases/download/${COPYPOLISH_VERSION}"
-          ARCHIVE="CopyPolish-tui-linux-x86_64.7z"
+          ARCHIVE="CopyPolish-cli-linux-x86_64.7z"
           curl -fsSL -o "${ARCHIVE}" "${BASE_URL}/${ARCHIVE}"
           curl -fsSL -o SHA256SUMS "${BASE_URL}/SHA256SUMS"
           grep "  ${ARCHIVE}\$" SHA256SUMS | sha256sum -c -
           7z x "${ARCHIVE}" -o"$RUNNER_TEMP/copypolish" -y >/dev/null
-          chmod +x "$RUNNER_TEMP/copypolish/copypolish-tui"
+          chmod +x "$RUNNER_TEMP/copypolish/copypolish"
           echo "$RUNNER_TEMP/copypolish" >> "$GITHUB_PATH"
 
       - name: Run CopyPolish check with diff and JSON stats
         run: |
           # 与 --diff 共存时，unified diff 输出到 stdout，--stats=json 统计输出到 stderr
-          copypolish-tui \
+          copypolish \
             --config ./rules.yaml \
             --check \
             --diff \
