@@ -81,6 +81,7 @@
 
 ## 历史计划与验证记录
 
+- `v0.8.0` 发布候选说明：[archive/releases/v0.8.0.md](archive/releases/v0.8.0.md)；
 - `v0.7.0` 周期已完成计划、开放 PR 评估与预发布准备记录：[archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)；
 - `v0.7.0` 正式发布说明：[archive/releases/v0.7.0.md](archive/releases/v0.7.0.md)；
 - `v0.6.2` 维护与发布记录：[archive/releases/v0.6.2.md](archive/releases/v0.6.2.md)；
