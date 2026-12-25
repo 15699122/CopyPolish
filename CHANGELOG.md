@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Added
 
 - 阶段 2 桌面端窗口文件拖拽载入（最小权限原生方案）：
@@ -18,6 +20,10 @@
 ### Changed
 
 - 开发基线版本提升至 `0.9.0-dev.1`，归档 `v0.8.0` 周期已完成路线图至 `docs/archive/release-plans/v0.8.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.9.0` 阶段 0–3 实施计划（纯 CLI 轻量二进制解耦与桌面端窗口文件拖拽载入）。
+
+### Release policy
+
+- `v0.9.0` 正式发布候选（自 `v0.8.0` 演进）：完成阶段 0–2 全部开发与 2026-12-25 Windows 原生集中验收（`Q18`–`Q19` 全部 `WINDOWS_PASS`），发布说明见 [docs/archive/releases/v0.9.0.md](docs/archive/releases/v0.9.0.md)。
 
 ## [0.8.0] - 2026-12-25
 
