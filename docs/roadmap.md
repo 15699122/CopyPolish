@@ -38,7 +38,7 @@
 
 ### 阶段 3：集中 Windows 原生验收与发布（P2）
 
-- [ ] **单次集中 Windows 原生验收窗口**：验证独立 `copypolish.exe` CLI / `--clipboard` 真实剪贴板回归与 `copypolish-tui.exe` 兼容性，以及桌面窗口真实文件拖放与异常文件（多文件、目录、超 2 MiB、非 UTF-8、NTFS junction）拦截，结果记录至 [validation/windows.md](validation/windows.md)；
+- [x] **单次集中 Windows 原生验收窗口**：验证独立 `copypolish.exe` CLI / `--clipboard` 真实剪贴板回归与 `copypolish-tui.exe` 兼容性，以及桌面窗口真实文件拖放与异常文件（多文件、目录、超 2 MiB、非 UTF-8、NTFS junction）拦截，结果记录至 [validation/windows.md](validation/windows.md)；
 - [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.9.0` GA。
 
 ## Deferred：PDF / 学术来源文本清洗（2026-12-19 起推迟）

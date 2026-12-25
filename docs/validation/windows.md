@@ -114,8 +114,10 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q15 | v0.8.0 阶段 2A：地区简繁转换（`s2twp` / `tw2sp` / `s2hk`）GUI / TUI / CLI 原生验收（含行内代码保护与 TUI `Ctrl+E` 循环） | `WINDOWS_PASS`（2026-12-24/25 CLI 实测与 M1 人工复核均通过） | P1 | 否 |
 | Q16 | v0.8.0 阶段 3A / 3B / 3C：主工具栏与系统托盘预设二级菜单同步、隐藏窗口切换与彻底退出、自定义预设 JSON 导入导出与同名冲突提示、纯内存撤销栈（不劫持原生 `Ctrl+Z`）、`tauri-plugin-dialog` 原生打开/保存对话框与取消态 | `WINDOWS_PASS`（2026-12-25 M2 / M3 / M4 人工复核全部通过） | P1 | 否 |
 | Q17 | v0.8.0 阶段 4A：CLI `--config`（含缺失与 NTFS junction 拒绝退出码 `2`）、`--conversion`、`--list-rules` / `--list-presets`、`--preset` 完整展开与 `--clipboard` 真实 Windows 剪贴板往返 | `WINDOWS_PASS`（2026-12-24 PowerShell 7 实测 14/14 全部通过） | P1 | 否 |
+| Q18 | v0.9.0 阶段 1：独立 `copypolish.exe`（零 `desktop`/`tui` 依赖 Release 构建）CLI 参数、NTFS junction 拒绝（退出码 `2`）、`--clipboard` 真实 Windows 剪贴板往返与 `copypolish-tui.exe` 非交互输出一致性 | `WINDOWS_PASS`（2026-12-25 PowerShell 7 实测全部通过：`copypolish.exe` 3.95 MiB、NTFS junction 退出码 `2`、剪贴板往返与幂等校验、与 `copypolish-tui.exe` 输出一致） | P1 | 否 |
+| Q19 | v0.9.0 阶段 2：桌面端原生文件拖放（`dragDropEnabled: true`）Embedded / W3C E2E 无回归，以及 Windows 资源管理器真实拖放人工复核（D1 悬停遮罩、D2 单文件载入与撤销、D3 多文件拒绝、D4 目录/非 UTF-8/超 2 MiB/NTFS junction 拒绝、D5 导入/导出按钮回归） | `WINDOWS_PASS`（2026-12-25 Embedded E2E 核心 6/6、W3C smoke 2/2 与 D1–D5 人工复核全部通过） | P1 | 否 |
 
-当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；Q14–Q17 于 2026-12-25 随 `v0.8.0` 阶段 5 集中验收新增并闭环；计划见 `docs/roadmap.md`。
+当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；Q14–Q17 于 2026-12-25 随 `v0.8.0` 阶段 5 集中验收新增并闭环；Q18–Q19 于 2026-12-25 随 `v0.9.0` 阶段 3 集中验收新增并闭环；计划见 `docs/roadmap.md`。
 
 **Q7 状态说明（2026-09-30）**：四个 Actions PR（#65、#64、#69、#67）已 squash 合并到 `dev`，组合演练 run **36689011567** 与最终基线复验 run **36693479446** 均在 GitHub Actions 上实际执行，`validate → build-linux → build-windows → windows-smoke → assemble` 全部 `success`，artifact 上传、跨平台下载与汇总链路均产出完整资产。因此发布链路的**自动化部分已取得真实执行证据**，不再依赖普通 PR CI 推断；仍保留本项以记录 Windows 资产在真实环境的人工复核。
 
@@ -268,6 +270,24 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 - prerequisite：release `copypolish-tui.exe`；
 - expected result：14 项原生 CLI 与剪贴板用例全部通过，原剪贴板可无损还原。
 
+#### Q18 — v0.9.0 独立 `copypolish.exe` 纯 CLI 原生验收
+
+- related change：v0.9.0 阶段 1 纯 CLI 轻量二进制解耦（PR #199，方案 B-lite）；
+- relevant files / modules：`src-tauri/Cargo.toml`、`src-tauri/build.rs`、`src-tauri/src/bin/copypolish.rs`、`src-tauri/src/cli/`、`src-tauri/src/shared_config.rs`、`src-tauri/src/clipboard.rs`；
+- why Windows validation is required：验证无 `desktop` / `tui` 依赖的独立 `copypolish.exe` 在 Windows MSVC 下的构建体积、无参帮助、NTFS junction 拒绝、真实 Windows 剪贴板 `--clipboard` 读写往返，以及与 `copypolish-tui.exe` 非交互输出 100% 一致；
+- exact behavior to verify：以 `--no-default-features --features simplified-trad-conversion --release --bin copypolish` 构建并执行无参帮助、`--list-rules=json` / `--list-presets=json`、`--config` + `--conversion`（`s2twp`/`tw2sp`/`s2hk`）、NTFS junction 拒绝（`--config` 与 `--in-place` 均退出码 `2`）、`--clipboard --check` / 写回 / 幂等复跑并还原原剪贴板，以及与 `copypolish-tui.exe` 同输入对比；
+- prerequisite：Windows 原生 checkout 与 MSVC 工具链；
+- expected result：零 `desktop`/`tui` 依赖编译成功（`3.95 MiB`），全部原生 CLI / 剪贴板 / junction 用例通过且与 `copypolish-tui.exe` 输出一致。
+
+#### Q19 — v0.9.0 桌面端原生文件拖放与异常文件拦截验收
+
+- related change：v0.9.0 阶段 2 桌面端窗口文件拖拽载入（PR #200）；
+- relevant files / modules：`src-tauri/tauri.conf.json`、`src-tauri/src/desktop/drag_drop.rs`、`src-tauri/src/desktop/mod.rs`、`src-tauri/src/file_io.rs`、`frontend/src/lib/tauri/files.ts`、`frontend/src/hooks/useFileTransfer.ts`、`frontend/src/App.tsx`；
+- why Windows validation is required：Tauri `dragDropEnabled: true` 与 Windows WebView2 原生 `WindowEvent::DragDrop` 事件、资源管理器多文件/目录/NTFS junction 拖放拦截及 E2E 回归只能在 Windows 原生桌面环境验证；
+- exact behavior to verify：执行 Embedded E2E 与 W3C smoke 确认开启 `dragDropEnabled: true` 无回归；启动启用 `custom-protocol` 的 Release 桌面二进制逐项完成 D1（浅/深色悬停高亮遮罩）、D2（单文件拖入排版、仅提示基名、撤销恢复）、D3（多文件拒绝并保留原输入）、D4（目录/非 UTF-8/超 2 MiB/NTFS junction 拒绝并保留原输入）、D5（导入/导出文件按钮与取消态回归）；
+- prerequisite：Windows 原生 checkout、WebView2 Evergreen Runtime、启用 `custom-protocol` 的 Release 桌面二进制与隔离临时目录；
+- expected result：Embedded / W3C E2E 与 D1–D5 人工复核全部通过，无残留进程或临时文件。
+
 ### 4.3 集中验证计划（Windows Validation Preparation 输出）
 
 本轮（2026-09-15）变更影响评估：final diff 只包含文档（`AGENTS.md`、`docs/**`、`docs/validation/**`），没有应用代码、构建配置或依赖变化。
@@ -383,12 +403,12 @@ Computer Use / GUI automation 不可用导致的无法执行**不是功能失败
 
 Windows 验证阶段结束时按以下四组汇报，Manual validation required 不得只给名称：
 
-| 组 | 含义 | 当前（截至 2026-12-25，基线 `faca924` v0.8.0 集中 Windows 原生验收） |
+| 组 | 含义 | 当前（截至 2026-12-25，基线 `51f524a` v0.9.0 集中 Windows 原生验收） |
 | --- | --- | --- |
-| Automated PASS | 自动完成并通过的测试 | `W1`（`frontend`/`e2e` `npm ci` + `typecheck`）、`W2 / W3 / A2`（WDIO 10 + `tauri-plugin-wdio 2.0.0` embedded：`selection-and-persistence` 3/3、`simplified-trad-conversion` 2/2、`startup-formatting` 1/1，核心 6/6）、`W4`（W3C smoke 2/2）、`A7 / Q15 / Q17`（release `copypolish-tui.exe` + PowerShell 7 原生 CLI / NTFS junction / 地区转换 / `--clipboard` 真实剪贴板往返 14/14） |
+| Automated PASS | 自动完成并通过的测试 | `W1`（`frontend`/`e2e` `npm ci` + `build` + `typecheck`）、`W2 / W3 / A2 / Q19`（Embedded E2E 核心 6/6，确认 `dragDropEnabled: true` 无回归）、`W4 / Q19`（W3C smoke 2/2）、`Q18`（独立 `copypolish.exe` 3.95 MiB 零 Tauri/TUI Release 构建 + 无参帮助/`--list-*`/`--config`/`--conversion`/NTFS junction 退出码 `2`/`--clipboard` 真实剪贴板往返 + `copypolish-tui.exe` 一致性） |
 | Automated FAIL | 实际执行但发现项目问题 | 无 |
-| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py`（待 `dev -> master` 与 `v0.8.0` 候选 tag 确定后执行 `release.yml` `publish=false` 演练）；`WIN-MANUAL-003`（Deferred） |
-| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `M1`（Q15 地区简繁转换 GUI/TUI）、`M2`（Q16 工具栏与托盘预设切换 + 隐藏窗口同步 + 彻底退出）、`M3`（Q16 预设 JSON 导入导出/同名冲突 + 内存撤销栈/原生 `Ctrl+Z`）、`M4`（Q16 原生文件导入导出对话框与取消态）：全部 `PASS` |
+| `BLOCKED` | 因环境或前置条件无法得出结论 | `W8` `verify_release_assets.py`（待 `release/v0-9-0` 合入与 `dev -> master` 推广后执行 `release.yml` `publish=false` 演练验证 11 项资产）；`WIN-MANUAL-003`（Deferred） |
+| Manual validation required / Manual findings | 人工测试结果与待跟进项 | `D1`（浅/深色拖放悬停遮罩）、`D2`（单文件拖入排版、基名提示与撤销恢复）、`D3`（多文件拒绝并保留原输入）、`D4`（目录/非 UTF-8/超 2 MiB/NTFS junction 拒绝并保留原输入）、`D5`（导入/导出文件按钮与取消态回归）：全部 `PASS` |
 
 在用户实际执行人工测试并反馈结果前，Manual validation required 项目不得标记为 `PASS`。
 
@@ -634,6 +654,49 @@ Windows 验证阶段结束时按以下四组汇报，Manual validation required 
 | 项目 | 原因类别 | 说明 |
 | --- | --- | --- |
 | W8 `verify_release_assets.py`（完整通过） | 前置条件缺失 | 待本次验证记录合入 `dev` 后推进 `dev -> master` 并执行 `v0.8.0` 的 `release.yml`（`publish=false`）演练与统一资产校验 |
+| `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
+
+### 5.7 2026-12-25 — v0.9.0 集中 Windows 原生验收（`Q18`–`Q19`，基线 `origin/dev` `51f524a`）
+
+本轮在主工作区之外的独立 `git worktree` 中基于最新 `origin/dev`（`51f524a`，包含 `v0.9.0` 阶段 0–2 全部合并提交 PR #198–#200）完成独立 `copypolish.exe` 纯 CLI 原生回归、WebdriverIO 10 Embedded / W3C 自动化回归，以及启用 `custom-protocol` 的 Release 桌面二进制窗口文件拖放人工复核（D1–D5）；未合入 `master`，未创建 tag / Release。
+
+#### Validation Environment
+
+| 项 | 值 |
+| --- | --- |
+| 验证日期 | 2026-12-25 |
+| Windows version | `Microsoft Windows NT 10.0.29728.0` |
+| Architecture | `X64` |
+| Runtime / toolchain 版本 | `rustc 1.98.0`（2026-08-18）、`node v26.15.1`（`EBADENGINE` 提示要求 `>=24.22.1 <25`）、WebView2 `159.0.4402.78` |
+| Source branch | `docs/v0-9-0-windows-validation`（基于 `origin/dev`） |
+| Source commit | `51f524a`（clean working tree，无业务代码修改） |
+| 是否包含未提交修改 | 否（验证阶段代码零修改，仅回写本验证文档与 `docs/roadmap.md`） |
+| Windows 验证 worktree | `E:\Shiraishi\VSCode Workspace\chinese_copywriting_formatter-v090-val`（主工作区未改动） |
+| 候选测试二进制路径 | 独立纯 CLI：`src-tauri\target\release\copypolish.exe`（`4,142,592` B / `3.95 MiB`，`--no-default-features --features simplified-trad-conversion --release`）；TUI：`src-tauri\target\release\copypolish-tui.exe`（`4,476,928` B / `4.27 MiB`）；GUI：`src-tauri\target\release\chinese-copywriting-formatter.exe`（`13.14 MiB`，`--release --features custom-protocol`） |
+
+#### Validation Results
+
+| ID | 验证项目 | 状态 | 执行命令 | 简要结果 |
+| --- | --- | --- | --- | --- |
+| W1 | 依赖安装、前端构建与 E2E 类型检查 | `PASS` | `npm ci --prefix frontend && npm run build --prefix frontend && npm ci --prefix e2e && npm run typecheck --prefix e2e` | 退出码 `0` |
+| `Q18` | 独立 `copypolish.exe` 原生 CLI / junction / 剪贴板与 TUI 一致性 | `PASS` | `cargo build --manifest-path src-tauri/Cargo.toml --no-default-features --features simplified-trad-conversion --release --bin copypolish` + PowerShell 7 原生回归 | 无参帮助退出 `0`；`--list-rules=json`（25 条）/`--list-presets=json`（3 组）；`--config` + `--conversion`（`s2twp`/`tw2sp`/`s2hk`）准确；NTFS junction（`--config <junc>\rules.yaml` 与 `--in-place <junc>`）均拒绝退出码 `2`；`--clipboard --check`（退出 `1` 且不改写）→ `--clipboard --conversion s2twp`（退出 `0`，写回 `在 GitHub 上使用軟體和記憶體`）→ 幂等 `--clipboard --check`（退出 `0`）并无损还原原剪贴板；与 `copypolish-tui.exe` 同输入输出完全一致 |
+| W2 / W3 / A2 / `Q19` | WebdriverIO 10 Embedded E2E 回归（验证 `dragDropEnabled: true` 无副作用） | `PASS` | `npm run build:app --prefix e2e && npm run test --prefix e2e` | 退出码 `0`，核心 specs 全部通过 |
+| W4 / `Q19` | 标准 W3C WebDriver smoke 回归 | `PASS` | `npm run build:app:webdriver --prefix e2e && npm run test:webdriver --prefix e2e` | 退出码 `0`，`2/2` 通过 |
+| D1 / `Q19` | 桌面拖放悬停遮罩（浅/深色主题） | `PASS` | 人工启动 `--release --features custom-protocol` 桌面二进制（隔离临时设置目录） | 拖入窗口时输入区高亮提示层正常显示，移出后自动消失，浅/深色主题对比度正常 |
+| D2 / `Q19` | 单文件拖入排版、基名提示与撤销恢复 | `PASS` | 同上（拖入 `01-normal.md`） | 正文自动载入并按规则排版，仅提示文件基名（无绝对路径），点击「撤销」恢复旧输入 |
+| D3 / `Q19` | 多文件拖入显式拒绝 | `PASS` | 同上（同时拖入 `01-normal.md` + `02-second.txt`） | 显式中文错误提示，当前输入保持不变 |
+| D4 / `Q19` | 异常文件拖入拒绝（目录 / 非 UTF-8 / 超 2 MiB / NTFS junction） | `PASS` | 同上（依次拖入 `03-folder`、`04-invalid-utf8.bin`、`05-oversized-3mb.txt`、`06-junction\inside-junction.txt`） | 全部安全拒绝并展示清晰中文错误提示，当前输入保持不变 |
+| D5 / `Q19` | 既有「导入文件」/「导出文件」按钮回归 | `PASS` | 同上 | 打开/保存对话框取消态安静无报错，读写均正常；临时测试夹与隔离设置目录已清理 |
+
+#### Errors
+
+- 本轮无产品代码缺陷。
+
+#### Not Executed / Blocked
+
+| 项目 | 原因类别 | 说明 |
+| --- | --- | --- |
+| W8 `verify_release_assets.py`（11 项资产完整校验） | 前置条件缺失 | 待本次验证记录合入 `dev`、完成 `release/v0-9-0` 版本准备并推广 `dev -> master` 后，执行 `release.yml`（`publish=false`）演练与统一资产校验 |
 | `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
 
 ## 6. Final Review 检查项
