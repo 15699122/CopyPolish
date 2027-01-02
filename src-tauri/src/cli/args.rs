@@ -185,7 +185,7 @@ pub fn usage() -> &'static str {
   --disable <key>             从基础集移除规则（可多次使用）
   --preset <名称>             应用内置预设（copywriting / pdf-cleaning / technical-docs）
                               或配置中的用户自定义预设，完整展开规则、自定义替换与简繁转换
-  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2twp|tw2sp|s2hk）；
+  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2tw|tw2s|s2twp|tw2sp|s2hk|hk2s）；
                               未启用简繁转换特性时传入非 none 值报错退出 2
 
 配置与只读查询：
@@ -241,7 +241,7 @@ pub fn usage_cli() -> &'static str {
   --disable <key>             从基础集移除规则（可多次使用）
   --preset <名称>             应用内置预设（copywriting / pdf-cleaning / technical-docs）
                               或配置中的用户自定义预设，完整展开规则、自定义替换与简繁转换
-  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2twp|tw2sp|s2hk）；
+  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2tw|tw2s|s2twp|tw2sp|s2hk|hk2s）；
                               未启用简繁转换特性时传入非 none 值报错退出 2
 
 配置与只读查询：
@@ -305,11 +305,14 @@ pub(super) fn parse_conversion(value: &str) -> Result<CharacterConversion, Strin
         "none" => Ok(CharacterConversion::None),
         "t2s" => Ok(CharacterConversion::TraditionalToSimplified),
         "s2t" => Ok(CharacterConversion::SimplifiedToTraditional),
+        "s2tw" => Ok(CharacterConversion::SimplifiedToTaiwan),
+        "tw2s" => Ok(CharacterConversion::TaiwanToSimplified),
         "s2twp" => Ok(CharacterConversion::SimplifiedToTaiwanWithPhrases),
         "tw2sp" => Ok(CharacterConversion::TaiwanToSimplifiedWithPhrases),
         "s2hk" => Ok(CharacterConversion::SimplifiedToHongKong),
+        "hk2s" => Ok(CharacterConversion::HongKongToSimplified),
         other => Err(format!(
-            "--conversion 仅接受 none、t2s、s2t、s2twp、tw2sp 或 s2hk，收到：{other}"
+            "--conversion 仅接受 none、t2s、s2t、s2tw、tw2s、s2twp、tw2sp、s2hk 或 hk2s，收到：{other}"
         )),
     }
 }

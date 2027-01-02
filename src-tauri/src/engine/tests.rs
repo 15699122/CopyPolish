@@ -1385,10 +1385,19 @@ fn conversion_modes_are_placeholders_without_feature() {
             "软件与网络",
         ),
         (
+            CharacterConversion::SimplifiedToTaiwan,
+            "使用软件与网络和鼠标",
+        ),
+        (
+            CharacterConversion::TaiwanToSimplified,
+            "使用軟體與網路和滑鼠",
+        ),
+        (
             CharacterConversion::TaiwanToSimplifiedWithPhrases,
             "軟體與網路",
         ),
         (CharacterConversion::SimplifiedToHongKong, "软件里面与卫生"),
+        (CharacterConversion::HongKongToSimplified, "軟件裡面與衞生"),
     ];
     for (conversion, sample) in cases {
         let request = FormatRequest {
