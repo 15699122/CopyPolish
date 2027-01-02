@@ -11,6 +11,7 @@
 
 mod args;
 mod clipboard_cmd;
+mod filter;
 mod io_batch;
 mod list;
 mod report;
@@ -237,7 +238,14 @@ fn run_with_writers(
     }
 
     // 3) 文件 / 目录批处理
-    let targets = io_batch::collect_targets(&cli.inputs, &cli.extensions, cli.in_place, stderr)?;
+    let dir_filter = filter::DirFilter::new(&cli.includes, &cli.excludes, cli.no_ignore)?;
+    let targets = io_batch::collect_targets(
+        &cli.inputs,
+        &cli.extensions,
+        &dir_filter,
+        cli.in_place,
+        stderr,
+    )?;
 
     if cli.output.is_some() {
         if targets.len() != 1 || targets[0].from_dir {
