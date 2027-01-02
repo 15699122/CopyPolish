@@ -33,8 +33,8 @@
 
 ### 阶段 2：新保护区间语法与其余 OpenCC 地区变体（P1）
 
-- [ ] 新增结构保护区间语法支持：Obsidian `[[wikilinks]]`、TOML frontmatter（`+++`）、Markdown 脚注 / Callout 块以及 Typst 公式；
-- [ ] 扩展其余 OpenCC 地区转换变体（`hk2s`、`s2tw`、`tw2s`）及对应的 GUI / TUI / CLI 选项与回归语料。
+- [x] 新增结构保护区间语法支持：Obsidian `[[wikilinks]]`、TOML frontmatter（`+++`）、Markdown 脚注 / Callout 块以及 Typst 公式；
+- [x] 扩展其余 OpenCC 地区转换变体（`hk2s`、`s2tw`、`tw2s`）及对应的 GUI / TUI / CLI 选项与回归语料。
 
 ### 阶段 3：`copypolish` 独立 CLI 增强（P1）
 

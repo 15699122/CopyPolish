@@ -136,9 +136,10 @@ Windows 版依赖系统的 WebView2 Evergreen Runtime。Windows 10/11 通常已�
 - 自动链接形式的 URL / 邮箱；
 - 普通 URL 和邮箱；
 - LaTeX 行内公式、展示公式、常见环境和命令；
-- YAML front matter、HTML block/注释、表格分隔行、引用式链接定义；
+- YAML（`---`）与 TOML（`+++`）front matter、HTML block/注释、表格分隔行、引用式链接定义；
+- Obsidian 双链与嵌入（`[[...]]` / `![[...]]`，含 `#标题`、`#^block-id`、`|别名`）、Markdown 脚注标记（`[^id]` / `[^id]:`，正文继续排版）与 Callout 块头标记（`> [!TYPE]` / `+` / `-`，标题与正文继续排版）；
 - 任意长度反引号行内代码、嵌套括号链接/图片、行内 HTML 标签、转义 Markdown 标记和硬换行；
-- 美元定界的行内/展示数学公式，以及有限词典识别的特殊单位（如 `μm`、`µm`、`Å`、`Å`、`Ω`、`mg/mL`、`mM`、`μM`、`mmol`、`mAh`、`kWh`）；
+- 美元定界的 LaTeX 行内/展示数学公式、Typst 块级（`$\n...\n$`）与单行展示（`$ ... $`）公式（防误伤美元货币金额），以及有限词典识别的特殊单位（如 `μm`、`µm`、`Å`、`Å`、`Ω`、`mg/mL`、`mM`、`μM`、`mmol`、`mAh`、`kWh`）；
 - 化学式：包含 Unicode 上下标、电荷标记或水合物连接符（`·`）的片段，如 `Fe²⁺`、`SO₄²⁻`、`FeCl₂·4H₂O`、`CuSO₄·5H₂O`。
 
 例如 `$E=mc^2$`、代码块中的符号、链接地址、化学式通常不会被规则拆开或替换。
@@ -238,7 +239,7 @@ copypolish --help
 - **输入与批处理**：`--stdin` 从标准输入读取；`--clipboard` 读取系统纯文本剪贴板（1 MiB 保护阈值，单独使用时仅在有改动时回写，配合 `--check`/`--diff`/`--stats` 只检不回写）；`--input <路径>`（可多次使用）或直接传入位置参数指定单文件、多文件或目录；`--output <路径>` 仅用于单个输入文件或 `--stdin`；`--in-place` / `-i` 就地原子写回有改动的文件（无改动跳过写入不改 mtime，拒绝符号链接与 Windows reparse point）；目录遍历默认只处理 `md,markdown,mdx,txt,rst,adoc,tex`（可用 `--ext <列表>` 覆盖），自动跳过隐藏目录、`node_modules`/`target`/`dist`、符号链接和二进制/非 UTF-8 文件。
 - **校验、差异与统计**：`--check` 不写格式化正文，任意输入有改动时以退出码 `1` 结束并在 stderr 打印可读摘要；`--diff` 复用引擎 `similar` 算法向 stdout 输出标准 unified diff（超大文本或超时触发降级提示且不中断批处理）；`--stats` / `--stats=json` / `--stats-format <text|json>` 输出按规则汇总的 `rule_hits`。**输出流规则**：当无正文输出且无 `--diff` 时（例如 `--check --stats=json`、`--in-place --stats=json`、`--clipboard --stats=json`），`--stats` 输出到 **stdout**；与正文输出或 `--diff` 共存时输出到 **stderr**，避免污染正文或 patch。
 - **退出码**：`0` 表示成功（`--check` 下表示全部无需改动）；`1` 仅表示 `--check` 检测到至少一个输入需要排版；`2` 表示参数错误、互斥冲突、配置/IO/UTF-8 错误、符号链接拒绝或引擎错误。
-- **配置、规则、预设与转换**：`--config <路径>` 显式加载项目级 `rules.yaml`（拒绝符号链接/reparse point、缺失或非法 YAML 直接返回退出码 `2`）；`--no-config` 完全跳过共享设置（与 `--config` 互斥）；`--rules <all|defaults|none>` 覆盖基础规则集；`--enable <key>` / `--disable <key>` 微调单条规则；`--preset <名称>` 支持内置预设（`copywriting`/`pdf-cleaning`/`technical-docs`）及配置中的用户自定义预设，并完整展开规则、自定义替换与简繁转换；`--conversion <none|t2s|s2t|s2twp|tw2sp|s2hk>` 覆盖简繁转换模式（未启用 `simplified-trad-conversion` 特性时传入非 `none` 值直接报错退出 `2`）。优先级链：规则集为 `--rules` > `--preset` > `--config`/共享 `rules.yaml` > 默认（再叠加 `--disable`/`--enable`）；自定义替换为 `--preset` > `--config`/共享 `rules.yaml` > 空；简繁转换为 `--conversion` > `--preset` > `--config`/共享 `rules.yaml` > `none`。
+- **配置、规则、预设与转换**：`--config <路径>` 显式加载项目级 `rules.yaml`（拒绝符号链接/reparse point、缺失或非法 YAML 直接返回退出码 `2`）；`--no-config` 完全跳过共享设置（与 `--config` 互斥）；`--rules <all|defaults|none>` 覆盖基础规则集；`--enable <key>` / `--disable <key>` 微调单条规则；`--preset <名称>` 支持内置预设（`copywriting`/`pdf-cleaning`/`technical-docs`）及配置中的用户自定义预设，并完整展开规则、自定义替换与简繁转换；`--conversion <none|t2s|s2t|s2tw|tw2s|s2twp|tw2sp|s2hk|hk2s>` 覆盖简繁转换模式（未启用 `simplified-trad-conversion` 特性时传入非 `none` 值直接报错退出 `2`）。优先级链：规则集为 `--rules` > `--preset` > `--config`/共享 `rules.yaml` > 默认（再叠加 `--disable`/`--enable`）；自定义替换为 `--preset` > `--config`/共享 `rules.yaml` > 空；简繁转换为 `--conversion` > `--preset` > `--config`/共享 `rules.yaml` > `none`。
 - **只读查询**：`--list-rules[=<text|json>]` 列出全部已注册规则元数据；`--list-presets[=<text|json>]` 列出内置预设与当前生效配置中的自定义预设（尊重 `--config`/`--no-config`），输出后以退出码 `0` 退出。
 
 常见工作流集成示例（完整模板见 [docs/integrations.md](docs/integrations.md)，包含项目级 `--config`、`.pre-commit-hooks.yaml`、GitHub Actions / GitLab CI、VS Code Tasks 与 Obsidian Shell Commands）：
