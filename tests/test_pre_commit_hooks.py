@@ -118,6 +118,8 @@ class PreCommitHooksTest(unittest.TestCase):
 
         self.assertIn("copypolish-check", seen_ids)
         self.assertIn("copypolish-fix", seen_ids)
+        self.assertIn("copypolish-cli-check", seen_ids)
+        self.assertIn("copypolish-cli-fix", seen_ids)
 
     def test_hook_entries_match_cli_binary_and_flags(self) -> None:
         hooks = parse_hooks_yaml_stdlib(HOOKS_PATH.read_text(encoding="utf-8"))
@@ -126,11 +128,14 @@ class PreCommitHooksTest(unittest.TestCase):
         by_id = {str(h["id"]): h for h in hooks}
         self.assertEqual(by_id["copypolish-check"]["entry"], "copypolish-tui --check --diff")
         self.assertEqual(by_id["copypolish-fix"]["entry"], "copypolish-tui --in-place")
+        self.assertEqual(by_id["copypolish-cli-check"]["entry"], "copypolish --check --diff")
+        self.assertEqual(by_id["copypolish-cli-fix"]["entry"], "copypolish --in-place")
 
         for hook in hooks:
             tokens = shlex.split(str(hook["entry"]))
             self.assertGreaterEqual(len(tokens), 2)
-            self.assertEqual(tokens[0], "copypolish-tui")
+            expected_bin = "copypolish" if str(hook["id"]).startswith("copypolish-cli-") else "copypolish-tui"
+            self.assertEqual(tokens[0], expected_bin)
             for flag in tokens[1:]:
                 self.assertTrue(flag.startswith("-"), f"意外的非选项参数：{flag}")
                 self.assertIn(
