@@ -217,9 +217,17 @@ fn protect_spans(text: &str, spans: &[TextSpan]) -> ProtectedSpans {
         let ph = placeholder(index);
         let value = text[span.start..span.end].to_string();
         placeholders.push((ph.clone(), value.clone()));
-        if span.kind == super::spans::SpanKind::LatexMath {
+        if matches!(
+            span.kind,
+            super::spans::SpanKind::LatexMath | super::spans::SpanKind::TypstMath
+        ) {
             math_placeholders.push((ph.clone(), value));
-        } else {
+        } else if !matches!(
+            span.kind,
+            super::spans::SpanKind::ObsidianWikilink
+                | super::spans::SpanKind::MarkdownFootnote
+                | super::spans::SpanKind::MarkdownCallout
+        ) {
             inline_placeholders.push((ph.clone(), value));
         }
         output.push_str(&ph);

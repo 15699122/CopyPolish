@@ -169,3 +169,75 @@
     查看 [官网][home] 然后继续
 
       [home]: <https://example.com/a;b?x=1&y=2> "官网"
+
+- name: TOML front matter 保持完整而正文继续格式化
+  selection:
+    mode: defaults
+  input: |-
+    +++
+    title = "在GitHub上发布"
+    count = "5000元"
+    +++
+    正文在GitHub上发布
+  expected: |-
+    +++
+    title = "在GitHub上发布"
+    count = "5000元"
+    +++
+    正文在 GitHub 上发布
+
+- name: 未闭合的 TOML front matter 不误吞全文
+  selection:
+    mode: defaults
+  input: |-
+    +++
+    正文在GitHub上发布
+  expected: |-
+    +++
+    正文在 GitHub 上发布
+
+- name: Obsidian 双链与嵌入保持完整且正文正常格式化
+  selection:
+    mode: defaults
+  input: "请参考[[GitHub笔记]]、[[笔记#第1章]]、[[笔记#^block-1]]、[[笔记|5000元别名]]与![[demo1.png]]，共5000元。"
+  expected: "请参考[[GitHub笔记]]、[[笔记#第1章]]、[[笔记#^block-1]]、[[笔记|5000元别名]]与![[demo1.png]]，共 5000 元。"
+
+- name: Markdown 脚注标记受保护而脚注正文正常格式化
+  selection:
+    mode: defaults
+  input: |-
+    在GitHub上发布[^note-1]。
+
+    [^note-1]: 这是5000元测试脚注,见下文!
+  expected: |-
+    在 GitHub 上发布[^note-1]。
+
+    [^note-1]: 这是 5000 元测试脚注，见下文！
+
+- name: Markdown 与 Obsidian Callout 块头标记受保护且标题与正文正常格式化
+  selection:
+    mode: defaults
+  input: |-
+    > [!NOTE] 在GitHub上注意
+    > [!warning]+ 共5000元!
+    > > [!tip]- 折叠提示,见Rust文档
+  expected: |-
+    > [!NOTE] 在 GitHub 上注意
+    > [!warning]+ 共 5000 元！
+    > > [!tip]- 折叠提示，见 Rust 文档
+
+- name: Typst 块级与行内展示公式受保护且不误伤美元货币正文
+  selection:
+    mode: defaults
+  input: |-
+    公式如下：
+    $
+      sum_(i=1)^n i = (n(n+1)) / 2
+    $
+    行内展示公式$ a + b = c $和普通价格：花了$100在GitHub买了$200的书，另付$ 100和$ 200。
+  expected: |-
+    公式如下：
+    $
+      sum_(i=1)^n i = (n(n+1)) / 2
+    $
+    行内展示公式 $ a + b = c $ 和普通价格：花了$100 在 GitHub 买了$200 的书，另付$ 100 和$ 200。

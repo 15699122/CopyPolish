@@ -4,6 +4,7 @@
 //! TextEdit 全量迁移提供稳定基础。仲裁结果按原文位置排序，调用方可以安全地按字节区间消费。
 
 mod arbitrate;
+mod extended;
 mod markdown;
 mod math_latex;
 mod semantic;
@@ -16,13 +17,19 @@ use super::tokenizer::detect_chemical_formulas;
 pub(crate) use arbitrate::{arbitrate_spans, SpanKind, SpanPriority, TextSpan};
 pub(crate) use semantic::scan_semantic_spans;
 
+use extended::{
+    scan_markdown_callout_spans, scan_markdown_footnote_spans, scan_obsidian_wikilink_spans,
+};
 use markdown::{
     line_ranges, scan_fenced_code_spans, scan_front_matter_spans, scan_hard_break_spans,
     scan_html_block_spans, scan_html_comment_spans, scan_indented_code_spans,
     scan_inline_code_spans, scan_inline_html_spans, scan_markdown_link_spans,
     scan_reference_definition_spans, scan_table_separator_spans, scan_url_email_spans,
 };
-use math_latex::{scan_dollar_math_spans, scan_latex_command_spans, scan_latex_delimited_spans};
+use math_latex::{
+    scan_dollar_math_spans, scan_latex_command_spans, scan_latex_delimited_spans,
+    scan_typst_math_spans,
+};
 
 /// 扫描当前保护层已经支持的结构 span。
 ///
@@ -38,6 +45,9 @@ pub(crate) fn scan_structure_spans(text: &str) -> Vec<TextSpan> {
     scan_indented_code_spans(&lines, &mut spans);
     scan_table_separator_spans(&lines, &mut spans);
     scan_inline_code_spans(text, &mut spans);
+    scan_obsidian_wikilink_spans(text, &mut spans);
+    scan_markdown_footnote_spans(text, &lines, &mut spans);
+    scan_markdown_callout_spans(&lines, &mut spans);
     scan_markdown_link_spans(text, &mut spans);
     scan_url_email_spans(text, &mut spans);
     scan_html_block_spans(&lines, &mut spans);
@@ -46,6 +56,7 @@ pub(crate) fn scan_structure_spans(text: &str) -> Vec<TextSpan> {
     scan_latex_delimited_spans(text, &mut spans);
     scan_latex_command_spans(text, &mut spans);
     scan_dollar_math_spans(text, &mut spans);
+    scan_typst_math_spans(text, &lines, &mut spans);
     arbitrate_spans(spans)
 }
 
@@ -85,6 +96,18 @@ pub(crate) fn scan_structure_spans_timings(
         scan_table_separator_spans(&lines, &mut spans)
     );
     timed!("inline_code", scan_inline_code_spans(text, &mut spans));
+    timed!(
+        "obsidian_wikilinks",
+        scan_obsidian_wikilink_spans(text, &mut spans)
+    );
+    timed!(
+        "markdown_footnotes",
+        scan_markdown_footnote_spans(text, &lines, &mut spans)
+    );
+    timed!(
+        "markdown_callouts",
+        scan_markdown_callout_spans(&lines, &mut spans)
+    );
     timed!("markdown_links", scan_markdown_link_spans(text, &mut spans));
     timed!("url_email", scan_url_email_spans(text, &mut spans));
     timed!("html_block", scan_html_block_spans(&lines, &mut spans));
@@ -96,6 +119,10 @@ pub(crate) fn scan_structure_spans_timings(
     );
     timed!("latex_command", scan_latex_command_spans(text, &mut spans));
     timed!("dollar_math", scan_dollar_math_spans(text, &mut spans));
+    timed!(
+        "typst_math",
+        scan_typst_math_spans(text, &lines, &mut spans)
+    );
     (arbitrate_spans(spans), timings)
 }
 
