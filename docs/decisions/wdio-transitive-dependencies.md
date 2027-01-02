@@ -226,3 +226,9 @@ GHSA-7pqw-9j4j-h8q3 到 [e2e-audit-policy.json](e2e-audit-policy.json)，
   - `npm audit fix --force` 会将 `@wdio/cli` 破坏性降级至 `8.46.0`；按 `docs/upgrade-runbook.md` §8.1 不施加跨 major `overrides`，上述上游阻塞项统一登记于 [e2e-audit-policy.json](e2e-audit-policy.json)（`review_after: 2027-03-31`），待上游 `cheerio` / `mocha` 发布兼容版本后移除。
 - **前端审计清零**：`/frontend` 同步修复 `parse5`（`GHSA-wp8c-jm64-5g84`），`npm audit --prefix frontend` 恢复 **0 vulnerabilities**。
 - **验证状态**：`e2e` TypeScript 类型检查、`--profile frontend`、`--profile checks`、`--profile audit` 与 `--profile rust`（含 `--features e2e-wdio`）均通过；Windows 原生 embedded / W3C 实机回归按「批量开发、集中验证」原则纳入阶段 5 统一验收窗口。
+
+## 13. 2027-01-02 维护复核（v0.10.0 阶段 0 依赖清零）
+
+- 在升级 `/e2e` `@types/node` 至 `^24.19.5` 并执行 `--profile audit` 时，发现 4 条上游新发布的传递依赖 advisory：
+  - **已同 major 修复**：通过 `npm audit fix --ignore-scripts --prefix e2e` 无破坏性修复 `@isaacs/nonrecursive-glob-match`（`GHSA-69rp-mmxg-f33g`）与 `minimatch`（`GHSA-p9q2-3w37-w9wr`）；
+  - **上游跨 major 阻塞（仅限 E2E 开发依赖）**：`mocha -> glob@13.0.7` 新增两条上游 advisory（`GHSA-ph72-6qx5-m2gq` Moderate、`GHSA-w4g8-mp59-hhc3` Low，均需升至 `glob 15.x`，`npm audit fix --force` 会破坏性降级 `@wdio/mocha-framework` 至 `9.33.1`），按 `docs/upgrade-runbook.md` §8.1 不施加跨 major override，在 [e2e-audit-policy.json](e2e-audit-policy.json) 中补充登记并沿用 `review_after: 2027-03-31`。

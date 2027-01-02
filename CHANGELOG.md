@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 开发基线版本推进至 `0.10.0-dev.1`，归档 `v0.9.0` 周期已完成路线图至 `docs/archive/release-plans/v0.9.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.10.0` 阶段 0–4 实施计划（同步将 `docs/integrations.md` 示例版本引用更新至 `v0.9.0`）。
+- 集中升级并清零开放 Dependabot 依赖（`#173`、`#204`–`#209`），同步刷新 `docs/licenses.md`：
+  - Rust：`similar` `2.7.0` → `3.3.0`（`src-tauri/src/engine/outcome.rs` 零行为变更兼容）；
+  - Frontend：`jsdom` `31.3.0`、`@testing-library/jest-dom` `8.0.0`、`@testing-library/user-event` `14.6.15`、`vite` `8.4.6`、`@types/react` `19.3.4`；
+  - E2E：`@types/node` `24.19.5`。
+
 ## [0.9.0] - 2026-12-25
 
 ### Added

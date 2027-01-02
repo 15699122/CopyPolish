@@ -179,6 +179,36 @@
       "tracking": "docs/decisions/wdio-transitive-dependencies.md"
     },
     {
+      "id": "GHSA-ph72-6qx5-m2gq",
+      "severity": "moderate",
+      "package": "glob",
+      "affected_range": ">=10.4.0 <=15.0.4",
+      "dependency_chain": "@wdio/mocha-framework@10.2.0 -> mocha -> glob@13.0.7",
+      "reason": "Patched in glob 15.0.5+ (cross-major from mocha's glob@13.0.7); blocked upstream by mocha (npm audit fix --force would downgrade @wdio/mocha-framework to 9.33.1).",
+      "scope": "E2E tooling; not included in production application or release assets",
+      "mitigations": [
+        "E2E glob patterns only match trusted local repository spec paths"
+      ],
+      "owner": "CopyPolish maintainers",
+      "review_after": "2027-03-31",
+      "tracking": "docs/decisions/wdio-transitive-dependencies.md"
+    },
+    {
+      "id": "GHSA-w4g8-mp59-hhc3",
+      "severity": "low",
+      "package": "glob",
+      "affected_range": ">=9.2.0 <15.0.14",
+      "dependency_chain": "@wdio/mocha-framework@10.2.0 -> mocha -> glob@13.0.7",
+      "reason": "Patched in glob 15.0.14+ (cross-major from mocha's glob@13.0.7); blocked upstream by mocha (npm audit fix --force would downgrade @wdio/mocha-framework to 9.33.1).",
+      "scope": "E2E tooling; not included in production application or release assets",
+      "mitigations": [
+        "E2E glob patterns only match trusted local repository spec paths"
+      ],
+      "owner": "CopyPolish maintainers",
+      "review_after": "2027-03-31",
+      "tracking": "docs/decisions/wdio-transitive-dependencies.md"
+    },
+    {
       "id": "GHSA-c859-jr93-m5j4",
       "severity": "moderate",
       "package": "minimatch",
