@@ -1,8 +1,8 @@
 # CopyPolish pre-commit hooks
 #
 # Because Cargo.toml lives in src-tauri/ rather than the repository root,
-# these hooks use `language: system` and invoke `copypolish-tui` from PATH
-# (prebuilt from GitHub Releases or installed via `cargo install --path src-tauri --features tui --bin copypolish-tui`).
+# these hooks use `language: system` and invoke `copypolish` (lightweight standalone CLI,
+# recommended) or `copypolish-tui` (legacy-compatible TUI + CLI binary) from PATH.
 #
 # Users can pass extra flags in `.pre-commit-config.yaml` via `args:`, e.g.:
 #   args: ["--config", "./rules.yaml", "--preset", "technical-docs"]
@@ -14,7 +14,7 @@
   entry: copypolish-tui --check --diff
   language: system
   types: [text]
-  files: '\.(md|markdown|mdx|txt|rst|adoc|tex)$'
+  files: '\.(md|markdown|mdx|txt|rst|adoc|tex|typ)$'
   require_serial: false
 
 - id: copypolish-fix
@@ -23,5 +23,23 @@
   entry: copypolish-tui --in-place
   language: system
   types: [text]
-  files: '\.(md|markdown|mdx|txt|rst|adoc|tex)$'
+  files: '\.(md|markdown|mdx|txt|rst|adoc|tex|typ)$'
+  require_serial: false
+
+- id: copypolish-cli-check
+  name: CopyPolish CLI check
+  description: Check Chinese copywriting formatting using the lightweight standalone copypolish CLI and print unified diff
+  entry: copypolish --check --diff
+  language: system
+  types: [text]
+  files: '\.(md|markdown|mdx|txt|rst|adoc|tex|typ)$'
+  require_serial: false
+
+- id: copypolish-cli-fix
+  name: CopyPolish CLI format in-place
+  description: Format Chinese copywriting files in-place atomically using the lightweight standalone copypolish CLI
+  entry: copypolish --in-place
+  language: system
+  types: [text]
+  files: '\.(md|markdown|mdx|txt|rst|adoc|tex|typ)$'
   require_serial: false

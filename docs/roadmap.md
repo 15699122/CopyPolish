@@ -38,8 +38,8 @@
 
 ### 阶段 3：`copypolish` 独立 CLI 增强（P1）
 
-- [ ] 增强独立 CLI 目录递归扫描与 glob / ignore 过滤能力；
-- [ ] 为 `.pre-commit-hooks.yaml` 补齐轻量纯 CLI（`copypolish`）钩子支持，同时保持既有 `copypolish-tui` 钩子向后兼容。
+- [x] 增强独立 CLI 目录递归扫描与 glob / ignore 过滤能力；
+- [x] 为 `.pre-commit-hooks.yaml` 补齐轻量纯 CLI（`copypolish`）钩子支持，同时保持既有 `copypolish-tui` 钩子向后兼容。
 
 ### 阶段 4：集中 Windows 原生验收与发布（P2）
 

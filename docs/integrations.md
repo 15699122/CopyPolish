@@ -58,14 +58,16 @@ conversion: none
 
 ### 2.2 使用根目录 `.pre-commit-hooks.yaml`
 
-本仓库根目录提供了 [.pre-commit-hooks.yaml](../.pre-commit-hooks.yaml)。由于 `Cargo.toml` 位于 `src-tauri/` 而非仓库根目录，钩子采用 `language: system` 直接调用 `PATH` 中的 `copypolish-tui`（保持既有 Hook ID 与入口向后兼容；若本机仅安装了轻量 `copypolish`，可在 `.pre-commit-config.yaml` 中使用 `entry: copypolish --check --diff` 覆盖，或为 `copypolish` 创建别名），避免 `pre-commit` 现场拉取 Rust 工具链编译。
+本仓库根目录提供了 [.pre-commit-hooks.yaml](../.pre-commit-hooks.yaml)。由于 `Cargo.toml` 位于 `src-tauri/` 而非仓库根目录，钩子采用 `language: system` 直接调用 `PATH` 中的 `copypolish` 或 `copypolish-tui`，避免 `pre-commit` 现场拉取 Rust 工具链编译。
 
-内置两个钩子（默认匹配 `\.(md|markdown|mdx|txt|rst|adoc|tex)$`）：
+内置四个钩子（默认匹配 `\.(md|markdown|mdx|txt|rst|adoc|tex|typ)$`），**优先推荐使用轻量独立 CLI 钩子 `copypolish-cli-check` / `copypolish-cli-fix`**；既有 `copypolish-check` / `copypolish-fix` 保持 100% 向后兼容：
 
 | Hook ID | 执行命令 | 用途 |
 | --- | --- | --- |
-| `copypolish-check` | `copypolish-tui --check --diff` | 只读校验并输出 unified diff；有需排版文件时退出码 `1` 拦截提交 |
-| `copypolish-fix` | `copypolish-tui --in-place` | 就地原子写回；无改动文件跳过写入且不修改 mtime |
+| `copypolish-cli-check`（推荐） | `copypolish --check --diff` | 使用独立轻量 CLI 只读校验并输出 unified diff；有需排版文件时退出码 `1` 拦截提交 |
+| `copypolish-cli-fix`（推荐） | `copypolish --in-place` | 使用独立轻量 CLI 就地原子写回；无改动文件跳过写入且不修改 mtime |
+| `copypolish-check`（兼容） | `copypolish-tui --check --diff` | 沿用 `copypolish-tui` 只读校验并输出 unified diff |
+| `copypolish-fix`（兼容） | `copypolish-tui --in-place` | 沿用 `copypolish-tui` 就地原子写回 |
 
 在目标项目的 `.pre-commit-config.yaml` 中引用，并通过 `args` 按需追加 `--config`、`--preset` 或 `--conversion`：
 
@@ -75,7 +77,7 @@ repos:
     rev: v0.9.0  # 请替换为实际发布 tag 或提交 SHA
     hooks:
       # 方案 A：仅检查并打印 diff（推荐用于 CI / 严格提交门禁）
-      - id: copypolish-check
+      - id: copypolish-cli-check
         args:
           - --config
           - ./rules.yaml
@@ -86,7 +88,7 @@ repos:
           # - s2twp
 
       # 方案 B：提交前自动就地修复（按需与方案 A 二选一）
-      # - id: copypolish-fix
+      # - id: copypolish-cli-fix
       #   args:
       #     - --config
       #     - ./rules.yaml
@@ -96,7 +98,7 @@ repos:
 
 ```bash
 pre-commit install
-pre-commit run --all-files copypolish-check
+pre-commit run --all-files copypolish-cli-check
 ```
 
 ---

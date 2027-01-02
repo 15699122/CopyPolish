@@ -6,6 +6,9 @@
 
 ### Added
 
+- 阶段 3 `copypolish` 独立 CLI 增强与轻量 pre-commit 钩子：
+  - 新增零外部依赖的纯 Rust 过滤模块 `src-tauri/src/cli/filter.rs`，为 `copypolish` 与 `copypolish-tui` 对等新增 `--include <GLOB>`、`--exclude <GLOB>`（支持 `*` / `**` / `?` / `[abc]` / `[!a-z]` 与 Windows/Unix 路径分隔符归一化）与 `--no-ignore` 参数；目录遍历默认逐层读取 `.gitignore` 与 `.copypolishignore`（同层后者优先，支持目录剪枝与 `!pattern` 反向规则，拒绝 symlink/reparse point 且限 256 KiB/严格 UTF-8，显式单文件不受 ignore 静默跳过）；默认文档扩展名同步纳入 `.typ`；
+  - `.pre-commit-hooks.yaml` 新增轻量独立 CLI 钩子 `copypolish-cli-check` 与 `copypolish-cli-fix`（同步覆盖 `.typ` 扩展名），同时 100% 保留既有 `copypolish-check` / `copypolish-fix` 兼容，更新 `tests/test_pre_commit_hooks.py` 与 `docs/integrations.md`。
 - 阶段 2 新保护区间语法与其余 OpenCC 地区变体：
   - `src-tauri/src/engine/spans/` 新增 `extended.rs` 并扩展 `markdown.rs` / `math_latex.rs` / `arbitrate.rs`，支持 **TOML frontmatter（`+++`）**、**Obsidian 双链与嵌入（`[[...]]` / `![[...]]`）**、**Markdown 脚注标记（`[^id]` / `[^id]:`，正文继续排版）**、**Markdown / Obsidian Callout 块头标记（`> [!TYPE]` / `+` / `-`，标题与正文继续排版）** 以及 **Typst 数学公式（多行 `$\n...\n$` 与单行 `$ expr $`）**，并强化美元货币防误伤边界（`$100 ... $200` 与 `$ 100 ... $ 200` 均不误判为公式）；
   - 端到端新增 `hk2s`（香港繁体转简体）、`s2tw`（简体转台湾正体，仅字形）与 `tw2s`（台湾正体转简体，仅字形）三种 OpenCC 转换变体，覆盖 Rust 引擎（沿用单 `OnceLock<OpenCC>` 与 `--no-default-features` 裁剪降级）、CLI `--conversion`、TUI 切换/展示与 GUI 设置选择器，补齐地区词差异对照与结构保护叠加回归语料。

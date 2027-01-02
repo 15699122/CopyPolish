@@ -11,9 +11,11 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use super::filter::{normalize_rel_path, DirFilter, IgnoreLayer};
+
 /// 目录遍历默认处理的文档扩展名（大小写不敏感）。
 pub const DEFAULT_BATCH_EXTENSIONS: &[&str] =
-    &["md", "markdown", "mdx", "txt", "rst", "adoc", "tex"];
+    &["md", "markdown", "mdx", "txt", "rst", "adoc", "tex", "typ"];
 
 /// 目录遍历默认跳过的构建/依赖目录名。
 const SKIPPED_DIR_NAMES: &[&str] = &["node_modules", "target", "dist"];
@@ -86,63 +88,111 @@ fn has_allowed_extension(path: &Path, allowed: &BTreeSet<String>) -> bool {
         .unwrap_or(false)
 }
 
+struct WalkContext<'a> {
+    root: &'a Path,
+    allowed_exts: &'a BTreeSet<String>,
+    filter: &'a DirFilter,
+}
+
 fn walk_directory(
+    ctx: &WalkContext<'_>,
     dir: &Path,
-    allowed_exts: &BTreeSet<String>,
+    ignore_layers: &mut Vec<IgnoreLayer>,
     out: &mut Vec<InputTarget>,
     seen: &mut BTreeSet<PathBuf>,
     stderr: &mut dyn Write,
 ) -> Result<(), String> {
-    let entries =
-        fs::read_dir(dir).map_err(|error| format!("读取目录 {} 失败：{error}", dir.display()))?;
-    let mut paths: Vec<PathBuf> = Vec::new();
-    for entry in entries {
-        let entry = entry.map_err(|error| format!("遍历目录 {} 失败：{error}", dir.display()))?;
-        paths.push(entry.path());
-    }
-    paths.sort();
-
-    for path in paths {
-        let metadata = match fs::symlink_metadata(&path) {
-            Ok(meta) => meta,
-            Err(error) => {
-                return Err(format!("读取路径元数据 {} 失败：{error}", path.display()));
-            }
-        };
-        if is_symlink_or_reparse_point(&metadata) {
-            let _ = writeln!(stderr, "跳过符号链接/重解析点：{}", path.display());
-            continue;
+    let pushed_layer = if ctx.filter.use_ignore_files {
+        let rel_dir = dir
+            .strip_prefix(ctx.root)
+            .map(normalize_rel_path)
+            .unwrap_or_default();
+        if let Some(layer) = IgnoreLayer::load_for_dir(dir, rel_dir)? {
+            ignore_layers.push(layer);
+            true
+        } else {
+            false
         }
-        if metadata.is_dir() {
-            let dir_name = path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or_default();
-            if should_skip_dir_name(dir_name) {
+    } else {
+        false
+    };
+
+    let result = (|| -> Result<(), String> {
+        let entries = fs::read_dir(dir)
+            .map_err(|error| format!("读取目录 {} 失败：{error}", dir.display()))?;
+        let mut paths: Vec<PathBuf> = Vec::new();
+        for entry in entries {
+            let entry =
+                entry.map_err(|error| format!("遍历目录 {} 失败：{error}", dir.display()))?;
+            paths.push(entry.path());
+        }
+        paths.sort();
+
+        for path in paths {
+            let metadata = match fs::symlink_metadata(&path) {
+                Ok(meta) => meta,
+                Err(error) => {
+                    return Err(format!("读取路径元数据 {} 失败：{error}", path.display()));
+                }
+            };
+            if is_symlink_or_reparse_point(&metadata) {
+                let _ = writeln!(stderr, "跳过符号链接/重解析点：{}", path.display());
                 continue;
             }
-            walk_directory(&path, allowed_exts, out, seen, stderr)?;
-        } else if metadata.is_file()
-            && has_allowed_extension(&path, allowed_exts)
-            && seen.insert(path.clone())
-        {
-            out.push(InputTarget {
-                path,
-                from_dir: true,
-            });
+            let rel_str = path
+                .strip_prefix(ctx.root)
+                .map(normalize_rel_path)
+                .unwrap_or_default();
+            if metadata.is_dir() {
+                let dir_name = path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or_default();
+                if should_skip_dir_name(dir_name) {
+                    continue;
+                }
+                if ctx.filter.is_excluded(&rel_str, true, ignore_layers) {
+                    continue;
+                }
+                walk_directory(ctx, &path, ignore_layers, out, seen, stderr)?;
+            } else if metadata.is_file() {
+                if !has_allowed_extension(&path, ctx.allowed_exts) {
+                    continue;
+                }
+                if ctx.filter.is_excluded(&rel_str, false, ignore_layers) {
+                    continue;
+                }
+                if !ctx.filter.matches_include(&rel_str) {
+                    continue;
+                }
+                if seen.insert(path.clone()) {
+                    out.push(InputTarget {
+                        path,
+                        from_dir: true,
+                    });
+                }
+            }
         }
+        Ok(())
+    })();
+
+    if pushed_layer {
+        ignore_layers.pop();
     }
-    Ok(())
+    result
 }
 
 /// 收集并展开所有输入文件与目录目标。
 ///
 /// - `--in-place` 模式下显式传入符号链接/重解析点直接返回错误；
 /// - 只读模式下允许显式传入指向普通文件的符号链接，但不跟随符号链接目录；
-/// - 目录遍历一律跳过符号链接、隐藏目录、`node_modules`/`target`/`dist` 及非白名单扩展名。
+/// - 目录遍历一律跳过符号链接、隐藏目录、`node_modules`/`target`/`dist` 及非白名单扩展名，
+///   并应用 `.gitignore`/`.copypolishignore`（除非 `--no-ignore`）与 `--exclude`/`--include`；
+/// - 用户显式传入的单文件路径不受 ignore 或 `--include`/`--exclude` 静默跳过。
 pub fn collect_targets(
     inputs: &[PathBuf],
     custom_exts: &[String],
+    filter: &DirFilter,
     in_place: bool,
     stderr: &mut dyn Write,
 ) -> Result<Vec<InputTarget>, String> {
@@ -179,7 +229,20 @@ pub fn collect_targets(
         }
 
         if sym_meta.is_dir() {
-            walk_directory(input, &allowed_exts, &mut targets, &mut seen, stderr)?;
+            let ctx = WalkContext {
+                root: input,
+                allowed_exts: &allowed_exts,
+                filter,
+            };
+            let mut ignore_layers = Vec::new();
+            walk_directory(
+                &ctx,
+                input,
+                &mut ignore_layers,
+                &mut targets,
+                &mut seen,
+                stderr,
+            )?;
         } else if sym_meta.is_file() {
             if seen.insert(input.clone()) {
                 targets.push(InputTarget {
@@ -364,8 +427,15 @@ mod tests {
         fs::write(root.join("sub").join("c.MD"), "在GitHub上").unwrap();
 
         let mut stderr = Vec::new();
-        let targets = collect_targets(std::slice::from_ref(&root), &[], false, &mut stderr)
-            .expect("collect should succeed");
+        let filter = DirFilter::new(&[], &[], false).unwrap();
+        let targets = collect_targets(
+            std::slice::from_ref(&root),
+            &[],
+            &filter,
+            false,
+            &mut stderr,
+        )
+        .expect("collect should succeed");
         let names: Vec<String> = targets
             .iter()
             .map(|t| t.path.file_name().unwrap().to_string_lossy().into_owned())
