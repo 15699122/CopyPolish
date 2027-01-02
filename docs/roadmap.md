@@ -13,33 +13,38 @@
 
 ## 当前基线
 
-- `v0.8.0` 已于 **2026-12-25** 正式发布（tag `v0.8.0` 指向 `master` 合并提交 `24c7a41`），发布说明见 [archive/releases/v0.8.0.md](archive/releases/v0.8.0.md)。
-- 当前已交付能力涵盖：span-aware 混合管线（`spans/` 模块化拆分）、25 条注册表规则、统一 `FormatRequest`、地区简繁转换（`none` / `t2s` / `s2t` / `s2twp` / `tw2sp` / `s2hk`，默认启用且保留 `--no-default-features` 裁剪构建）、差异高亮与命中统计、主工具栏与系统托盘预设快捷切换与同步、自定义预设 JSON 导入导出与纯内存轻量撤销栈、基于 `tauri-plugin-dialog` 的显式纯文本文件导入/导出、CLI 全参数对等（`--config` / `--conversion` / `--list-rules` / `--list-presets` / `--clipboard` / `--check` / `--diff` / `--stats` / `--in-place`）、`.pre-commit-hooks.yaml` 与 [integrations.md](integrations.md)，以及 WebdriverIO 10 + `tauri-plugin-wdio 2.0.0` E2E 工具链。
-- `v0.8.0` 周期已完成的阶段 0–5 计划与验收记录已归档至 [archive/release-plans/v0.8.0-roadmap.md](archive/release-plans/v0.8.0-roadmap.md)；`v0.7.0` 归档见 [archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)。
+- `v0.9.0` 已于 **2026-12-25** 正式发布（tag `v0.9.0` 指向 `master` 合并提交 `2a827ce`），发布说明见 [archive/releases/v0.9.0.md](archive/releases/v0.9.0.md)。
+- 当前已交付能力涵盖：span-aware 混合管线（`spans/` 模块化拆分）、25 条注册表规则、统一 `FormatRequest`、地区简繁转换（`none` / `t2s` / `s2t` / `s2twp` / `tw2sp` / `s2hk`，默认启用且保留 `--no-default-features` 裁剪构建）、差异高亮与命中统计、主工具栏与系统托盘预设快捷切换与同步、自定义预设 JSON 导入导出与纯内存轻量撤销栈、基于 `tauri-plugin-dialog` 的显式纯文本文件导入/导出、桌面窗口原生文件拖放（`dragDropEnabled: true`、Rust 侧安全边界复用与撤销栈联动）、独立轻量纯 CLI 二进制 `copypolish`（零 Tauri / GTK / TUI 依赖）与 `copypolish-tui` 全参数对等（`--config` / `--conversion` / `--list-rules` / `--list-presets` / `--clipboard` / `--check` / `--diff` / `--stats` / `--in-place`）、`.pre-commit-hooks.yaml` 与 [integrations.md](integrations.md)，以及 WebdriverIO 10 + `tauri-plugin-wdio 2.0.0` E2E 工具链与 11 项发布资产校验体系。
+- `v0.9.0` 周期已完成的阶段 0–3 计划与验收记录已归档至 [archive/release-plans/v0.9.0-roadmap.md](archive/release-plans/v0.9.0-roadmap.md)；`v0.8.0` 归档见 [archive/release-plans/v0.8.0-roadmap.md](archive/release-plans/v0.8.0-roadmap.md)；`v0.7.0` 归档见 [archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)。
 
-## `v0.9.0` 分阶段实现计划
+## `v0.10.0` 分阶段实现计划
 
-### 阶段 0：基线推进（P0）
+### 阶段 0：基线推进与依赖债清零（P0）
 
-- [x] 将 `dev` 开发基线版本推进至 `0.9.0-dev.1`（同步 `frontend/package.json`、`frontend/package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 并通过 `scripts/check_version.py` 与 `verify.py --profile checks` 校验）。
+- [x] 将 `dev` 开发基线版本推进至 `0.10.0-dev.1`（同步 `frontend/package.json`、`frontend/package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 并通过 `scripts/check_version.py` 与 `verify.py --profile checks` 校验）；
+- [x] 归档 `v0.9.0` 周期已完成路线图至 [archive/release-plans/v0.9.0-roadmap.md](archive/release-plans/v0.9.0-roadmap.md)，并更新 [integrations.md](integrations.md) 中停留在 `v0.8.0` 的示例版本引用为 `v0.9.0`；
+- [x] 集中升级并清零开放 Dependabot 依赖（`#173` Rust `similar 3.x`、`#204`–`#208` 前端 `jsdom` / `@testing-library/jest-dom` / `@testing-library/user-event` / `vite` / `@types/react`、`#209` E2E `@types/node`），同步刷新 `docs/licenses.md` 并通过全部验证门禁。
 
-### 阶段 1：纯 CLI 轻量二进制解耦（P1）
+### 阶段 1：工程底座加固（P1）
 
-- [x] 采用 **方案 B-lite** 拆出独立 `copypolish` CLI 二进制：在同一 `src-tauri` crate 内新增 `desktop` default feature 门控 `tauri` / `tauri-build` 及桌面模块，抽离纯 Rust `src/cli/`、`src/shared_config.rs`、`src/clipboard.rs`，实现不依赖 `tui`（`ratatui` / `crossterm` / `unicode-width`）且不编译 `tauri` / GTK / WebKitGTK 的轻量纯 CLI 二进制；
-- [x] 保持 `copypolish-tui` 的交互式终端界面与非交互 CLI 参数/退出码行为 100% 向后兼容；
-- [x] 同步将 `CopyPolish-cli-windows-x64.7z` 与 `CopyPolish-cli-linux-x86_64.7z` 纳入 `release.yml`、`scripts/build_release_local.{sh,ps1}` 与 `scripts/verify_release_assets.py`（发布资产 9 → 11 项，保留 `CopyPolish-tui-*` 不变）；
-- [x] 补齐独立 `copypolish` 二进制的集成测试、构建验证与文档同步（`README.md`、`docs/architecture.md`、`docs/integrations.md`、`.pre-commit-hooks.yaml`）。
+- [ ] 将 `src-tauri/Cargo.toml` 中的 `tauri-build` 改为 `desktop` 可选构建依赖，进一步精简纯 CLI（`--no-default-features`）编译链路；
+- [ ] 将 `src-tauri/src/user_settings/mod.rs` 按职责拆分（严格遵守 `MAX_SOURCE_FILE_LINES = 1000` 基线），保持既有接口与回归测试零回退；
+- [ ] 前端引入轻量 Linter 并接入 `scripts/verify.py --profile frontend`。
 
-### 阶段 2：桌面端窗口文件拖拽载入（P1）
+### 阶段 2：新保护区间语法与其余 OpenCC 地区变体（P1）
 
-- [x] 在确认前端无 HTML5 内部拖拽冲突的前提下，启用 Tauri 原生文件拖放（`dragDropEnabled: true`）；
-- [x] 在 Rust 侧直接处理 `WindowEvent::DragDrop` 并复用 `src-tauri/src/file_io.rs` 安全边界（单文件校验、2 MiB + TOCTOU 上限、严格 UTF-8、拒绝符号链接/Windows reparse point，拒绝多文件与目录拖入），向前端广播已校验的文本内容与状态事件，绝不向前端暴露任意路径读取命令；
-- [x] 前端接收拖放内容后自动将旧输入压入纯内存撤销栈并更新编辑器与提示反馈（含拖拽悬停态轻量视觉反馈），补齐 Rust 单测与 Vitest 单测。
+- [ ] 新增结构保护区间语法支持：Obsidian `[[wikilinks]]`、TOML frontmatter（`+++`）、Markdown 脚注 / Callout 块以及 Typst 公式；
+- [ ] 扩展其余 OpenCC 地区转换变体（`hk2s`、`s2tw`、`tw2s`）及对应的 GUI / TUI / CLI 选项与回归语料。
 
-### 阶段 3：集中 Windows 原生验收与发布（P2）
+### 阶段 3：`copypolish` 独立 CLI 增强（P1）
 
-- [x] **单次集中 Windows 原生验收窗口**：验证独立 `copypolish.exe` CLI / `--clipboard` 真实剪贴板回归与 `copypolish-tui.exe` 兼容性，以及桌面窗口真实文件拖放与异常文件（多文件、目录、超 2 MiB、非 UTF-8、NTFS junction）拦截，结果记录至 [validation/windows.md](validation/windows.md)；
-- [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.9.0` GA。
+- [ ] 增强独立 CLI 目录递归扫描与 glob / ignore 过滤能力；
+- [ ] 为 `.pre-commit-hooks.yaml` 补齐轻量纯 CLI（`copypolish`）钩子支持，同时保持既有 `copypolish-tui` 钩子向后兼容。
+
+### 阶段 4：集中 Windows 原生验收与发布（P2）
+
+- [ ] **单次集中 Windows 原生验收窗口**：统一验收 `v0.10.0` 周期变更（含 `similar 3.x`、构建依赖变更、新保护区间语法与地区变体、独立 CLI 目录扫描与过滤），结果记录至 [validation/windows.md](validation/windows.md)；
+- [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.10.0` GA。
 
 ## Deferred：PDF / 学术来源文本清洗（2026-12-19 起推迟）
 
@@ -51,13 +56,6 @@
 - [ ] **Deferred**：收集至少 20 条真实脱敏 PDF/CAJ/Zotero 语料（覆盖单栏/多栏/表格/公式），放入 `src-tauri/tests/fixtures/corpus-local/`（不提交仓库）。
 - [ ] **Deferred**：基于真实语料完成 `cleanup.cjk-internal-space` 的正式验收，误改率 < 2%。
 - [ ] **Deferred**：根据语料结果决定是否进入段内软换行实现（Go/No-Go 决策）。
-
-## Deferred：新保护区间语法与其余 OpenCC 地区变体（2026-12-25 起推迟）
-
-- **推迟原因**：`v0.9.0` 主线聚焦轻量纯 CLI 解耦与桌面窗口原生文件拖放；新增保护区间语法与低频地区转换变体暂不引入额外解析复杂度与维护面。
-- **推迟范围**：
-  - [ ] **Deferred**：新增结构保护区间语法支持，包括 Obsidian `[[双链]]`、TOML frontmatter（`+++`）、Markdown 脚注 / Callout 块以及 Typst 公式；
-  - [ ] **Deferred**：扩展其余 OpenCC 地区转换变体（如 `hk2s`、`s2tw`、`tw2s` 等）及对应的 GUI/TUI/CLI 选项与回归语料。
 
 ## 规则扩展准入
 
@@ -75,7 +73,8 @@
 
 ## 历史计划与验证记录
 
-- `v0.9.0` 正式发布说明（发布候选）：[archive/releases/v0.9.0.md](archive/releases/v0.9.0.md)；
+- `v0.9.0` 周期已完成计划与验收记录：[archive/release-plans/v0.9.0-roadmap.md](archive/release-plans/v0.9.0-roadmap.md)；
+- `v0.9.0` 正式发布说明：[archive/releases/v0.9.0.md](archive/releases/v0.9.0.md)；
 - `v0.8.0` 周期已完成计划与验收记录：[archive/release-plans/v0.8.0-roadmap.md](archive/release-plans/v0.8.0-roadmap.md)；
 - `v0.8.0` 正式发布说明：[archive/releases/v0.8.0.md](archive/releases/v0.8.0.md)；
 - `v0.7.0` 周期已完成计划、开放 PR 评估与预发布准备记录：[archive/release-plans/v0.7.0-roadmap.md](archive/release-plans/v0.7.0-roadmap.md)；
