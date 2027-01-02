@@ -29,6 +29,7 @@ export function AppTitleBar({
     : "浏览器预览 · 内置回退排版";
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: Tauri frameless window drag region
     <header
       className="flex select-none items-center justify-between gap-4 border-b px-5 py-2.5"
       data-testid="title-bar"
@@ -40,6 +41,7 @@ export function AppTitleBar({
         <p className="prose-helper min-w-0 truncate text-muted-foreground">{subtitle}</p>
       </div>
       {tauri && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: stop window drag propagation on titlebar buttons container
         <div
           className="flex items-center gap-1"
           data-window-control

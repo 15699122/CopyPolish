@@ -38,7 +38,6 @@ function runtimeStatusText(status: DesktopRuntimeStatus): string | null {
     case "failed":
     case "unsupported":
       return status.hotkeyError ?? "全局热键当前不可用。";
-    case "disabled":
     default:
       return null;
   }

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "build:e2e-frontend": "VITE_COPYPOLISH_E2E=true npm run build",
     "preview": "vite preview",
+    "lint": "biome lint src",
     "test": "vitest run",
     "tauri": "cd ../src-tauri && node ../frontend/node_modules/@tauri-apps/cli/tauri.js"
   },
@@ -26,6 +27,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",
     "@testing-library/jest-dom": "^8.0.0",

@@ -56,21 +56,25 @@ export function OutputDiffView({ output, diff, highlightEnabled }: OutputDiffVie
     );
   }
 
+  let offset = 0;
+
   return (
     <pre
       className="editor-text w-full whitespace-pre-wrap wrap-break-word"
       data-testid="output-text"
       data-diff-highlighted="true"
     >
-      {diff.map((segment, index) => {
+      {diff.map((segment) => {
+        const segmentKey = `${segment.op}-${offset}`;
+        offset += segment.text.length;
         if (segment.op === "equal") {
-          return <Fragment key={index}>{segment.text}</Fragment>;
+          return <Fragment key={segmentKey}>{segment.text}</Fragment>;
         }
         if (segment.op === "insert") {
           const whitespaceOnly = WHITESPACE_ONLY_RE.test(segment.text);
           return (
             <mark
-              key={index}
+              key={segmentKey}
               data-diff-op="insert"
               data-diff-whitespace={whitespaceOnly ? "true" : undefined}
               className={whitespaceOnly ? "diff-insert diff-insert-space" : "diff-insert"}
@@ -82,10 +86,9 @@ export function OutputDiffView({ output, diff, highlightEnabled }: OutputDiffVie
         const label = `已删除：${formatDeletedTooltip(segment.text)}`;
         return (
           <del
-            key={index}
+            key={segmentKey}
             data-diff-op="delete"
             title={label}
-            aria-label={label}
             className="diff-delete"
           />
         );

@@ -8,39 +8,40 @@ import type { CharacterConversion } from "@/lib/tauri";
 
 import { ReplacementsSection } from "./ReplacementsSection";
 
-describe("ReplacementsSection", () => {
-  function ControlledSection({
-    initialReplacements,
-    initialConversion = "none",
-    onReplacementsChange,
-    onConversionChange,
-    buildCapabilities = { simplifiedTradConversion: true },
-  }: {
-    initialReplacements: { from: string; to: string; active: boolean }[];
-    initialConversion?: CharacterConversion;
-    onReplacementsChange?: (next: { from: string; to: string; active: boolean }[]) => void;
-    onConversionChange?: (next: CharacterConversion) => void;
-    buildCapabilities?: { simplifiedTradConversion: boolean };
-  }) {
-    const [replacements, setReplacements] = useState(initialReplacements);
-    const [conversion, setConversion] = useState(initialConversion);
+function ControlledSection({
+  initialReplacements,
+  initialConversion = "none",
+  onReplacementsChange,
+  onConversionChange,
+  buildCapabilities = { simplifiedTradConversion: true },
+}: {
+  initialReplacements: { from: string; to: string; active: boolean }[];
+  initialConversion?: CharacterConversion;
+  onReplacementsChange?: (next: { from: string; to: string; active: boolean }[]) => void;
+  onConversionChange?: (next: CharacterConversion) => void;
+  buildCapabilities?: { simplifiedTradConversion: boolean };
+}) {
+  const [replacements, setReplacements] = useState(initialReplacements);
+  const [conversion, setConversion] = useState(initialConversion);
 
-    return (
-      <ReplacementsSection
-        replacements={replacements}
-        conversion={conversion}
-        buildCapabilities={buildCapabilities}
-        onReplacementsChange={(next) => {
-          setReplacements(next);
-          onReplacementsChange?.(next);
-        }}
-        onConversionChange={(next) => {
-          setConversion(next);
-          onConversionChange?.(next);
-        }}
-      />
-    );
-  }
+  return (
+    <ReplacementsSection
+      replacements={replacements}
+      conversion={conversion}
+      buildCapabilities={buildCapabilities}
+      onReplacementsChange={(next) => {
+        setReplacements(next);
+        onReplacementsChange?.(next);
+      }}
+      onConversionChange={(next) => {
+        setConversion(next);
+        onConversionChange?.(next);
+      }}
+    />
+  );
+}
+
+describe("ReplacementsSection", () => {
 
   it("添加、编辑、停用和删除替换项", async () => {
     const user = userEvent.setup();

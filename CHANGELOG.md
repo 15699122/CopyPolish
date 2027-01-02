@@ -6,6 +6,10 @@
 
 ### Changed
 
+- 阶段 1 工程底座加固：
+  - `src-tauri/Cargo.toml` 将 `tauri-build` 设为 `desktop` feature 可选构建依赖，纯 CLI（`--no-default-features --features simplified-trad-conversion`）依赖树零 `tauri-build` / `tauri` 桌面构建链依赖；
+  - 将 `src-tauri/src/user_settings/mod.rs`（原 873 行）按职责拆分为 `model.rs`、`validation.rs`、`storage.rs` 与精简门面 `mod.rs`（74 行），对外公共 API 与行为 100% 向后兼容；
+  - 前端引入 `@biomejs/biome` 静态 Lint 门禁（`frontend/biome.json` 仅启用推荐 linter 规则并关闭 formatter，新增 `npm run lint --prefix frontend` 并接入 `scripts/verify.py --profile frontend`），同步修复 `useAppController` Hook 依赖遗漏等 12 处检查项并刷新 `docs/licenses.md`。
 - 开发基线版本推进至 `0.10.0-dev.1`，归档 `v0.9.0` 周期已完成路线图至 `docs/archive/release-plans/v0.9.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.10.0` 阶段 0–4 实施计划（同步将 `docs/integrations.md` 示例版本引用更新至 `v0.9.0`）。
 - 集中升级并清零开放 Dependabot 依赖（`#173`、`#204`–`#209`），同步刷新 `docs/licenses.md`：
   - Rust：`similar` `2.7.0` → `3.3.0`（`src-tauri/src/engine/outcome.rs` 零行为变更兼容）；

@@ -43,7 +43,9 @@ export function ReplacementsSection({
       <div className="space-y-2" data-testid="replacement-list">
         {replacements.map((replacement, index) => {
           const issue = issues.get(index);
+          const regexCheckboxId = `replacement-regex-input-${index}`;
           return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: ReplacementPair has no stable ID in rules.yaml
             <div key={index} className="space-y-1">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-2">
                 <Checkbox
@@ -72,8 +74,12 @@ export function ReplacementsSection({
                   data-testid={`replacement-to-${index}`}
                   className="h-9 min-w-0 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
-                <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-muted-foreground">
+                <label
+                  htmlFor={regexCheckboxId}
+                  className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-muted-foreground"
+                >
                   <Checkbox
+                    id={regexCheckboxId}
                     checked={replacement.is_regex === true}
                     onCheckedChange={(checked) =>
                       updateReplacement(index, { is_regex: checked === true ? true : undefined })
