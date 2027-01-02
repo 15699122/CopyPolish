@@ -27,9 +27,9 @@
 
 ### 阶段 1：工程底座加固（P1）
 
-- [ ] 将 `src-tauri/Cargo.toml` 中的 `tauri-build` 改为 `desktop` 可选构建依赖，进一步精简纯 CLI（`--no-default-features`）编译链路；
-- [ ] 将 `src-tauri/src/user_settings/mod.rs` 按职责拆分（严格遵守 `MAX_SOURCE_FILE_LINES = 1000` 基线），保持既有接口与回归测试零回退；
-- [ ] 前端引入轻量 Linter 并接入 `scripts/verify.py --profile frontend`。
+- [x] 将 `src-tauri/Cargo.toml` 中的 `tauri-build` 改为 `desktop` 可选构建依赖，进一步精简纯 CLI（`--no-default-features`）编译链路；
+- [x] 将 `src-tauri/src/user_settings/mod.rs` 按职责拆分（严格遵守 `MAX_SOURCE_FILE_LINES = 1000` 基线），保持既有接口与回归测试零回退；
+- [x] 前端引入轻量 Linter 并接入 `scripts/verify.py --profile frontend`。
 
 ### 阶段 2：新保护区间语法与其余 OpenCC 地区变体（P1）
 
