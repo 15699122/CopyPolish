@@ -524,7 +524,7 @@ export function useAppController(): UseAppControllerResult {
       settings.shortcutsEnabled,
       settings.shortcutBindings,
       settings.replacements,
-      settings.conversion,
+      effectiveConversion,
       settings.buildCapabilities,
       persistence.settingsStatus,
       persistence.settingsError,

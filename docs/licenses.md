@@ -9,7 +9,7 @@
 ## 汇总
 
 - Rust 依赖：431 条（含不同版本的同名包）；
-- npm 依赖：267 条；
+- npm 依赖：278 条；
 - 许可证字段缺失：0 条。
 
 | 许可证字段 | 数量 |
@@ -35,7 +35,7 @@
 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | 1 |
 | `ISC` | 5 |
 | `MIT` | 309 |
-| `MIT OR Apache-2.0` | 193 |
+| `MIT OR Apache-2.0` | 204 |
 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | 2 |
 | `MIT OR Apache-2.0 OR Zlib` | 3 |
 | `MIT OR Zlib OR Apache-2.0` | 1 |
@@ -491,6 +491,17 @@
 | `@babel/code-frame` | `7.29.7` | `MIT` |
 | `@babel/helper-validator-identifier` | `7.29.7` | `MIT` |
 | `@babel/runtime` | `7.29.7` | `MIT` |
+| `@biomejs/biome` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-android-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-android-x64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-darwin-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-darwin-x64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-arm64-musl` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-x64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-x64-musl` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-win32-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-win32-x64` | `2.6.12` | `MIT OR Apache-2.0` |
 | `@emnapi/core` | `1.11.3` | `MIT` |
 | `@emnapi/runtime` | `1.11.3` | `MIT` |
 | `@emnapi/wasi-threads` | `1.2.3` | `MIT` |
