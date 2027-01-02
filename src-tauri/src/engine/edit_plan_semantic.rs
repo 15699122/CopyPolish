@@ -69,7 +69,8 @@ pub(crate) fn plan_semantic_boundary_edits_with_selection(
             | SpanKind::Temperature
             | SpanKind::ScientificUnit
             | SpanKind::MathExpression
-            | SpanKind::LatexMath => Some((span.start, span.end, span.kind)),
+            | SpanKind::LatexMath
+            | SpanKind::TypstMath => Some((span.start, span.end, span.kind)),
             _ => None,
         })
         .collect();
@@ -116,7 +117,10 @@ pub(crate) fn plan_semantic_boundary_edits_with_selection(
         // 覆盖检查会吸收文本边界在同一位置的零宽插入，避免双空格。
         let edge_handled = matches!(
             kind,
-            SpanKind::Temperature | SpanKind::MathExpression | SpanKind::LatexMath
+            SpanKind::Temperature
+                | SpanKind::MathExpression
+                | SpanKind::LatexMath
+                | SpanKind::TypstMath
         ) || percent_like;
         if edge_handled {
             if let Some((before_start, before_end, before)) = previous_char_range(text, start) {

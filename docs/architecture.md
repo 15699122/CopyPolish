@@ -45,7 +45,7 @@ src-tauri/src/
 ├── engine/
 │   ├── registry.rs             稳定 key、元数据、默认状态和依赖
 │   ├── pipeline.rs             唯一生产格式化入口
-│   ├── spans/                  结构/语义 span 扫描与仲裁（mod/arbitrate/semantic/markdown/math_latex/tests）
+│   ├── spans/                  结构/语义 span 扫描与仲裁（mod/arbitrate/semantic/markdown/extended/math_latex/tests）
 │   ├── protection.rs           Markdown、LaTeX、URL、邮箱和化学式保护
 │   ├── tokenizer.rs            字符分类和化学式识别
 │   ├── semantic_tokens.rs      单位与数学语义识别

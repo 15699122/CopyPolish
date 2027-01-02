@@ -288,9 +288,12 @@ mod tests {
         for requested in [
             CharacterConversion::TraditionalToSimplified,
             CharacterConversion::SimplifiedToTraditional,
+            CharacterConversion::SimplifiedToTaiwan,
+            CharacterConversion::TaiwanToSimplified,
             CharacterConversion::SimplifiedToTaiwanWithPhrases,
             CharacterConversion::TaiwanToSimplifiedWithPhrases,
             CharacterConversion::SimplifiedToHongKong,
+            CharacterConversion::HongKongToSimplified,
         ] {
             let normalized = normalize_conversion(requested);
             if cfg!(feature = "simplified-trad-conversion") {

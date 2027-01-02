@@ -268,3 +268,78 @@ fn inline_code_scanner_preserves_multiple_and_mixed_delimiters() {
         vec!["`一`", "``二 ` 内容``", "```三```", "````四````"]
     );
 }
+
+#[test]
+fn toml_front_matter_protects_closed_block_and_ignores_unclosed() {
+    let closed = "+++\ntitle = \"在GitHub上\"\ncount = 5000\n+++\n正文在GitHub上";
+    let spans: Vec<&str> = scan_structure_spans(closed)
+        .into_iter()
+        .filter(|span| span.kind == SpanKind::FrontMatter)
+        .map(|span| &closed[span.start..span.end])
+        .collect();
+    assert_eq!(
+        spans,
+        vec!["+++\ntitle = \"在GitHub上\"\ncount = 5000\n+++"]
+    );
+
+    let unclosed = "+++\ntitle = \"在GitHub上\"\n正文在GitHub上";
+    assert!(scan_structure_spans(unclosed)
+        .into_iter()
+        .all(|span| span.kind != SpanKind::FrontMatter));
+}
+
+#[test]
+fn obsidian_wikilinks_and_embeds_handle_aliases_anchors_escapes_and_unclosed() {
+    let text = "见[[目标笔记]]、[[目标#标题]]、[[目标#^block-id]]、[[目标|别名]]与![[图1.png]]；\\[[非双链]]与[[未闭合\n下一行";
+    let spans: Vec<&str> = scan_structure_spans(text)
+        .into_iter()
+        .filter(|span| span.kind == SpanKind::ObsidianWikilink)
+        .map(|span| &text[span.start..span.end])
+        .collect();
+    assert_eq!(
+        spans,
+        vec![
+            "[[目标笔记]]",
+            "[[目标#标题]]",
+            "[[目标#^block-id]]",
+            "[[目标|别名]]",
+            "![[图1.png]]",
+        ]
+    );
+}
+
+#[test]
+fn markdown_footnotes_protect_only_markers_not_body_or_links() {
+    let text = "正文引用[^1]与[^note_a-2]以及[^x](https://example.com)。\n[^1]: 这是GitHub脚注内容\n  [^note_a-2]: 缩进定义";
+    let spans: Vec<&str> = scan_structure_spans(text)
+        .into_iter()
+        .filter(|span| span.kind == SpanKind::MarkdownFootnote)
+        .map(|span| &text[span.start..span.end])
+        .collect();
+    assert_eq!(spans, vec!["[^1]", "[^note_a-2]", "[^1]:", "[^note_a-2]:"]);
+}
+
+#[test]
+fn markdown_callouts_protect_only_header_marker_and_fold_sign() {
+    let text = "> [!NOTE]\n> [!warning]+ 自定义GitHub标题\n> > [!tip]- 折叠提示\n> [!not-a-callout](https://example.com)";
+    let spans: Vec<&str> = scan_structure_spans(text)
+        .into_iter()
+        .filter(|span| span.kind == SpanKind::MarkdownCallout)
+        .map(|span| &text[span.start..span.end])
+        .collect();
+    assert_eq!(spans, vec!["[!NOTE]", "[!warning]+", "[!tip]-"]);
+}
+
+#[test]
+fn typst_math_protects_block_and_display_while_excluding_currency() {
+    let text = "多行：\n$\n  sum_(i=1)^n i = n(n+1)/2\n$\n单行：$ a + b = c $。\n货币：花了 $100 和 $200，或 $ 100 和 $ 200。";
+    let spans: Vec<&str> = scan_structure_spans(text)
+        .into_iter()
+        .filter(|span| span.kind == SpanKind::TypstMath || span.kind == SpanKind::LatexMath)
+        .map(|span| &text[span.start..span.end])
+        .collect();
+    assert_eq!(
+        spans,
+        vec!["$\n  sum_(i=1)^n i = n(n+1)/2\n$", "$ a + b = c $",]
+    );
+}

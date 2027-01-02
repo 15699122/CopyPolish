@@ -138,9 +138,12 @@ export function ReplacementsSection({
           <option value="none">不转换</option>
           <option value="t2s" disabled={!buildCapabilities.simplifiedTradConversion}>繁体转简体</option>
           <option value="s2t" disabled={!buildCapabilities.simplifiedTradConversion}>简体转繁体</option>
+          <option value="s2tw" disabled={!buildCapabilities.simplifiedTradConversion}>简体转台湾正体（仅字形）</option>
+          <option value="tw2s" disabled={!buildCapabilities.simplifiedTradConversion}>台湾正体转简体（仅字形）</option>
           <option value="s2twp" disabled={!buildCapabilities.simplifiedTradConversion}>简体转台湾正体（含地区词）</option>
           <option value="tw2sp" disabled={!buildCapabilities.simplifiedTradConversion}>台湾正体转简体（含地区词）</option>
           <option value="s2hk" disabled={!buildCapabilities.simplifiedTradConversion}>简体转香港繁体</option>
+          <option value="hk2s" disabled={!buildCapabilities.simplifiedTradConversion}>香港繁体转简体</option>
         </select>
         <p className="text-xs text-muted-foreground">
           {buildCapabilities.simplifiedTradConversion

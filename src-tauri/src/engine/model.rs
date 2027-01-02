@@ -104,12 +104,18 @@ pub enum CharacterConversion {
     TraditionalToSimplified,
     #[serde(rename = "s2t")]
     SimplifiedToTraditional,
+    #[serde(rename = "s2tw")]
+    SimplifiedToTaiwan,
+    #[serde(rename = "tw2s")]
+    TaiwanToSimplified,
     #[serde(rename = "s2twp")]
     SimplifiedToTaiwanWithPhrases,
     #[serde(rename = "tw2sp")]
     TaiwanToSimplifiedWithPhrases,
     #[serde(rename = "s2hk")]
     SimplifiedToHongKong,
+    #[serde(rename = "hk2s")]
+    HongKongToSimplified,
 }
 
 impl CharacterConversion {
@@ -118,9 +124,12 @@ impl CharacterConversion {
             Self::None => "none",
             Self::TraditionalToSimplified => "t2s",
             Self::SimplifiedToTraditional => "s2t",
+            Self::SimplifiedToTaiwan => "s2tw",
+            Self::TaiwanToSimplified => "tw2s",
             Self::SimplifiedToTaiwanWithPhrases => "s2twp",
             Self::TaiwanToSimplifiedWithPhrases => "tw2sp",
             Self::SimplifiedToHongKong => "s2hk",
+            Self::HongKongToSimplified => "hk2s",
         }
     }
 }
@@ -268,9 +277,12 @@ mod tests {
             (CharacterConversion::None, "none"),
             (CharacterConversion::TraditionalToSimplified, "t2s"),
             (CharacterConversion::SimplifiedToTraditional, "s2t"),
+            (CharacterConversion::SimplifiedToTaiwan, "s2tw"),
+            (CharacterConversion::TaiwanToSimplified, "tw2s"),
             (CharacterConversion::SimplifiedToTaiwanWithPhrases, "s2twp"),
             (CharacterConversion::TaiwanToSimplifiedWithPhrases, "tw2sp"),
             (CharacterConversion::SimplifiedToHongKong, "s2hk"),
+            (CharacterConversion::HongKongToSimplified, "hk2s"),
         ];
         for (mode, key) in cases {
             assert_eq!(mode.as_str(), key);
