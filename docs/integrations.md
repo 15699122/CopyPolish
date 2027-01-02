@@ -72,7 +72,7 @@ conversion: none
 ```yaml
 repos:
   - repo: https://github.com/15699122/CopyPolish
-    rev: v0.8.0  # 请替换为实际发布 tag 或提交 SHA
+    rev: v0.9.0  # 请替换为实际发布 tag 或提交 SHA
     hooks:
       # 方案 A：仅检查并打印 diff（推荐用于 CI / 严格提交门禁）
       - id: copypolish-check
@@ -165,7 +165,7 @@ docs:copypolish:
   stage: test
   image: debian:bookworm-slim
   variables:
-    COPYPOLISH_VERSION: "v0.8.0"
+    COPYPOLISH_VERSION: "v0.9.0"
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates p7zip-full
     - BASE_URL="https://github.com/15699122/CopyPolish/releases/download/${COPYPOLISH_VERSION}"
