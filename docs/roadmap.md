@@ -43,7 +43,7 @@
 
 ### 阶段 4：集中 Windows 原生验收与发布（P2）
 
-- [ ] **单次集中 Windows 原生验收窗口**：统一验收 `v0.10.0` 周期变更（含 `similar 3.x`、构建依赖变更、新保护区间语法与地区变体、独立 CLI 目录扫描与过滤），结果记录至 [validation/windows.md](validation/windows.md)；
+- [x] **单次集中 Windows 原生验收窗口**：统一验收 `v0.10.0` 周期变更（含 `similar 3.x`、构建依赖变更、新保护区间语法与地区变体、独立 CLI 目录扫描与过滤），结果记录至 [validation/windows.md](validation/windows.md)（`§5.8`、`Q20`–`Q21` 全部 `WINDOWS_PASS`）；
 - [ ] **发布演练与 GA**：执行 `release.yml`（`publish=false`）演练与统一资产校验 → 维护者审阅确认 → 推广 `dev` → `master` 并发布 `v0.10.0` GA。
 
 ## Deferred：PDF / 学术来源文本清洗（2026-12-19 起推迟）
@@ -73,6 +73,7 @@
 
 ## 历史计划与验证记录
 
+- `v0.10.0` 正式发布说明：[archive/releases/v0.10.0.md](archive/releases/v0.10.0.md)；
 - `v0.9.0` 周期已完成计划与验收记录：[archive/release-plans/v0.9.0-roadmap.md](archive/release-plans/v0.9.0-roadmap.md)；
 - `v0.9.0` 正式发布说明：[archive/releases/v0.9.0.md](archive/releases/v0.9.0.md)；
 - `v0.8.0` 周期已完成计划与验收记录：[archive/release-plans/v0.8.0-roadmap.md](archive/release-plans/v0.8.0-roadmap.md)；

@@ -2,7 +2,7 @@
 
 本文件记录 CopyPolish 的重要用户可见变化、兼容性变化和工程维护变化。详细历史仍以 Git 提交和 GitHub Release 为准。
 
-## [Unreleased]
+## [0.10.0] - 2027-01-02
 
 ### Added
 
@@ -24,6 +24,10 @@
   - Rust：`similar` `2.7.0` → `3.3.0`（`src-tauri/src/engine/outcome.rs` 零行为变更兼容）；
   - Frontend：`jsdom` `31.3.0`、`@testing-library/jest-dom` `8.0.0`、`@testing-library/user-event` `14.6.15`、`vite` `8.4.6`、`@types/react` `19.3.4`；
   - E2E：`@types/node` `24.19.5`。
+
+### Release policy
+
+- `v0.10.0` 正式发布候选（自 `v0.9.0` 演进）：完成阶段 0–3 全部开发与 2027-01-02 Windows 原生集中验收（`Q20`–`Q21` 全部 `WINDOWS_PASS`），发布说明见 [docs/archive/releases/v0.10.0.md](docs/archive/releases/v0.10.0.md)。
 
 ## [0.9.0] - 2026-12-25
 
