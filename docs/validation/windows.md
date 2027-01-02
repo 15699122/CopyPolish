@@ -93,7 +93,7 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 
 优先级：`P0`（必须验证，失败意味着任务不能完成）、`P1`（重要的平台兼容性验证）、`P2`（建议验证，但不阻塞主要功能）。
 
-### 4.2 当前队列（截至 2026-12-25）
+### 4.2 当前队列（截至 2027-01-02）
 
 | ID | 验证项 | 状态 | 优先级 | 阻塞后续 Linux 开发 |
 | --- | --- | --- | --- | --- |
@@ -116,8 +116,10 @@ Computer Use / GUI automation 不可用导致的**无法执行**不是功能失�
 | Q17 | v0.8.0 阶段 4A：CLI `--config`（含缺失与 NTFS junction 拒绝退出码 `2`）、`--conversion`、`--list-rules` / `--list-presets`、`--preset` 完整展开与 `--clipboard` 真实 Windows 剪贴板往返 | `WINDOWS_PASS`（2026-12-24 PowerShell 7 实测 14/14 全部通过） | P1 | 否 |
 | Q18 | v0.9.0 阶段 1：独立 `copypolish.exe`（零 `desktop`/`tui` 依赖 Release 构建）CLI 参数、NTFS junction 拒绝（退出码 `2`）、`--clipboard` 真实 Windows 剪贴板往返与 `copypolish-tui.exe` 非交互输出一致性 | `WINDOWS_PASS`（2026-12-25 PowerShell 7 实测全部通过：`copypolish.exe` 3.95 MiB、NTFS junction 退出码 `2`、剪贴板往返与幂等校验、与 `copypolish-tui.exe` 输出一致） | P1 | 否 |
 | Q19 | v0.9.0 阶段 2：桌面端原生文件拖放（`dragDropEnabled: true`）Embedded / W3C E2E 无回归，以及 Windows 资源管理器真实拖放人工复核（D1 悬停遮罩、D2 单文件载入与撤销、D3 多文件拒绝、D4 目录/非 UTF-8/超 2 MiB/NTFS junction 拒绝、D5 导入/导出按钮回归） | `WINDOWS_PASS`（2026-12-25 Embedded E2E 核心 6/6、W3C smoke 2/2 与 D1–D5 人工复核全部通过） | P1 | 否 |
+| Q20 | v0.10.0 阶段 1–3：独立 `copypolish.exe`（`tauri-build` 可选化后零 `desktop`/`tui` Release 构建）与 `copypolish-tui.exe` 原生回归，覆盖 5 类新保护区间（TOML `+++`、Obsidian `[[...]]`/`![[...]]`、Markdown 脚注、Callout、Typst 公式与美元防误伤）、`hk2s`/`s2tw`/`tw2s` 地区变体对照、以及 Windows 反斜杠路径下 `--include`/`--exclude`/`--no-ignore`/`.gitignore`/`.copypolishignore`（含 `!pattern`）/默认 `.typ`/NTFS junction 拒绝（退出码 `2`）与两二进制输出一致性 | `WINDOWS_PASS`（2027-01-02 PowerShell 7 实测全部通过：`copypolish.exe` `4.70 MiB`、`copypolish-tui.exe` `5.02 MiB`，Phase 2 与 Phase 3 全量断言及双二进制一致性均通过） | P1 | 否 |
+| Q21 | v0.10.0 阶段 0–3 桌面端与设置存储回归：WebdriverIO 10 Embedded E2E 全量 + 重启/损坏/NTFS ACL 设置专项回归 + 标准 W3C smoke（覆盖 `similar 3.3.0`、`user_settings` 拆分子模块、`useAppController` `useMemo` 修复与 `hk2s`/`s2tw`/`tw2s` 选项） | `WINDOWS_PASS`（2027-01-02 自动化实测全部通过：Embedded 核心 6/6、`restart-settings` 2/2、`corrupt-settings` 3/3、`acl-settings` 1/1、W3C smoke 2/2） | P0 | 否 |
 
-当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；Q14–Q17 于 2026-12-25 随 `v0.8.0` 阶段 5 集中验收新增并闭环；Q18–Q19 于 2026-12-25 随 `v0.9.0` 阶段 3 集中验收新增并闭环；计划见 `docs/roadmap.md`。
+当前无 `WINDOWS_VERIFICATION_BLOCKING` 项。Q5–Q7 于 2026-09-30 开放 PR 评估后新增，Q8 于同日 `v0.7.0-pre1` 发布准备阶段新增；Q6 的范围于 2026-10-12 评估轮扩展到 Tauri 2.12.x 升级集并于 2026-12-18（#142）覆盖 Tauri 2.13.1；Q10 与 Q11 于 2026-12-19 随 M1 / M2 阶段新增；Q14–Q17 于 2026-12-25 随 `v0.8.0` 阶段 5 集中验收新增并闭环；Q18–Q19 于 2026-12-25 随 `v0.9.0` 阶段 3 集中验收新增并闭环；Q20–Q21 于 2027-01-02 随 `v0.10.0` 阶段 4 集中验收新增并闭环；计划见 `docs/roadmap.md`。
 
 **Q7 状态说明（2026-09-30）**：四个 Actions PR（#65、#64、#69、#67）已 squash 合并到 `dev`，组合演练 run **36689011567** 与最终基线复验 run **36693479446** 均在 GitHub Actions 上实际执行，`validate → build-linux → build-windows → windows-smoke → assemble` 全部 `success`，artifact 上传、跨平台下载与汇总链路均产出完整资产。因此发布链路的**自动化部分已取得真实执行证据**，不再依赖普通 PR CI 推断；仍保留本项以记录 Windows 资产在真实环境的人工复核。
 
@@ -697,6 +699,45 @@ Windows 验证阶段结束时按以下四组汇报，Manual validation required 
 | 项目 | 原因类别 | 说明 |
 | --- | --- | --- |
 | W8 `verify_release_assets.py`（11 项资产完整校验） | 前置条件缺失 | 待本次验证记录合入 `dev`、完成 `release/v0-9-0` 版本准备并推广 `dev -> master` 后，执行 `release.yml`（`publish=false`）演练与统一资产校验 |
+| `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
+
+### 5.8 2027-01-02 — v0.10.0 集中 Windows 原生验收（`Q20`–`Q21`，基线 `origin/dev` `4926d42`）
+
+本轮在主工作区之外的独立 `git worktree` 中基于最新 `origin/dev`（`4926d42`，包含 `v0.10.0` 阶段 0–3 全部合并提交 PR #210–#213）完成前端依赖 / Biome Lint / 构建 / E2E 类型检查、独立 `copypolish.exe` 与 `copypolish-tui.exe` Release 构建及 Phase 1–3 Windows 原生 CLI 回归、WebdriverIO 10 Embedded E2E 全量与设置重启/损坏/NTFS ACL 专项回归、以及标准 W3C WebDriver smoke 回归；未合入 `master`，未创建 tag / Release。
+
+#### Validation Environment
+
+| 项 | 值 |
+| --- | --- |
+| 验证日期 | 2027-01-02 |
+| Windows version | `Microsoft Windows NT 10.0.29728.0` |
+| Architecture | `X64` |
+| Runtime / toolchain 版本 | `rustc 1.98.0`（2026-08-18）、`cargo 1.98.0`（2026-08-05）、`node v26.15.1`（`EBADENGINE` 提示要求 `>=24.22.1 <25`）、`npm 11.21.3`、`Python 3.15.3`、WebView2 `159.0.4402.78`（`msedge 159.0.0.0`） |
+| Source branch | `docs/v0-10-0-windows-validation`（基于 `origin/dev`） |
+| Source commit | `4926d425a271da5f91615040d8294f9edb63aec2`（clean working tree，零业务代码修改） |
+| 是否包含未提交修改 | 否（验证阶段零业务代码修改，仅回写本验证文档） |
+| Windows 验证 worktree | `E:\Shiraishi\VSCode Workspace\CopyPolish-v0.10.0-val`（主工作区未改动） |
+| 候选测试二进制路径 | 独立纯 CLI：`src-tauri\target\release\copypolish.exe`（`4,926,976` B / `4.70 MiB`，`--no-default-features --features simplified-trad-conversion --release`）；TUI：`src-tauri\target\release\copypolish-tui.exe`（`5,266,432` B / `5.02 MiB`，`--features tui --release`）；E2E Debug GUI：`src-tauri\target\debug\chinese-copywriting-formatter.exe`（验证完毕后均已通过 `python scripts/clean.py --generated` 清理） |
+
+#### Validation Results
+
+| ID | 验证项目 | 状态 | 执行命令 | 简要结果 |
+| --- | --- | --- | --- | --- |
+| W1 | 依赖安装、Biome Lint、前端构建与 E2E 类型检查 | `PASS` | `npm ci --prefix frontend && npm run lint --prefix frontend && npm run build --prefix frontend && npm ci --prefix e2e && npm run typecheck --prefix e2e` | 58s，退出码 `0`：`frontend` 0 漏洞、Biome Lint 96 文件 0 错误、`vite v8.4.6` 构建 1.94s、`e2e` typecheck 通过 |
+| `Q20` | 独立 `copypolish.exe` / `copypolish-tui.exe` Release 构建与 Phase 1–3 Windows 原生回归 | `PASS` | `cargo build --manifest-path src-tauri/Cargo.toml --no-default-features --features simplified-trad-conversion --release --bin copypolish`、`cargo build --manifest-path src-tauri/Cargo.toml --features tui --release --bin copypolish-tui` + PowerShell 7 原生回归脚本 | `copypolish.exe`（`4,926,976` B / `4.70 MiB`，`tauri-build` 可选化后编译链路零 `tauri-build`/`tauri`）与 `copypolish-tui.exe`（`5,266,432` B / `5.02 MiB`）均构建成功；Phase 2（TOML `+++`、Obsidian `[[...]]`/`![[...]]`、Markdown 脚注 `[^note-1]`、Callout `> [!NOTE]+`、Typst 块级/行内公式与 `$100`/`$200` 货币防误伤及幂等性、`hk2s`/`s2tw`/`tw2s` 对比 `s2twp`/`tw2sp` 并叠加双链保护）全部通过；Phase 3（默认 `.typ` 发现、`.gitignore` + `.copypolishignore` `!pattern` 反向覆盖、Windows 反斜杠 `--include 'docs\**\*'` / `--exclude 'docs\drafts\**'`、`--no-ignore`、显式单文件不被 ignore 跳过、NTFS junction 目录遍历跳过及 `--in-place`/`.gitignore` 拒绝退出码 `2`）全部通过；`copypolish.exe` 与 `copypolish-tui.exe` 同输入输出与 JSON 统计 100% 一致；临时目录与 junction 已清理 |
+| W2 / W3 / A2 / `Q21` | WebdriverIO 10 Embedded E2E 全量与设置专项回归（`similar 3.3.0` / `user_settings` 拆分 / `useAppController`） | `PASS` | `npm run build:app --prefix e2e && npm run test --prefix e2e && npm run test:restart-settings --prefix e2e && npm run test:corrupt-settings --prefix e2e && npm run test:acl-settings --prefix e2e` | 4m42s，退出码 `0`（`msedge 159.0.0.0`）：核心 specs **6/6**（`selection-and-persistence` **3/3**、`simplified-trad-conversion` **2/2**、`startup-formatting` **1/1**；6 个专用 runner-gated spec 在 `npm run test` 中按预期 skipped）；`test:restart-settings` **2/2**（write 1/1 + read 1/1）；`test:corrupt-settings` **3/3**；`test:acl-settings` **1/1**（deny ACE 已恢复） |
+| W4 / `Q21` | 标准 W3C WebDriver smoke 回归 | `PASS` | `npm run build:app:webdriver --prefix e2e && npm run test:webdriver --prefix e2e` | 1m25s，退出码 `0`（端口 `65526`，`msedge 159.0.0.0`）：`specs/w3c/smoke.spec.ts` **2/2**（642ms） |
+| A8 | 生成物与临时产物清理 | `PASS` | `python scripts/clean.py --generated` | 退出码 `0`，构建产物与临时 E2E 产物已清理 |
+
+#### Errors
+
+- 本轮无产品代码缺陷。
+
+#### Not Executed / Blocked
+
+| 项目 | 原因类别 | 说明 |
+| --- | --- | --- |
+| W8 `verify_release_assets.py`（11 项资产完整校验） | 前置条件缺失 | 待本次验证记录合入 `dev`、完成 `release/v0-10-0` 版本准备并推广 `dev -> master` 后，执行 `release.yml`（`publish=false`）演练与统一资产校验 |
 | `WIN-MANUAL-003` | Deferred | 无许可或脱敏真实 PDF/CAJ 语料 |
 
 ## 6. Final Review 检查项
