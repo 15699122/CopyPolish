@@ -152,6 +152,10 @@ pub(super) fn scan_dollar_math_spans(text: &str, output: &mut Vec<TextSpan>) {
         while let Some(candidate) = find_next_unescaped_dollar(bytes, search, !display) {
             if (delimiter_len == 2 || bytes.get(candidate + 1) != Some(&b'$'))
                 && (delimiter_len == 1 || bytes.get(candidate + 1) == Some(&b'$'))
+                && (display
+                    || (!bytes[candidate - 1].is_ascii_whitespace()
+                        && !bytes.get(candidate + 1).is_some_and(u8::is_ascii_digit)
+                        && !looks_like_currency_prose(&text[content_start..candidate])))
             {
                 close = Some(candidate + delimiter_len);
                 break;
@@ -189,4 +193,192 @@ pub(super) fn find_next_unescaped_dollar(
         slash_count = 0;
     }
     None
+}
+
+/// 扫描 Typst 数学公式（与 LaTeX `$$...$$` / `$x$` 互补，避免误伤美元货币文本）：
+/// 1. 多行单 `$` 块级公式：独立行或块边界的 `$\n...\n$`（不跨空行，未闭合不吞全文）；
+/// 2. 单行带内侧空格的 Typst 展示公式：`$ expr $`（首尾均有空白、不含引号外 CJK、具备明确数学特征）。
+pub(super) fn scan_typst_math_spans(
+    text: &str,
+    lines: &[(usize, usize, &str)],
+    output: &mut Vec<TextSpan>,
+) {
+    // 1. 多行单 `$` 块级公式
+    let mut line_idx = 0usize;
+    while line_idx < lines.len() {
+        let (start, _, line) = lines[line_idx];
+        let trimmed = line.trim();
+        if trimmed == "$" {
+            let mut close_idx = None;
+            for (candidate, &(_, _, content)) in lines.iter().enumerate().skip(line_idx + 1) {
+                let c_trim = content.trim();
+                if c_trim.is_empty() {
+                    break;
+                }
+                if c_trim == "$" {
+                    close_idx = Some(candidate);
+                    break;
+                }
+            }
+            if let Some(end_idx) = close_idx {
+                let open_offset = line.find('$').unwrap_or(0);
+                let close_line = lines[end_idx].2;
+                let close_offset = close_line
+                    .rfind('$')
+                    .map(|p| p + 1)
+                    .unwrap_or(close_line.len());
+                let span_start = start + open_offset;
+                let span_end = lines[end_idx].0 + close_offset;
+                if let Some(span) = TextSpan::new(span_start, span_end, SpanKind::TypstMath) {
+                    output.push(span);
+                }
+                line_idx = end_idx + 1;
+                continue;
+            }
+        }
+        line_idx += 1;
+    }
+
+    // 2. 单行带内侧空格的 Typst 展示公式 `$ expr $`
+    let bytes = text.as_bytes();
+    let mut cursor = 0usize;
+    while cursor < bytes.len() {
+        let Some(start) = find_next_unescaped_dollar(bytes, cursor, false) else {
+            break;
+        };
+        // 排除 `$$` 以及后方不是水平空白的普通行内公式/货币（如 `$100`、`$x$`）。
+        if bytes.get(start + 1) == Some(&b'$')
+            || !matches!(bytes.get(start + 1), Some(b' ') | Some(b'\t'))
+        {
+            cursor = start + 1;
+            continue;
+        }
+
+        let mut search = start + 2;
+        let mut matched_end = None;
+        while let Some(candidate) = find_next_unescaped_dollar(bytes, search, true) {
+            if bytes.get(candidate + 1) == Some(&b'$') {
+                search = candidate + 2;
+                continue;
+            }
+            if matches!(
+                bytes.get(candidate.saturating_sub(1)),
+                Some(b' ') | Some(b'\t')
+            ) {
+                let inner = text[start + 1..candidate].trim();
+                if is_likely_typst_math_expr(inner) {
+                    matched_end = Some(candidate + 1);
+                }
+                break;
+            }
+            search = candidate + 1;
+        }
+
+        if let Some(end) = matched_end {
+            if let Some(span) = TextSpan::new(start, end, SpanKind::TypstMath) {
+                output.push(span);
+            }
+            cursor = end;
+        } else {
+            cursor = start + 1;
+        }
+    }
+}
+
+fn is_likely_typst_math_expr(inner: &str) -> bool {
+    if inner.is_empty() {
+        return false;
+    }
+    let mut in_quotes = false;
+    let mut prev_backslash = false;
+    let mut has_math_signal = false;
+
+    for ch in inner.chars() {
+        if in_quotes {
+            if ch == '"' && !prev_backslash {
+                in_quotes = false;
+            }
+            prev_backslash = ch == '\\' && !prev_backslash;
+            continue;
+        }
+        if ch == '"' {
+            in_quotes = true;
+            prev_backslash = false;
+            continue;
+        }
+        // 引号外包含 CJK 汉字时极可能是两处美元符号夹杂的中文正文（如 `$ 100 和 $ 200`），拒绝误判。
+        if matches!(ch, '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}')
+        {
+            return false;
+        }
+        if matches!(
+            ch,
+            '=' | '+'
+                | '^'
+                | '_'
+                | '<'
+                | '>'
+                | '/'
+                | '*'
+                | '~'
+                | '|'
+                | '\\'
+                | '∑'
+                | '∫'
+                | '√'
+                | '∞'
+                | '±'
+                | '×'
+                | '÷'
+                | '≤'
+                | '≥'
+                | '≠'
+                | '≈'
+                | '∈'
+                | '⊂'
+                | '∪'
+                | '∩'
+                | '→'
+                | '⇒'
+                | '∀'
+                | '∃'
+                | 'α'..='ω'
+                | 'Α'..='Ω'
+        ) {
+            has_math_signal = true;
+        }
+    }
+
+    if has_math_signal {
+        return true;
+    }
+
+    const TYPST_FUNCTIONS: [&str; 12] = [
+        "frac(", "sqrt(", "vec(", "mat(", "cases(", "hat(", "dot(", "bar(", "arrow(", "lim_",
+        "sum_", "dif ",
+    ];
+    TYPST_FUNCTIONS.iter().any(|token| inner.contains(token))
+}
+
+/// 防止 `$100 ... $` 类美元金额与后续孤立 `$` 之间夹杂中文正文时被误判为行内公式。
+fn looks_like_currency_prose(content: &str) -> bool {
+    let starts_with_digit = content.as_bytes().first().is_some_and(u8::is_ascii_digit);
+    if !starts_with_digit {
+        return false;
+    }
+    let has_cjk = content.chars().any(|ch| {
+        matches!(
+            ch,
+            '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}'
+        )
+    });
+    if !has_cjk {
+        return false;
+    }
+    !content.chars().any(|ch| {
+        matches!(
+            ch,
+            '=' | '+' | '^' | '_' | '<' | '>' | '/' | '*' | '\\' | '∑' | '∫' | '√'
+        )
+    })
 }

@@ -66,6 +66,30 @@
     conversion: "s2hk"
   expected: "軟件裡面與衞生"
 
+- name: hk2s 香港繁体转简体
+  request:
+    text: "軟件裡面與衞生"
+    selection:
+      mode: "none"
+    conversion: "hk2s"
+  expected: "软件里面与卫生"
+
+- name: s2tw 简转台湾正体（仅字形，对照 s2twp 不转换地区词）
+  request:
+    text: "使用软件与网络和鼠标"
+    selection:
+      mode: "none"
+    conversion: "s2tw"
+  expected: "使用軟件與網絡和鼠標"
+
+- name: tw2s 台湾正体转简体（仅字形，对照 tw2sp 不转换地区词）
+  request:
+    text: "使用軟體與網路和滑鼠"
+    selection:
+      mode: "none"
+    conversion: "tw2s"
+  expected: "使用软体与网路和滑鼠"
+
 - name: s2twp 跳过链接、URL、代码、LaTeX 与化学式保护区间
   request:
     text: "阅读 [软件文档](https://example.com/软件) 与 `软件`、$软件 + x^2$、H2O 与网络：\n```\nlet 软件 = \"网络\";\n```\n鼠标正常。"
@@ -73,3 +97,11 @@
       mode: "none"
     conversion: "s2twp"
   expected: "閱讀 [软件文档](https://example.com/软件) 與 `软件`、$软件 + x^2$、H2O 與網路：\n```\nlet 软件 = \"网络\";\n```\n滑鼠正常。"
+
+- name: s2twp 跳过 TOML frontmatter、Obsidian 双链、脚注标记、Callout 标记与 Typst 公式
+  request:
+    text: "+++\ntitle = \"软件与网络\"\n+++\n> [!NOTE] 软件说明\n参考[[软件笔记|网络别名]]与![[鼠标图.png]][^note-1]，公式 $ a + b = c $。\n[^note-1]: 脚注里的软件与鼠标。"
+    selection:
+      mode: "none"
+    conversion: "s2twp"
+  expected: "+++\ntitle = \"软件与网络\"\n+++\n> [!NOTE] 軟體說明\n參考[[软件笔记|网络别名]]與![[鼠标图.png]][^note-1]，公式 $ a + b = c $。\n[^note-1]: 腳註裡的軟體與滑鼠。"

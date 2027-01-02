@@ -104,9 +104,10 @@ python3 scripts/verify.py --profile feature
 python3 scripts/verify.py --profile audit
 ```
 
-直接运行前端测试：
+直接运行前端静态检查与测试：
 
 ```bash
+npm run lint --prefix frontend
 npm test --prefix frontend -- --run
 ```
 

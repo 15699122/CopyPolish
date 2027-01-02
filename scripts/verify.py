@@ -260,6 +260,7 @@ def frontend_commands() -> list[tuple[str, list[str]]]:
     npm = resolve_executable("npm")
     return [
         ("Frontend dependencies", command(npm, "ci", "--prefix", str(ROOT / "frontend"))),
+        ("Frontend lint", command(npm, "run", "lint", "--prefix", str(ROOT / "frontend"))),
         (
             "Frontend tests",
             command(npm, "test", "--prefix", str(ROOT / "frontend"), "--", "--run"),

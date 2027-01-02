@@ -43,7 +43,9 @@ export function ReplacementsSection({
       <div className="space-y-2" data-testid="replacement-list">
         {replacements.map((replacement, index) => {
           const issue = issues.get(index);
+          const regexCheckboxId = `replacement-regex-input-${index}`;
           return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: ReplacementPair has no stable ID in rules.yaml
             <div key={index} className="space-y-1">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-2">
                 <Checkbox
@@ -72,8 +74,12 @@ export function ReplacementsSection({
                   data-testid={`replacement-to-${index}`}
                   className="h-9 min-w-0 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
-                <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-muted-foreground">
+                <label
+                  htmlFor={regexCheckboxId}
+                  className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-muted-foreground"
+                >
                   <Checkbox
+                    id={regexCheckboxId}
                     checked={replacement.is_regex === true}
                     onCheckedChange={(checked) =>
                       updateReplacement(index, { is_regex: checked === true ? true : undefined })
@@ -132,9 +138,12 @@ export function ReplacementsSection({
           <option value="none">不转换</option>
           <option value="t2s" disabled={!buildCapabilities.simplifiedTradConversion}>繁体转简体</option>
           <option value="s2t" disabled={!buildCapabilities.simplifiedTradConversion}>简体转繁体</option>
+          <option value="s2tw" disabled={!buildCapabilities.simplifiedTradConversion}>简体转台湾正体（仅字形）</option>
+          <option value="tw2s" disabled={!buildCapabilities.simplifiedTradConversion}>台湾正体转简体（仅字形）</option>
           <option value="s2twp" disabled={!buildCapabilities.simplifiedTradConversion}>简体转台湾正体（含地区词）</option>
           <option value="tw2sp" disabled={!buildCapabilities.simplifiedTradConversion}>台湾正体转简体（含地区词）</option>
           <option value="s2hk" disabled={!buildCapabilities.simplifiedTradConversion}>简体转香港繁体</option>
+          <option value="hk2s" disabled={!buildCapabilities.simplifiedTradConversion}>香港繁体转简体</option>
         </select>
         <p className="text-xs text-muted-foreground">
           {buildCapabilities.simplifiedTradConversion

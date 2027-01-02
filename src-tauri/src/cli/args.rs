@@ -4,6 +4,7 @@
 
 use std::path::PathBuf;
 
+use super::filter;
 use super::report::StatsFormat;
 use crate::engine::CharacterConversion;
 
@@ -34,6 +35,9 @@ pub struct Cli {
     pub stats: Option<StatsFormat>,
     pub in_place: bool,
     pub extensions: Vec<String>,
+    pub includes: Vec<String>,
+    pub excludes: Vec<String>,
+    pub no_ignore: bool,
     pub rules_mode: Option<RulesMode>,
     pub enable: Vec<String>,
     pub disable: Vec<String>,
@@ -58,6 +62,9 @@ impl Cli {
             || self.stats.is_some()
             || self.in_place
             || !self.extensions.is_empty()
+            || !self.includes.is_empty()
+            || !self.excludes.is_empty()
+            || self.no_ignore
             || self.list_rules.is_some()
             || self.list_presets.is_some()
     }
@@ -88,9 +95,12 @@ impl Cli {
                 || self.diff
                 || self.stats.is_some()
                 || !self.extensions.is_empty()
+                || !self.includes.is_empty()
+                || !self.excludes.is_empty()
+                || self.no_ignore
             {
                 return Err(
-                    "--list-rules / --list-presets 为只读查询模式，不能与 --stdin、--input、--output、--in-place、--clipboard、--check、--diff、--stats 或 --ext 同时使用"
+                    "--list-rules / --list-presets 为只读查询模式，不能与 --stdin、--input、--output、--in-place、--clipboard、--check、--diff、--stats、--ext、--include、--exclude 或 --no-ignore 同时使用"
                         .to_string(),
                 );
             }
@@ -112,13 +122,30 @@ impl Cli {
             if self.output.is_some() {
                 return Err("--clipboard 不能与 --output 同时使用".to_string());
             }
-            if !self.extensions.is_empty() {
-                return Err("--clipboard 不能与 --ext 同时使用".to_string());
+            if !self.extensions.is_empty()
+                || !self.includes.is_empty()
+                || !self.excludes.is_empty()
+                || self.no_ignore
+            {
+                return Err(
+                    "--clipboard 不能与 --ext、--include、--exclude 或 --no-ignore 同时使用"
+                        .to_string(),
+                );
             }
             return Ok(());
         }
         if self.stdin && !self.inputs.is_empty() {
             return Err("--stdin 不能与 --input 或位置输入路径同时使用".to_string());
+        }
+        if self.stdin && (!self.includes.is_empty() || !self.excludes.is_empty() || self.no_ignore)
+        {
+            return Err("--stdin 不能与 --include、--exclude 或 --no-ignore 同时使用".to_string());
+        }
+        for pattern in &self.includes {
+            filter::validate_glob("--include", pattern)?;
+        }
+        for pattern in &self.excludes {
+            filter::validate_glob("--exclude", pattern)?;
         }
         if self.in_place && self.stdin {
             return Err("--in-place 不能与 --stdin 同时使用".to_string());
@@ -141,7 +168,13 @@ impl Cli {
         if self.output.is_some() && self.inputs.len() > 1 {
             return Err("--output 仅支持单个输入文件或 --stdin".to_string());
         }
-        if (self.check || self.diff || self.stats.is_some() || !self.extensions.is_empty())
+        if (self.check
+            || self.diff
+            || self.stats.is_some()
+            || !self.extensions.is_empty()
+            || !self.includes.is_empty()
+            || !self.excludes.is_empty()
+            || self.no_ignore)
             && !self.stdin
             && self.inputs.is_empty()
             && self.output.is_none()
@@ -169,7 +202,10 @@ pub fn usage() -> &'static str {
   --output <路径>             将单个输入的结果写入文件（缺省写到标准输出）
   --in-place, -i              就地原子写回有改动的文件（无改动不改 mtime；拒绝符号链接）
   --ext <扩展名列表>           覆盖目录遍历默认扩展名白名单（逗号分隔或多次使用；
-                              默认：md,markdown,mdx,txt,rst,adoc,tex）
+                              默认：md,markdown,mdx,txt,rst,adoc,tex,typ）
+  --include <GLOB>            目录遍历时仅保留匹配相对路径的文件（可多次使用）
+  --exclude <GLOB>            目录遍历时排除匹配的相对路径或目录（可多次使用）
+  --no-ignore                 目录遍历时不自动读取 .gitignore 与 .copypolishignore
 
 校验、差异与统计：
   --check                     校验模式：不写正文；有改动退出码 1，无改动退出码 0，stderr 输出摘要
@@ -185,7 +221,7 @@ pub fn usage() -> &'static str {
   --disable <key>             从基础集移除规则（可多次使用）
   --preset <名称>             应用内置预设（copywriting / pdf-cleaning / technical-docs）
                               或配置中的用户自定义预设，完整展开规则、自定义替换与简繁转换
-  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2twp|tw2sp|s2hk）；
+  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2tw|tw2s|s2twp|tw2sp|s2hk|hk2s）；
                               未启用简繁转换特性时传入非 none 值报错退出 2
 
 配置与只读查询：
@@ -225,7 +261,10 @@ pub fn usage_cli() -> &'static str {
   --output <路径>             将单个输入的结果写入文件（缺省写到标准输出）
   --in-place, -i              就地原子写回有改动的文件（无改动不改 mtime；拒绝符号链接）
   --ext <扩展名列表>           覆盖目录遍历默认扩展名白名单（逗号分隔或多次使用；
-                              默认：md,markdown,mdx,txt,rst,adoc,tex）
+                              默认：md,markdown,mdx,txt,rst,adoc,tex,typ）
+  --include <GLOB>            目录遍历时仅保留匹配相对路径的文件（可多次使用）
+  --exclude <GLOB>            目录遍历时排除匹配的相对路径或目录（可多次使用）
+  --no-ignore                 目录遍历时不自动读取 .gitignore 与 .copypolishignore
 
 校验、差异与统计：
   --check                     校验模式：不写正文；有改动退出码 1，无改动退出码 0，stderr 输出摘要
@@ -241,7 +280,7 @@ pub fn usage_cli() -> &'static str {
   --disable <key>             从基础集移除规则（可多次使用）
   --preset <名称>             应用内置预设（copywriting / pdf-cleaning / technical-docs）
                               或配置中的用户自定义预设，完整展开规则、自定义替换与简繁转换
-  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2twp|tw2sp|s2hk）；
+  --conversion <模式>         覆盖简繁转换模式（none|t2s|s2t|s2tw|tw2s|s2twp|tw2sp|s2hk|hk2s）；
                               未启用简繁转换特性时传入非 none 值报错退出 2
 
 配置与只读查询：
@@ -305,11 +344,14 @@ pub(super) fn parse_conversion(value: &str) -> Result<CharacterConversion, Strin
         "none" => Ok(CharacterConversion::None),
         "t2s" => Ok(CharacterConversion::TraditionalToSimplified),
         "s2t" => Ok(CharacterConversion::SimplifiedToTraditional),
+        "s2tw" => Ok(CharacterConversion::SimplifiedToTaiwan),
+        "tw2s" => Ok(CharacterConversion::TaiwanToSimplified),
         "s2twp" => Ok(CharacterConversion::SimplifiedToTaiwanWithPhrases),
         "tw2sp" => Ok(CharacterConversion::TaiwanToSimplifiedWithPhrases),
         "s2hk" => Ok(CharacterConversion::SimplifiedToHongKong),
+        "hk2s" => Ok(CharacterConversion::HongKongToSimplified),
         other => Err(format!(
-            "--conversion 仅接受 none、t2s、s2t、s2twp、tw2sp 或 s2hk，收到：{other}"
+            "--conversion 仅接受 none、t2s、s2t、s2tw、tw2s、s2twp、tw2sp、s2hk 或 hk2s，收到：{other}"
         )),
     }
 }
@@ -367,6 +409,15 @@ pub fn parse(args: &[String]) -> Result<Cli, String> {
             "--ext" => {
                 push_extensions(&mut cli.extensions, take_value("--ext", values.next())?)?;
             }
+            "--include" => {
+                cli.includes
+                    .push(take_value("--include", values.next())?.to_string());
+            }
+            "--exclude" => {
+                cli.excludes
+                    .push(take_value("--exclude", values.next())?.to_string());
+            }
+            "--no-ignore" => cli.no_ignore = true,
             "--rules" => {
                 cli.rules_mode = Some(parse_rules_mode(take_value("--rules", values.next())?)?);
             }
@@ -397,6 +448,10 @@ pub fn parse(args: &[String]) -> Result<Cli, String> {
                     cli.stats = Some(parse_stats_format(val)?);
                 } else if let Some(val) = other.strip_prefix("--ext=") {
                     push_extensions(&mut cli.extensions, val)?;
+                } else if let Some(val) = other.strip_prefix("--include=") {
+                    cli.includes.push(val.to_string());
+                } else if let Some(val) = other.strip_prefix("--exclude=") {
+                    cli.excludes.push(val.to_string());
                 } else if let Some(val) = other.strip_prefix("--config=") {
                     if val.is_empty() {
                         return Err("--config 缺少取值".to_string());
@@ -570,6 +625,31 @@ mod tests {
         assert!(parse_err(&["--diff", "--output", "o.md", "a.md"]).contains("--diff"));
         assert!(parse_err(&["--output", "o.md", "a.md", "b.md"]).contains("--output"));
         assert!(parse_err(&["--check"]).contains("未指定输入来源"));
+        assert!(parse_err(&["--include", "", "docs"]).contains("--include"));
+        assert!(parse_err(&["--exclude=[unclosed", "docs"]).contains("--exclude"));
+        assert!(parse_err(&["--stdin", "--exclude", "*.md"]).contains("--stdin"));
+        assert!(parse_err(&["--clipboard", "--no-ignore"]).contains("--clipboard"));
+        assert!(parse_err(&["--list-rules", "--include", "*.md"]).contains("只读查询模式"));
+        assert!(parse_err(&["--no-ignore"]).contains("未指定输入来源"));
+    }
+
+    #[test]
+    fn parses_include_exclude_and_no_ignore_flags() {
+        let cli = flags(&[
+            "--check",
+            "--include",
+            "docs/**/*.md",
+            "--include=*.typ",
+            "--exclude",
+            "archive/**",
+            "--exclude=*.generated.md",
+            "--no-ignore",
+            "docs",
+        ]);
+        assert_eq!(cli.includes, vec!["docs/**/*.md", "*.typ"]);
+        assert_eq!(cli.excludes, vec!["archive/**", "*.generated.md"]);
+        assert!(cli.no_ignore);
+        assert!(cli.wants_non_interactive());
     }
 
     #[test]

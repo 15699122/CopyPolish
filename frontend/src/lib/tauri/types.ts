@@ -27,7 +27,16 @@ export interface ReplacementIssue {
   message: string;
 }
 
-export type CharacterConversion = "none" | "t2s" | "s2t" | "s2twp" | "tw2sp" | "s2hk";
+export type CharacterConversion =
+  | "none"
+  | "t2s"
+  | "s2t"
+  | "s2tw"
+  | "tw2s"
+  | "s2twp"
+  | "tw2sp"
+  | "s2hk"
+  | "hk2s";
 
 export interface UserPreset {
   name: string;
@@ -377,9 +386,12 @@ export function ensureCharacterConversion(value: unknown): CharacterConversion {
   if (
     value === "t2s" ||
     value === "s2t" ||
+    value === "s2tw" ||
+    value === "tw2s" ||
     value === "s2twp" ||
     value === "tw2sp" ||
-    value === "s2hk"
+    value === "s2hk" ||
+    value === "hk2s"
   ) {
     return value;
   }

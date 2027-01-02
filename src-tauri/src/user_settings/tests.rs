@@ -174,9 +174,12 @@ fn roundtrip_preserves_fields() {
 #[test]
 fn regional_conversion_modes_roundtrip_in_yaml() {
     for mode in [
+        CharacterConversion::SimplifiedToTaiwan,
+        CharacterConversion::TaiwanToSimplified,
         CharacterConversion::SimplifiedToTaiwanWithPhrases,
         CharacterConversion::TaiwanToSimplifiedWithPhrases,
         CharacterConversion::SimplifiedToHongKong,
+        CharacterConversion::HongKongToSimplified,
     ] {
         let path = temp_settings_file(&format!("regional-{}", mode.as_str()));
         let settings = UserSettings {

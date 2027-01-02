@@ -268,6 +268,10 @@ impl App {
                     CharacterConversion::SimplifiedToTraditional
                 }
                 CharacterConversion::SimplifiedToTraditional => {
+                    CharacterConversion::SimplifiedToTaiwan
+                }
+                CharacterConversion::SimplifiedToTaiwan => CharacterConversion::TaiwanToSimplified,
+                CharacterConversion::TaiwanToSimplified => {
                     CharacterConversion::SimplifiedToTaiwanWithPhrases
                 }
                 CharacterConversion::SimplifiedToTaiwanWithPhrases => {
@@ -276,7 +280,10 @@ impl App {
                 CharacterConversion::TaiwanToSimplifiedWithPhrases => {
                     CharacterConversion::SimplifiedToHongKong
                 }
-                CharacterConversion::SimplifiedToHongKong => CharacterConversion::None,
+                CharacterConversion::SimplifiedToHongKong => {
+                    CharacterConversion::HongKongToSimplified
+                }
+                CharacterConversion::HongKongToSimplified => CharacterConversion::None,
             }
         };
         self.format();
@@ -552,9 +559,12 @@ mod tests {
         let expected_sequence = [
             CharacterConversion::TraditionalToSimplified,
             CharacterConversion::SimplifiedToTraditional,
+            CharacterConversion::SimplifiedToTaiwan,
+            CharacterConversion::TaiwanToSimplified,
             CharacterConversion::SimplifiedToTaiwanWithPhrases,
             CharacterConversion::TaiwanToSimplifiedWithPhrases,
             CharacterConversion::SimplifiedToHongKong,
+            CharacterConversion::HongKongToSimplified,
             CharacterConversion::None,
         ];
         for expected in expected_sequence {

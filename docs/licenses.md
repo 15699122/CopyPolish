@@ -4,12 +4,12 @@
 `src-tauri/Cargo.lock` 对应的 `cargo metadata --locked`；npm 依赖来自
 `frontend/package-lock.json` 的 `packages` 条目。
 
-> 生成日期：2026-12-24；依赖升级后必须重新生成并审阅差异。
+> 生成日期：2027-01-02；依赖升级后必须重新生成并审阅差异。
 
 ## 汇总
 
-- Rust 依赖：430 条（含不同版本的同名包）；
-- npm 依赖：273 条；
+- Rust 依赖：431 条（含不同版本的同名包）；
+- npm 依赖：278 条；
 - 许可证字段缺失：0 条。
 
 | 许可证字段 | 数量 |
@@ -32,15 +32,13 @@
 | `BSD-3-Clause/MIT` | 1 |
 | `BSL-1.0` | 2 |
 | `BlueOak-1.0.0` | 2 |
-| `CC0-1.0` | 1 |
 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | 1 |
 | `ISC` | 5 |
-| `MIT` | 312 |
-| `MIT OR Apache-2.0` | 192 |
+| `MIT` | 309 |
+| `MIT OR Apache-2.0` | 204 |
 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | 2 |
 | `MIT OR Apache-2.0 OR Zlib` | 3 |
 | `MIT OR Zlib OR Apache-2.0` | 1 |
-| `MIT-0` | 2 |
 | `MIT/Apache-2.0` | 13 |
 | `MPL-2.0` | 17 |
 | `Unicode-3.0` | 18 |
@@ -74,6 +72,7 @@
 | `block2` | `0.6.2` | `MIT` |
 | `brotli` | `9.0.0` | `BSD-3-Clause AND MIT` |
 | `brotli-decompressor` | `6.0.1` | `BSD-3-Clause/MIT` |
+| `bstr` | `1.14.0` | `MIT OR Apache-2.0` |
 | `bumpalo` | `3.20.3` | `MIT OR Apache-2.0` |
 | `byteorder` | `1.5.0` | `Unlicense OR MIT` |
 | `bytes` | `1.12.1` | `MIT` |
@@ -331,7 +330,7 @@
 | `sha2` | `0.11.3` | `MIT OR Apache-2.0` |
 | `shlex` | `2.0.1` | `MIT OR Apache-2.0` |
 | `simd-adler32` | `0.3.10` | `MIT` |
-| `similar` | `2.7.0` | `Apache-2.0` |
+| `similar` | `3.3.0` | `Apache-2.0` |
 | `siphasher` | `1.0.3` | `MIT/Apache-2.0` |
 | `slab` | `0.4.12` | `MIT` |
 | `smallvec` | `1.15.2` | `MIT OR Apache-2.0` |
@@ -489,18 +488,20 @@
 | 包 | 版本 | 许可证 |
 |---|---:|---|
 | `@adobe/css-tools` | `4.5.0` | `MIT` |
-| `@asamuzakjp/css-color` | `7.2.0` | `MIT` |
-| `@asamuzakjp/dom-selector` | `10.0.9` | `MIT` |
 | `@babel/code-frame` | `7.29.7` | `MIT` |
 | `@babel/helper-validator-identifier` | `7.29.7` | `MIT` |
 | `@babel/runtime` | `7.29.7` | `MIT` |
-| `@bramus/specificity` | `2.4.2` | `MIT` |
-| `@csstools/color-helpers` | `6.1.3` | `MIT-0` |
-| `@csstools/css-calc` | `3.4.4` | `MIT` |
-| `@csstools/css-color-parser` | `4.2.8` | `MIT` |
-| `@csstools/css-parser-algorithms` | `4.0.3` | `MIT` |
-| `@csstools/css-syntax-patches-for-csstree` | `1.1.17` | `MIT-0` |
-| `@csstools/css-tokenizer` | `4.0.3` | `MIT` |
+| `@biomejs/biome` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-android-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-android-x64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-darwin-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-darwin-x64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-arm64-musl` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-x64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-linux-x64-musl` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-win32-arm64` | `2.6.12` | `MIT OR Apache-2.0` |
+| `@biomejs/cli-win32-x64` | `2.6.12` | `MIT OR Apache-2.0` |
 | `@emnapi/core` | `1.11.3` | `MIT` |
 | `@emnapi/runtime` | `1.11.3` | `MIT` |
 | `@emnapi/wasi-threads` | `1.2.3` | `MIT` |
@@ -537,7 +538,7 @@
 | `@jridgewell/sourcemap-codec` | `1.6.0` | `MIT` |
 | `@jridgewell/trace-mapping` | `0.3.31` | `MIT` |
 | `@napi-rs/wasm-runtime` | `1.2.2` | `MIT` |
-| `@oxc-project/types` | `0.163.0` | `MIT` |
+| `@oxc-project/types` | `0.164.0` | `MIT` |
 | `@radix-ui/number` | `1.1.3` | `MIT` |
 | `@radix-ui/primitive` | `1.2.0` | `MIT` |
 | `@radix-ui/react-checkbox` | `1.4.1` | `MIT` |
@@ -570,22 +571,22 @@
 | `@radix-ui/react-use-layout-effect` | `1.1.6` | `MIT` |
 | `@radix-ui/react-use-size` | `1.1.5` | `MIT` |
 | `@radix-ui/utils` | `0.0.6` | `MIT` |
-| `@rolldown/binding-android-arm-eabi` | `1.5.1` | `MIT` |
-| `@rolldown/binding-android-arm64` | `1.5.1` | `MIT` |
-| `@rolldown/binding-darwin-arm64` | `1.5.1` | `MIT` |
-| `@rolldown/binding-darwin-x64` | `1.5.1` | `MIT` |
-| `@rolldown/binding-freebsd-x64` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-arm-gnueabihf` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-arm64-gnu` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-arm64-musl` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-ppc64-gnu` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-s390x-gnu` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-x64-gnu` | `1.5.1` | `MIT` |
-| `@rolldown/binding-linux-x64-musl` | `1.5.1` | `MIT` |
-| `@rolldown/binding-openharmony-arm64` | `1.5.1` | `MIT` |
-| `@rolldown/binding-wasm32-wasi` | `1.5.1` | `MIT` |
-| `@rolldown/binding-win32-arm64-msvc` | `1.5.1` | `MIT` |
-| `@rolldown/binding-win32-x64-msvc` | `1.5.1` | `MIT` |
+| `@rolldown/binding-android-arm-eabi` | `1.6.0` | `MIT` |
+| `@rolldown/binding-android-arm64` | `1.6.0` | `MIT` |
+| `@rolldown/binding-darwin-arm64` | `1.6.0` | `MIT` |
+| `@rolldown/binding-darwin-x64` | `1.6.0` | `MIT` |
+| `@rolldown/binding-freebsd-x64` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-arm-gnueabihf` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-arm64-gnu` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-arm64-musl` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-ppc64-gnu` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-s390x-gnu` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-x64-gnu` | `1.6.0` | `MIT` |
+| `@rolldown/binding-linux-x64-musl` | `1.6.0` | `MIT` |
+| `@rolldown/binding-openharmony-arm64` | `1.6.0` | `MIT` |
+| `@rolldown/binding-wasm32-wasi` | `1.6.0` | `MIT` |
+| `@rolldown/binding-win32-arm64-msvc` | `1.6.0` | `MIT` |
+| `@rolldown/binding-win32-x64-msvc` | `1.6.0` | `MIT` |
 | `@rolldown/pluginutils` | `1.0.1` | `MIT` |
 | `@tailwindcss/node` | `4.3.5` | `MIT` |
 | `@tailwindcss/oxide` | `4.3.5` | `MIT` |
@@ -616,16 +617,16 @@
 | `@tauri-apps/cli-win32-ia32-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@tauri-apps/cli-win32-x64-msvc` | `2.13.1` | `Apache-2.0 OR MIT` |
 | `@testing-library/dom` | `10.4.1` | `MIT` |
-| `@testing-library/jest-dom` | `7.0.1` | `MIT` |
+| `@testing-library/jest-dom` | `8.0.0` | `MIT` |
 | `@testing-library/react` | `16.3.3` | `MIT` |
-| `@testing-library/user-event` | `14.6.7` | `MIT` |
+| `@testing-library/user-event` | `14.6.15` | `MIT` |
 | `@tybys/wasm-util` | `0.10.3` | `MIT` |
 | `@types/aria-query` | `5.0.4` | `MIT` |
 | `@types/chai` | `5.2.3` | `MIT` |
 | `@types/deep-eql` | `4.0.2` | `MIT` |
 | `@types/estree` | `1.0.9` | `MIT` |
 | `@types/node` | `26.6.12` | `MIT` |
-| `@types/react` | `19.3.0` | `MIT` |
+| `@types/react` | `19.3.4` | `MIT` |
 | `@types/react-dom` | `19.3.0` | `MIT` |
 | `@typescript/typescript-aix-ppc64` | `7.1.2` | `Apache-2.0` |
 | `@typescript/typescript-android-arm64` | `7.1.2` | `Apache-2.0` |
@@ -659,11 +660,12 @@
 | `ansi-styles` | `5.2.0` | `MIT` |
 | `aria-query` | `5.3.0` | `Apache-2.0` |
 | `assertion-error` | `2.0.1` | `MIT` |
-| `bidi-js` | `1.1.0` | `MIT` |
+| `bcp-47` | `3.0.1` | `MIT` |
+| `bcp-47-match` | `3.0.0` | `MIT` |
 | `chai` | `6.2.2` | `MIT` |
+| `character-entities` | `2.0.2` | `MIT` |
 | `class-variance-authority` | `0.7.1` | `Apache-2.0` |
 | `clsx` | `2.1.1` | `MIT` |
-| `css-tree` | `3.2.1` | `MIT` |
 | `css.escape` | `1.5.1` | `MIT` |
 | `csstype` | `3.2.3` | `MIT` |
 | `data-urls` | `8.0.0` | `MIT` |
@@ -687,10 +689,13 @@
 | `graceful-fs` | `4.2.12` | `BlueOak-1.0.0` |
 | `html-encoding-sniffer` | `7.0.0` | `MIT` |
 | `indent-string` | `4.0.0` | `MIT` |
+| `is-alphabetical` | `2.0.1` | `MIT` |
+| `is-alphanumerical` | `2.0.1` | `MIT` |
+| `is-decimal` | `2.0.1` | `MIT` |
 | `is-potential-custom-element-name` | `1.0.1` | `MIT` |
 | `jiti` | `2.7.0` | `MIT` |
 | `js-tokens` | `4.0.0` | `MIT` |
-| `jsdom` | `30.1.3` | `MIT` |
+| `jsdom` | `31.3.0` | `MIT` |
 | `json5` | `2.2.3` | `MIT` |
 | `lightningcss` | `1.33.0` | `MPL-2.0` |
 | `lightningcss-android-arm64` | `1.33.0` | `MPL-2.0` |
@@ -704,17 +709,17 @@
 | `lightningcss-linux-x64-musl` | `1.33.0` | `MPL-2.0` |
 | `lightningcss-win32-arm64-msvc` | `1.33.0` | `MPL-2.0` |
 | `lightningcss-win32-x64-msvc` | `1.33.0` | `MPL-2.0` |
-| `lru-cache` | `11.6.0` | `BlueOak-1.0.0` |
+| `lru-cache` | `11.6.9` | `BlueOak-1.0.0` |
 | `lucide-react` | `1.93.0` | `ISC` |
 | `lz-string` | `1.5.0` | `MIT` |
 | `magic-string` | `1.5.2` | `MIT` |
-| `mdn-data` | `2.27.1` | `CC0-1.0` |
 | `min-indent` | `1.0.1` | `MIT` |
 | `ms` | `2.1.3` | `MIT` |
 | `nanoid` | `3.3.20` | `MIT` |
 | `napi-windows-process-start-time` | `0.1.0` | `MIT` |
 | `obug` | `2.1.4` | `MIT` |
 | `parse5` | `8.1.1` | `MIT` |
+| `parse5-parser-stream` | `8.1.1` | `MIT` |
 | `picocolors` | `1.1.1` | `ISC` |
 | `picomatch` | `4.0.7` | `MIT` |
 | `postcss` | `8.5.35` | `MIT` |
@@ -727,8 +732,7 @@
 | `react-remove-scroll-bar` | `2.3.8` | `MIT` |
 | `react-style-singleton` | `2.2.3` | `MIT` |
 | `redent` | `3.0.0` | `MIT` |
-| `require-from-string` | `2.0.2` | `MIT` |
-| `rolldown` | `1.5.1` | `MIT` |
+| `rolldown` | `1.6.0` | `MIT` |
 | `saxes` | `6.0.0` | `ISC` |
 | `scheduler` | `0.28.0` | `MIT` |
 | `smol-toml` | `1.9.1` | `BSD-3-Clause` |
@@ -741,17 +745,17 @@
 | `tinybench` | `6.1.4` | `MIT` |
 | `tinyexec` | `1.3.0` | `MIT` |
 | `tinyglobby` | `0.2.17` | `MIT` |
-| `tldts` | `7.4.10` | `MIT` |
-| `tldts-core` | `7.4.10` | `MIT` |
-| `tough-cookie` | `6.0.2` | `BSD-3-Clause` |
+| `tldts` | `7.6.10` | `MIT` |
+| `tldts-core` | `7.6.10` | `MIT` |
+| `tough-cookie` | `6.1.1` | `BSD-3-Clause` |
 | `tr46` | `7.0.0` | `MIT` |
 | `tslib` | `2.8.1` | `0BSD` |
 | `typescript` | `7.1.2` | `Apache-2.0` |
-| `undici` | `8.12.3` | `MIT` |
+| `undici` | `8.14.1` | `MIT` |
 | `undici-types` | `8.9.0` | `MIT` |
 | `use-callback-ref` | `1.3.3` | `MIT` |
 | `use-sidecar` | `1.1.3` | `MIT` |
-| `vite` | `8.4.4` | `MIT` |
+| `vite` | `8.4.6` | `MIT` |
 | `vitest` | `5.0.3` | `MIT` |
 | `w3c-xmlserializer` | `6.0.0` | `MIT` |
 | `webidl-conversions` | `8.0.1` | `BSD-2-Clause` |

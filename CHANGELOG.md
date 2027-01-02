@@ -2,7 +2,32 @@
 
 本文件记录 CopyPolish 的重要用户可见变化、兼容性变化和工程维护变化。详细历史仍以 Git 提交和 GitHub Release 为准。
 
-## [Unreleased]
+## [0.10.0] - 2027-01-02
+
+### Added
+
+- 阶段 3 `copypolish` 独立 CLI 增强与轻量 pre-commit 钩子：
+  - 新增零外部依赖的纯 Rust 过滤模块 `src-tauri/src/cli/filter.rs`，为 `copypolish` 与 `copypolish-tui` 对等新增 `--include <GLOB>`、`--exclude <GLOB>`（支持 `*` / `**` / `?` / `[abc]` / `[!a-z]` 与 Windows/Unix 路径分隔符归一化）与 `--no-ignore` 参数；目录遍历默认逐层读取 `.gitignore` 与 `.copypolishignore`（同层后者优先，支持目录剪枝与 `!pattern` 反向规则，拒绝 symlink/reparse point 且限 256 KiB/严格 UTF-8，显式单文件不受 ignore 静默跳过）；默认文档扩展名同步纳入 `.typ`；
+  - `.pre-commit-hooks.yaml` 新增轻量独立 CLI 钩子 `copypolish-cli-check` 与 `copypolish-cli-fix`（同步覆盖 `.typ` 扩展名），同时 100% 保留既有 `copypolish-check` / `copypolish-fix` 兼容，更新 `tests/test_pre_commit_hooks.py` 与 `docs/integrations.md`。
+- 阶段 2 新保护区间语法与其余 OpenCC 地区变体：
+  - `src-tauri/src/engine/spans/` 新增 `extended.rs` 并扩展 `markdown.rs` / `math_latex.rs` / `arbitrate.rs`，支持 **TOML frontmatter（`+++`）**、**Obsidian 双链与嵌入（`[[...]]` / `![[...]]`）**、**Markdown 脚注标记（`[^id]` / `[^id]:`，正文继续排版）**、**Markdown / Obsidian Callout 块头标记（`> [!TYPE]` / `+` / `-`，标题与正文继续排版）** 以及 **Typst 数学公式（多行 `$\n...\n$` 与单行 `$ expr $`）**，并强化美元货币防误伤边界（`$100 ... $200` 与 `$ 100 ... $ 200` 均不误判为公式）；
+  - 端到端新增 `hk2s`（香港繁体转简体）、`s2tw`（简体转台湾正体，仅字形）与 `tw2s`（台湾正体转简体，仅字形）三种 OpenCC 转换变体，覆盖 Rust 引擎（沿用单 `OnceLock<OpenCC>` 与 `--no-default-features` 裁剪降级）、CLI `--conversion`、TUI 切换/展示与 GUI 设置选择器，补齐地区词差异对照与结构保护叠加回归语料。
+
+### Changed
+
+- 阶段 1 工程底座加固：
+  - `src-tauri/Cargo.toml` 将 `tauri-build` 设为 `desktop` feature 可选构建依赖，纯 CLI（`--no-default-features --features simplified-trad-conversion`）依赖树零 `tauri-build` / `tauri` 桌面构建链依赖；
+  - 将 `src-tauri/src/user_settings/mod.rs`（原 873 行）按职责拆分为 `model.rs`、`validation.rs`、`storage.rs` 与精简门面 `mod.rs`（74 行），对外公共 API 与行为 100% 向后兼容；
+  - 前端引入 `@biomejs/biome` 静态 Lint 门禁（`frontend/biome.json` 仅启用推荐 linter 规则并关闭 formatter，新增 `npm run lint --prefix frontend` 并接入 `scripts/verify.py --profile frontend`），同步修复 `useAppController` Hook 依赖遗漏等 12 处检查项并刷新 `docs/licenses.md`。
+- 开发基线版本推进至 `0.10.0-dev.1`，归档 `v0.9.0` 周期已完成路线图至 `docs/archive/release-plans/v0.9.0-roadmap.md`，并在 `docs/roadmap.md` 中确立 `v0.10.0` 阶段 0–4 实施计划（同步将 `docs/integrations.md` 示例版本引用更新至 `v0.9.0`）。
+- 集中升级并清零开放 Dependabot 依赖（`#173`、`#204`–`#209`），同步刷新 `docs/licenses.md`：
+  - Rust：`similar` `2.7.0` → `3.3.0`（`src-tauri/src/engine/outcome.rs` 零行为变更兼容）；
+  - Frontend：`jsdom` `31.3.0`、`@testing-library/jest-dom` `8.0.0`、`@testing-library/user-event` `14.6.15`、`vite` `8.4.6`、`@types/react` `19.3.4`；
+  - E2E：`@types/node` `24.19.5`。
+
+### Release policy
+
+- `v0.10.0` 正式发布候选（自 `v0.9.0` 演进）：完成阶段 0–3 全部开发与 2027-01-02 Windows 原生集中验收（`Q20`–`Q21` 全部 `WINDOWS_PASS`），发布说明见 [docs/archive/releases/v0.10.0.md](docs/archive/releases/v0.10.0.md)。
 
 ## [0.9.0] - 2026-12-25
 

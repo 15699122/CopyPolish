@@ -78,9 +78,12 @@ fn apply_character_conversion(
         // 未启用 simplified-trad-conversion 时的裁剪构建占位：保持原文。
         CharacterConversion::TraditionalToSimplified
         | CharacterConversion::SimplifiedToTraditional
+        | CharacterConversion::SimplifiedToTaiwan
+        | CharacterConversion::TaiwanToSimplified
         | CharacterConversion::SimplifiedToTaiwanWithPhrases
         | CharacterConversion::TaiwanToSimplifiedWithPhrases
-        | CharacterConversion::SimplifiedToHongKong => text.to_string(),
+        | CharacterConversion::SimplifiedToHongKong
+        | CharacterConversion::HongKongToSimplified => text.to_string(),
     }
 }
 
@@ -100,9 +103,12 @@ fn apply_character_conversion(
         CharacterConversion::None => return text.to_string(),
         CharacterConversion::TraditionalToSimplified => OpenccConfig::T2s,
         CharacterConversion::SimplifiedToTraditional => OpenccConfig::S2t,
+        CharacterConversion::SimplifiedToTaiwan => OpenccConfig::S2tw,
+        CharacterConversion::TaiwanToSimplified => OpenccConfig::Tw2s,
         CharacterConversion::SimplifiedToTaiwanWithPhrases => OpenccConfig::S2twp,
         CharacterConversion::TaiwanToSimplifiedWithPhrases => OpenccConfig::Tw2sp,
         CharacterConversion::SimplifiedToHongKong => OpenccConfig::S2hk,
+        CharacterConversion::HongKongToSimplified => OpenccConfig::Hk2s,
     };
     static OPENCC: std::sync::OnceLock<OpenCC> = std::sync::OnceLock::new();
     let conv = OPENCC.get_or_init(OpenCC::new);
@@ -217,9 +223,17 @@ fn protect_spans(text: &str, spans: &[TextSpan]) -> ProtectedSpans {
         let ph = placeholder(index);
         let value = text[span.start..span.end].to_string();
         placeholders.push((ph.clone(), value.clone()));
-        if span.kind == super::spans::SpanKind::LatexMath {
+        if matches!(
+            span.kind,
+            super::spans::SpanKind::LatexMath | super::spans::SpanKind::TypstMath
+        ) {
             math_placeholders.push((ph.clone(), value));
-        } else {
+        } else if !matches!(
+            span.kind,
+            super::spans::SpanKind::ObsidianWikilink
+                | super::spans::SpanKind::MarkdownFootnote
+                | super::spans::SpanKind::MarkdownCallout
+        ) {
             inline_placeholders.push((ph.clone(), value));
         }
         output.push_str(&ph);

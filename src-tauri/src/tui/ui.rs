@@ -189,13 +189,16 @@ fn render_request(frame: &mut Frame, app: &App) {
         crate::engine::CharacterConversion::None => "不转换",
         crate::engine::CharacterConversion::TraditionalToSimplified => "繁体转简体（t2s）",
         crate::engine::CharacterConversion::SimplifiedToTraditional => "简体转繁体（s2t）",
+        crate::engine::CharacterConversion::SimplifiedToTaiwan => "简转台湾正体（s2tw）",
+        crate::engine::CharacterConversion::TaiwanToSimplified => "台湾正体转简体（tw2s）",
         crate::engine::CharacterConversion::SimplifiedToTaiwanWithPhrases => {
-            "简转台湾正体（s2twp）"
+            "简转台湾正体含地区词（s2twp）"
         }
         crate::engine::CharacterConversion::TaiwanToSimplifiedWithPhrases => {
-            "台湾正体转简体（tw2sp）"
+            "台湾正体转简体含地区词（tw2sp）"
         }
         crate::engine::CharacterConversion::SimplifiedToHongKong => "简转香港繁体（s2hk）",
+        crate::engine::CharacterConversion::HongKongToSimplified => "香港繁体转简体（hk2s）",
     };
     let capability = if cfg!(feature = "simplified-trad-conversion") {
         "已启用（按 v 切换）"

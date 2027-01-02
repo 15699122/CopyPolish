@@ -636,3 +636,164 @@ fn copypolish_tui_non_interactive_cli_remains_100_percent_compatible() {
     assert_eq!(out_tui.status.code(), Some(0));
     assert_eq!(out_cli.stdout, out_tui.stdout);
 }
+
+#[test]
+fn cli_directory_scan_supports_include_exclude_typ_and_windows_separators() {
+    let dir = unique_dir("glob-filter");
+    fs::create_dir_all(dir.join("docs").join("drafts")).unwrap();
+    fs::create_dir_all(dir.join("archive").join("2025")).unwrap();
+
+    fs::write(dir.join("docs").join("keep.md"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("docs").join("skip.generated.md"), "在GitHub上\n").unwrap();
+    fs::write(
+        dir.join("docs").join("drafts").join("wip.md"),
+        "在GitHub上\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("archive").join("2025").join("old.md"),
+        "在GitHub上\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("docs").join("math.typ"),
+        "公式$ a + b = c $和5000元\n",
+    )
+    .unwrap();
+
+    // 1) --exclude 支持 archive/**、*.generated.md 与 Windows 反斜杠路径 docs\drafts\*.md
+    let out = Command::new(cli_bin())
+        .args([
+            "--check",
+            "--stats=json",
+            "--no-config",
+            "--exclude",
+            "archive/**",
+            "--exclude=*.generated.md",
+            "--exclude",
+            r"docs\drafts\*.md",
+        ])
+        .arg(&dir)
+        .output()
+        .expect("run copypolish with --exclude");
+    assert_eq!(out.status.code(), Some(1));
+    let parsed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        parsed["filesChecked"], 2,
+        "only keep.md and math.typ: {parsed}"
+    );
+    assert_eq!(parsed["filesChanged"], 2);
+
+    // 2) --include 仅保留 *.typ，同时仍受 --exclude 约束
+    let out_inc = Command::new(cli_bin())
+        .args([
+            "--check",
+            "--stats=json",
+            "--no-config",
+            "--include",
+            "**/*.typ",
+            "--exclude",
+            "archive/**",
+        ])
+        .arg(&dir)
+        .output()
+        .expect("run copypolish with --include");
+    assert_eq!(out_inc.status.code(), Some(1));
+    let parsed_inc: serde_json::Value = serde_json::from_slice(&out_inc.stdout).unwrap();
+    assert_eq!(parsed_inc["filesChecked"], 1, "only math.typ: {parsed_inc}");
+
+    // 3) 非法 glob 返回退出码 2
+    let bad_glob = Command::new(cli_bin())
+        .args(["--check", "--no-config", "--exclude", "[unclosed"])
+        .arg(&dir)
+        .output()
+        .expect("run copypolish with invalid glob");
+    assert_eq!(bad_glob.status.code(), Some(2));
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_directory_scan_respects_layered_gitignore_copypolishignore_negation_and_no_ignore() {
+    let dir = unique_dir("ignore-files");
+    fs::create_dir_all(dir.join("ignored_dir")).unwrap();
+    fs::create_dir_all(dir.join("sub")).unwrap();
+
+    // 根 .gitignore 忽略 *.txt、ignored_dir/、sub/secret.md
+    fs::write(
+        dir.join(".gitignore"),
+        "# comment\n*.txt\nignored_dir/\nsub/secret.md\n",
+    )
+    .unwrap();
+    // 同层 .copypolishignore 优先级高于 .gitignore：反选 keep.txt，同时额外忽略 draft.md
+    fs::write(dir.join(".copypolishignore"), "!keep.txt\ndraft.md\n").unwrap();
+    // 子目录 .copypolishignore 忽略 local.md
+    fs::write(dir.join("sub").join(".copypolishignore"), "local.md\n").unwrap();
+
+    fs::write(dir.join("a.md"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("draft.md"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("skip.txt"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("keep.txt"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("ignored_dir").join("inside.md"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("sub").join("secret.md"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("sub").join("local.md"), "在GitHub上\n").unwrap();
+    fs::write(dir.join("sub").join("ok.md"), "在GitHub上\n").unwrap();
+
+    // 1) 默认启用 ignore：仅扫描 a.md、keep.txt、sub/ok.md（3 个文件）
+    let out = Command::new(cli_bin())
+        .args(["--check", "--stats=json", "--no-config"])
+        .arg(&dir)
+        .output()
+        .expect("run copypolish with ignore files");
+    assert_eq!(out.status.code(), Some(1));
+    let parsed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(parsed["filesChecked"], 3, "expected 3 files: {parsed}");
+
+    // 2) --no-ignore 关闭忽略文件后，全部 8 个文件均被扫描
+    let out_no_ignore = Command::new(cli_bin())
+        .args(["--check", "--stats=json", "--no-config", "--no-ignore"])
+        .arg(&dir)
+        .output()
+        .expect("run copypolish with --no-ignore");
+    assert_eq!(out_no_ignore.status.code(), Some(1));
+    let parsed_all: serde_json::Value = serde_json::from_slice(&out_no_ignore.stdout).unwrap();
+    assert_eq!(
+        parsed_all["filesChecked"], 8,
+        "expected 8 files: {parsed_all}"
+    );
+
+    // 3) 显式传入被 ignore 的单文件路径不得被静默跳过
+    let explicit_file = dir.join("draft.md");
+    let out_explicit = Command::new(cli_bin())
+        .args(["--check", "--stats=json", "--no-config"])
+        .arg(&explicit_file)
+        .output()
+        .expect("run copypolish on explicit ignored file");
+    assert_eq!(out_explicit.status.code(), Some(1));
+    let parsed_explicit: serde_json::Value = serde_json::from_slice(&out_explicit.stdout).unwrap();
+    assert_eq!(parsed_explicit["filesChecked"], 1);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_rejects_symlink_gitignore_in_directory_scan() {
+    use std::os::unix::fs::symlink;
+
+    let dir = unique_dir("symlink-ignore");
+    let external = dir.join("real.ignore");
+    fs::write(&external, "*.md\n").unwrap();
+    symlink(&external, dir.join(".gitignore")).unwrap();
+    fs::write(dir.join("doc.md"), "在GitHub上\n").unwrap();
+
+    let out = Command::new(cli_bin())
+        .args(["--check", "--no-config"])
+        .arg(&dir)
+        .output()
+        .expect("run copypolish with symlink .gitignore");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("符号链接"));
+
+    let _ = fs::remove_dir_all(&dir);
+}

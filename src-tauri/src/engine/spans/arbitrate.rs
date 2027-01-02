@@ -29,6 +29,10 @@ pub(crate) enum SpanKind {
     IndentedCode,
     TableSeparator,
     LatexMath,
+    TypstMath,
+    ObsidianWikilink,
+    MarkdownFootnote,
+    MarkdownCallout,
 }
 
 impl SpanKind {
@@ -53,7 +57,11 @@ impl SpanKind {
             | Self::ReferenceDefinition
             | Self::IndentedCode
             | Self::TableSeparator
-            | Self::LatexMath => SpanPriority::OpaqueStructure,
+            | Self::LatexMath
+            | Self::TypstMath
+            | Self::ObsidianWikilink
+            | Self::MarkdownFootnote
+            | Self::MarkdownCallout => SpanPriority::OpaqueStructure,
         }
     }
 }

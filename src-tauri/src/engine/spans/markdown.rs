@@ -22,17 +22,18 @@ pub(super) fn scan_front_matter_spans(lines: &[(usize, usize, &str)], output: &m
         return;
     };
     let first = first.strip_prefix('\u{FEFF}').unwrap_or(first);
-    if first.trim() != "---" {
-        return;
-    }
-    for &(end_start, end, line) in lines.iter().skip(1) {
-        if line.trim() == "---" {
+    let delimiter = match first.trim() {
+        "---" => "---",
+        "+++" => "+++",
+        _ => return,
+    };
+    for &(_, end, line) in lines.iter().skip(1) {
+        if line.trim() == delimiter {
             if let Some(span) = TextSpan::new(start, end, SpanKind::FrontMatter) {
                 output.push(span);
             }
             break;
         }
-        let _ = end_start;
     }
 }
 
